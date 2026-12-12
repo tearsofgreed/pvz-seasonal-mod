@@ -1,0 +1,27 @@
+{
+  "image": "rotor-atlas.png",
+  "leafCount": 7,
+  "cellWidth": 164,
+  "cellHeight": 104,
+  "columns": 8,
+  "pivotX": 82,
+  "pivotY": 50,
+  "periodDegrees": 51.42857142857143,
+  "direction": "counterclockwise",
+  "clear": {
+    "firstCell": 0,
+    "frameCount": 32
+  },
+  "flight": {
+    "firstCell": 32,
+    "frameCount": 32
+  },
+  "hub": {
+    "image": "hub.png",
+    "drawWidth": 18,
+    "drawHeight": 14,
+    "pivotX": 9,
+    "pivotY": 10,
+    "rotates": false
+  }
+}

@@ -1,0 +1,8 @@
+飞行莴苣 · 原版下层与六瓣上层
+
+下层直接使用本地 GOTY 莴苣本体、表情和七片挡叶，底座采用三片大叶版。上层用内置 ImageGen 独立画一片宽叶，绕共同叶心每隔 60° 叠合一次，得到六瓣透明叶冠。
+
+显示时先画原版后排和两侧叶片，再画旋转层，最后画原版前排叶片。六瓣从叶冠中长出，上下叶缘有前后遮挡。原版下层沿用原动画开合，上层按较浅的视角绕竖直轴持续旋转。
+
+上层单片叶的生成词
+Use case: stylized-concept. One isolated wide SWEPT LEAF to use as a single blade of a six-leaf rotary crown for a cartoon garden plant. One natural umbrella-plant leaf only, laid horizontally with a very short flattened petiole ROOT exactly at the LEFT MIDPOINT and a complete rounded broad TIP extending to the RIGHT with a slight downward curl. Overall asymmetric fan-leaf shape roughly 2.25 times wider than high, gently sweeping in one direction, broadened about halfway out with two chunky irregular notches on the nearer outer edge and one soft curved tip. The inner end tapers to a short sturdy green hinge so six copies can all attach to a common center. View from very nearly overhead, only a slim curled underside at the tip. Old-school 2D hand-painted PC garden sprite, firm almost-black forest green outline, saturated true grass green with a brighter luminous blade interior, softly darker rolled edge, seamless color gradients and one fine curved tapering green midrib fading before the tip with a tiny subdued branching hint. Colors close to #0B640D, #0D8B10, #17A019, #23B624; neutral vivid green around 120 degrees with no yellow-lime cast. Simple and readable at 24 pixels. No outline glow, glass gloss, modern geometric or hard white streaks. Complete isolated leaf on genuine transparent alpha, centered with generous margin. Draw exactly one leaf: no other blades, hub, body, base, propeller object, scenery, sheet guides, text, shadow outside the outline, or watermark.

@@ -1,0 +1,8 @@
+双层莴苣 · 新挡叶和竖轴旋转
+
+内置 ImageGen 生成下层俯视叶片。七片按固定角度排列，根部连接到身躯中心轴。每片叶从根到尖有自己的弧度和垂落高度。旋转只更新叶片的水平位置 X、Y。叶面高度 Z 由叶片形状和开伞程度决定，再从固定相机角度投影并按深度遮挡。下层扩张和角速度独立，上层六瓣沿同一根轴更快反转。
+
+lower-leaf.png 是俯视素材。lower-rotor.png 是下层撑开的投影参考。flight.png 显示停靠、飞行、撑开和返回。
+
+下层叶片的生成词
+Use case: stylized-concept. Draw one original broad green LETTUCE LEAF texture, meant to be painted onto a flexible 3D leaf. The camera sees the leaf from DIRECTLY OVERHEAD in clean orthographic plan view, zero perspective tilt and no underside, with the short joined root at the exact LEFT CENTER and the leaf growing RIGHT. The shape is a broad softly lopsided spatula with very full shoulders around the middle, two large shallow scallops or small notches close to its outer rim and a gently pointed broad right tip. The outline sweeps slightly to one side near the right, so a group of seven could fan out. Width along the horizontal axis about twice the height. Very simple vibrant grass-green late-2000s hand-painted 2D garden game aesthetic: broad soft green internal illumination, subdued deep green sides, medium dark olive-green ink silhouette, one slender leaf rib that gently curves, short faint branching vein and continuous shading. Main colors #0B640D #0D8B10 #17A019 #23B624 and softly lighter true green. Avoid yellow or blue tones. Light should read as colored leaf tissue on an evenly lit top-down texture, no dramatic cast shadow, baked side perspective, curled underside, clear-white specular highlight or volume outside the silhouette. A full transparent border with genuine alpha. Exactly one leaf, no characters, other leaves, graphic elements, patterned paper, words or guides.

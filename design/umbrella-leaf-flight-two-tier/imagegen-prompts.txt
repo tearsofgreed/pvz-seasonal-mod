@@ -1,0 +1,6 @@
+飞行莴苣 · 双层旋转叶冠
+
+上层由内置 ImageGen 单独绘制一片宽叶，再按 60° 间隔组成六瓣。下层复用本地原版七片叶和撑伞动画。两层用短叶柄绕同一竖轴连接，上层较小、转得较快，下层较宽、反向旋转。三片大叶底座固定在种植格。
+
+上层叶片的生成词
+Use case: stylized-concept. Design ONE small leaf paddle, an isolated raster sprite for the upper rotating tier of a retro cartoon garden plant. It is a COMPACT short, broad fresh-green leaflet, shaped like a curved rounded wing with a moderately rolled blunt outer end. Top view with a small glimpse of the undercurl, short flat green root at LEFT MIDPOINT, tip pointing RIGHT and gently swept down at the end. Width-to-height ratio around 2.15:1, one very shallow notch near outer edge, generous simple unbroken silhouette. The leaf is supple and lightly rounded, one clean curved tapered green central vein and very slight underside around the outer rim. Classic late-2000s hand-painted garden sprite, saturated neutral grass greens similar to #0D8B10, #17A019, and #23B624. Slightly lighter illuminated tissue with a seamless gradient to forest-green edges, outlines dark green but not overly thick. Simple color shapes readable at 25 pixels, restrained shading, no yellow colors, no wet shine, no lighting outside the cutout. Draw exactly one leaf only centered with empty alpha margins; true transparent PNG. No other leaves, objects, body, hardware, rings, container, background, labels or text.

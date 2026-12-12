@@ -1,0 +1,14 @@
+{
+  "image": "rotor-atlas.png",
+  "cellWidth": 108,
+  "cellHeight": 64,
+  "columns": 8,
+  "order": "row-major",
+  "pivotX": 54,
+  "pivotY": 30,
+  "rotationViewedFromAbove": "clockwise",
+  "sequences": {
+    "clear": { "firstCell": 0, "frameCount": 48 },
+    "flight": { "firstCell": 48, "frameCount": 48 }
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "facing": "right",
+  "units": "px",
+  "origin": "top-left",
+  "frameOrder": "row-major",
+  "facePivot": [
+    224,
+    184
+  ],
+  "mouthExit": [
+    299,
+    205
+  ],
+  "seedIntervalMs": 200,
+  "shotsPerBurst": 4,
+  "layers": [
+    "body",
+    "eyes",
+    "mouth",
+    "crown"
+  ],
+  "sheets": {
+    "sprites/body.png": {
+      "frameWidth": 448,
+      "frameHeight": 320,
+      "count": 1,
+      "columns": 1
+    },
+    "sprites/eyes.png": {
+      "frameWidth": 448,
+      "frameHeight": 320,
+      "count": 4,
+      "columns": 4
+    },
+    "sprites/mouth.png": {
+      "frameWidth": 448,
+      "frameHeight": 320,
+      "count": 3,
+      "columns": 3
+    },
+    "sprites/crown.png": {
+      "frameWidth": 448,
+      "frameHeight": 320,
+      "count": 16,
+      "columns": 4
+    },
+    "sprites/idle.png": {
+      "frameWidth": 112,
+      "frameHeight": 80,
+      "count": 16,
+      "columns": 8
+    },
+    "sprites/burst.png": {
+      "frameWidth": 128,
+      "frameHeight": 112,
+      "count": 28,
+      "columns": 7
+    },
+    "fx/spit.png": {
+      "frameWidth": 112,
+      "frameHeight": 112,
+      "count": 7,
+      "columns": 7
+    },
+    "fx/seed.png": {
+      "frameWidth": 144,
+      "frameHeight": 48,
+      "count": 1,
+      "columns": 1
+    },
+    "fx/shadow.png": {
+      "frameWidth": 270,
+      "frameHeight": 44,
+      "count": 1,
+      "columns": 1
+    },
+    "fx/hit.png": {
+      "frameWidth": 112,
+      "frameHeight": 112,
+      "count": 6,
+      "columns": 6
+    }
+  }
+}

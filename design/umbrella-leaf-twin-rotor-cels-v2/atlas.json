@@ -1,0 +1,179 @@
+{
+  "upper": {
+    "image": "upper-atlas.png",
+    "cellWidth": 104,
+    "cellHeight": 60,
+    "columns": 8,
+    "pivotX": 52,
+    "pivotY": 27,
+    "direction": "clockwise",
+    "clear": {
+      "firstCell": 0,
+      "frameCount": 48
+    },
+    "flight": {
+      "firstCell": 48,
+      "frameCount": 48
+    }
+  },
+  "lower": {
+    "images": [
+      "lower-atlas-0.png",
+      "lower-atlas-1.png",
+      "lower-atlas-2.png"
+    ],
+    "direction": "counterclockwise",
+    "stages": [
+      {
+        "Index": 0,
+        "Page": 0,
+        "X": 0,
+        "Y": 0,
+        "Columns": 13,
+        "CellWidth": 144,
+        "CellHeight": 97,
+        "PivotX": 72,
+        "PivotY": 39,
+        "FrameCount": 36,
+        "Opening": 0.0
+      },
+      {
+        "Index": 1,
+        "Page": 0,
+        "X": 0,
+        "Y": 291,
+        "Columns": 12,
+        "CellWidth": 160,
+        "CellHeight": 106,
+        "PivotX": 80,
+        "PivotY": 43,
+        "FrameCount": 36,
+        "Opening": 0.1
+      },
+      {
+        "Index": 2,
+        "Page": 0,
+        "X": 0,
+        "Y": 609,
+        "Columns": 10,
+        "CellWidth": 178,
+        "CellHeight": 115,
+        "PivotX": 89,
+        "PivotY": 47,
+        "FrameCount": 36,
+        "Opening": 0.2
+      },
+      {
+        "Index": 3,
+        "Page": 0,
+        "X": 0,
+        "Y": 1069,
+        "Columns": 9,
+        "CellWidth": 194,
+        "CellHeight": 124,
+        "PivotX": 97,
+        "PivotY": 51,
+        "FrameCount": 36,
+        "Opening": 0.3
+      },
+      {
+        "Index": 4,
+        "Page": 1,
+        "X": 0,
+        "Y": 0,
+        "Columns": 9,
+        "CellWidth": 212,
+        "CellHeight": 133,
+        "PivotX": 106,
+        "PivotY": 55,
+        "FrameCount": 36,
+        "Opening": 0.4
+      },
+      {
+        "Index": 5,
+        "Page": 1,
+        "X": 0,
+        "Y": 532,
+        "Columns": 8,
+        "CellWidth": 230,
+        "CellHeight": 141,
+        "PivotX": 115,
+        "PivotY": 59,
+        "FrameCount": 36,
+        "Opening": 0.5
+      },
+      {
+        "Index": 6,
+        "Page": 1,
+        "X": 0,
+        "Y": 1237,
+        "Columns": 7,
+        "CellWidth": 246,
+        "CellHeight": 150,
+        "PivotX": 123,
+        "PivotY": 63,
+        "FrameCount": 36,
+        "Opening": 0.6
+      },
+      {
+        "Index": 7,
+        "Page": 1,
+        "X": 0,
+        "Y": 2137,
+        "Columns": 7,
+        "CellWidth": 264,
+        "CellHeight": 160,
+        "PivotX": 132,
+        "PivotY": 68,
+        "FrameCount": 36,
+        "Opening": 0.7
+      },
+      {
+        "Index": 8,
+        "Page": 2,
+        "X": 0,
+        "Y": 0,
+        "Columns": 6,
+        "CellWidth": 280,
+        "CellHeight": 169,
+        "PivotX": 140,
+        "PivotY": 72,
+        "FrameCount": 36,
+        "Opening": 0.8
+      },
+      {
+        "Index": 9,
+        "Page": 2,
+        "X": 0,
+        "Y": 1014,
+        "Columns": 6,
+        "CellWidth": 298,
+        "CellHeight": 178,
+        "PivotX": 149,
+        "PivotY": 76,
+        "FrameCount": 36,
+        "Opening": 0.9
+      },
+      {
+        "Index": 10,
+        "Page": 2,
+        "X": 0,
+        "Y": 2082,
+        "Columns": 6,
+        "CellWidth": 316,
+        "CellHeight": 187,
+        "PivotX": 158,
+        "PivotY": 80,
+        "FrameCount": 36,
+        "Opening": 1.0
+      }
+    ]
+  },
+  "mount": {
+    "x": "bodyCenter",
+    "lowerYFromOriginalBodyTop": -5,
+    "lowerYAdditionalAtFullOpening": -12,
+    "upperYFromLowerPivot": -10,
+    "upperYAdditionalAtFullOpening": -4
+  }
+}

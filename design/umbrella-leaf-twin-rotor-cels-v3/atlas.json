@@ -1,0 +1,339 @@
+{
+  "upper": {
+    "direction": "clockwise",
+    "clear": {
+      "image": "upper-clear-atlas.png",
+      "firstCell": 0,
+      "frameCount": 48,
+      "columns": 8,
+      "cellWidth": 144,
+      "cellHeight": 90,
+      "pivotX": 72,
+      "pivotY": 39
+    },
+    "images": [
+      "upper-atlas-0.png",
+      "upper-atlas-1.png",
+      "upper-atlas-2.png",
+      "upper-atlas-3.png"
+    ],
+    "stages": [
+      {
+        "Index": 0,
+        "Page": 0,
+        "X": 0,
+        "Y": 0,
+        "Columns": 13,
+        "CellWidth": 144,
+        "CellHeight": 90,
+        "PivotX": 72,
+        "PivotY": 39,
+        "FrameCount": 48,
+        "Opening": 0.0
+      },
+      {
+        "Index": 1,
+        "Page": 0,
+        "X": 0,
+        "Y": 360,
+        "Columns": 12,
+        "CellWidth": 160,
+        "CellHeight": 99,
+        "PivotX": 80,
+        "PivotY": 43,
+        "FrameCount": 48,
+        "Opening": 0.1
+      },
+      {
+        "Index": 2,
+        "Page": 0,
+        "X": 0,
+        "Y": 756,
+        "Columns": 10,
+        "CellWidth": 178,
+        "CellHeight": 108,
+        "PivotX": 89,
+        "PivotY": 47,
+        "FrameCount": 48,
+        "Opening": 0.2
+      },
+      {
+        "Index": 3,
+        "Page": 1,
+        "X": 0,
+        "Y": 0,
+        "Columns": 9,
+        "CellWidth": 194,
+        "CellHeight": 117,
+        "PivotX": 97,
+        "PivotY": 51,
+        "FrameCount": 48,
+        "Opening": 0.3
+      },
+      {
+        "Index": 4,
+        "Page": 1,
+        "X": 0,
+        "Y": 702,
+        "Columns": 9,
+        "CellWidth": 212,
+        "CellHeight": 127,
+        "PivotX": 106,
+        "PivotY": 55,
+        "FrameCount": 48,
+        "Opening": 0.4
+      },
+      {
+        "Index": 5,
+        "Page": 1,
+        "X": 0,
+        "Y": 1464,
+        "Columns": 8,
+        "CellWidth": 230,
+        "CellHeight": 136,
+        "PivotX": 115,
+        "PivotY": 59,
+        "FrameCount": 48,
+        "Opening": 0.5
+      },
+      {
+        "Index": 6,
+        "Page": 2,
+        "X": 0,
+        "Y": 0,
+        "Columns": 7,
+        "CellWidth": 246,
+        "CellHeight": 145,
+        "PivotX": 123,
+        "PivotY": 63,
+        "FrameCount": 48,
+        "Opening": 0.6
+      },
+      {
+        "Index": 7,
+        "Page": 2,
+        "X": 0,
+        "Y": 1015,
+        "Columns": 7,
+        "CellWidth": 264,
+        "CellHeight": 155,
+        "PivotX": 132,
+        "PivotY": 68,
+        "FrameCount": 48,
+        "Opening": 0.7
+      },
+      {
+        "Index": 8,
+        "Page": 2,
+        "X": 0,
+        "Y": 2100,
+        "Columns": 6,
+        "CellWidth": 280,
+        "CellHeight": 164,
+        "PivotX": 140,
+        "PivotY": 72,
+        "FrameCount": 48,
+        "Opening": 0.8
+      },
+      {
+        "Index": 9,
+        "Page": 3,
+        "X": 0,
+        "Y": 0,
+        "Columns": 6,
+        "CellWidth": 298,
+        "CellHeight": 173,
+        "PivotX": 149,
+        "PivotY": 76,
+        "FrameCount": 48,
+        "Opening": 0.9
+      },
+      {
+        "Index": 10,
+        "Page": 3,
+        "X": 0,
+        "Y": 1384,
+        "Columns": 6,
+        "CellWidth": 316,
+        "CellHeight": 182,
+        "PivotX": 158,
+        "PivotY": 80,
+        "FrameCount": 48,
+        "Opening": 1.0
+      }
+    ]
+  },
+  "lower": {
+    "images": [
+      "lower-atlas-0.png",
+      "lower-atlas-1.png",
+      "lower-atlas-2.png"
+    ],
+    "direction": "counterclockwise",
+    "stages": [
+      {
+        "Index": 0,
+        "Page": 0,
+        "X": 0,
+        "Y": 0,
+        "Columns": 13,
+        "CellWidth": 144,
+        "CellHeight": 97,
+        "PivotX": 72,
+        "PivotY": 39,
+        "FrameCount": 36,
+        "Opening": 0.0
+      },
+      {
+        "Index": 1,
+        "Page": 0,
+        "X": 0,
+        "Y": 291,
+        "Columns": 12,
+        "CellWidth": 160,
+        "CellHeight": 106,
+        "PivotX": 80,
+        "PivotY": 43,
+        "FrameCount": 36,
+        "Opening": 0.1
+      },
+      {
+        "Index": 2,
+        "Page": 0,
+        "X": 0,
+        "Y": 609,
+        "Columns": 10,
+        "CellWidth": 178,
+        "CellHeight": 115,
+        "PivotX": 89,
+        "PivotY": 47,
+        "FrameCount": 36,
+        "Opening": 0.2
+      },
+      {
+        "Index": 3,
+        "Page": 0,
+        "X": 0,
+        "Y": 1069,
+        "Columns": 9,
+        "CellWidth": 194,
+        "CellHeight": 124,
+        "PivotX": 97,
+        "PivotY": 51,
+        "FrameCount": 36,
+        "Opening": 0.3
+      },
+      {
+        "Index": 4,
+        "Page": 1,
+        "X": 0,
+        "Y": 0,
+        "Columns": 9,
+        "CellWidth": 212,
+        "CellHeight": 133,
+        "PivotX": 106,
+        "PivotY": 55,
+        "FrameCount": 36,
+        "Opening": 0.4
+      },
+      {
+        "Index": 5,
+        "Page": 1,
+        "X": 0,
+        "Y": 532,
+        "Columns": 8,
+        "CellWidth": 230,
+        "CellHeight": 141,
+        "PivotX": 115,
+        "PivotY": 59,
+        "FrameCount": 36,
+        "Opening": 0.5
+      },
+      {
+        "Index": 6,
+        "Page": 1,
+        "X": 0,
+        "Y": 1237,
+        "Columns": 7,
+        "CellWidth": 246,
+        "CellHeight": 150,
+        "PivotX": 123,
+        "PivotY": 63,
+        "FrameCount": 36,
+        "Opening": 0.6
+      },
+      {
+        "Index": 7,
+        "Page": 1,
+        "X": 0,
+        "Y": 2137,
+        "Columns": 7,
+        "CellWidth": 264,
+        "CellHeight": 160,
+        "PivotX": 132,
+        "PivotY": 68,
+        "FrameCount": 36,
+        "Opening": 0.7
+      },
+      {
+        "Index": 8,
+        "Page": 2,
+        "X": 0,
+        "Y": 0,
+        "Columns": 6,
+        "CellWidth": 280,
+        "CellHeight": 169,
+        "PivotX": 140,
+        "PivotY": 72,
+        "FrameCount": 36,
+        "Opening": 0.8
+      },
+      {
+        "Index": 9,
+        "Page": 2,
+        "X": 0,
+        "Y": 1014,
+        "Columns": 6,
+        "CellWidth": 298,
+        "CellHeight": 178,
+        "PivotX": 149,
+        "PivotY": 76,
+        "FrameCount": 36,
+        "Opening": 0.9
+      },
+      {
+        "Index": 10,
+        "Page": 2,
+        "X": 0,
+        "Y": 2082,
+        "Columns": 6,
+        "CellWidth": 316,
+        "CellHeight": 187,
+        "PivotX": 158,
+        "PivotY": 80,
+        "FrameCount": 36,
+        "Opening": 1.0
+      }
+    ]
+  },
+  "sharedOpening": {
+    "stageCount": 11,
+    "minimum": 0,
+    "maximum": 1,
+    "radialSpan": {
+      "closed": 52,
+      "open": 127
+    },
+    "leafBreadth": {
+      "closed": 44,
+      "open": 100
+    }
+  },
+  "mount": {
+    "x": "bodyCenter",
+    "lowerYFromOriginalBodyTop": -5,
+    "lowerYAdditionalAtFullOpening": -12,
+    "upperYFromLowerPivot": -11,
+    "upperYAdditionalAtFullOpening": -6
+  }
+}
