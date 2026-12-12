@@ -1,0 +1,13 @@
+{
+  "name": "strawberry-sprite-tools",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "pack": "node render.cjs pack",
+    "preview": "node render.cjs close"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "0.1.100",
+    "sharp": "0.35.5"
+  }
+}
