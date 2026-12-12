@@ -1,0 +1,40 @@
+{
+  "canvas": {
+    "width": 160,
+    "height": 176,
+    "origin": "top-left"
+  },
+  "previewScale": 0.5,
+  "anchors": {
+    "root": {
+      "x": 82,
+      "y": 167
+    },
+    "lanternPivot": {
+      "x": 102,
+      "y": 47
+    },
+    "storedPlantCenter": {
+      "x": 102,
+      "y": 83
+    }
+  },
+  "drawOrderBackToFront": {
+    "awake": [
+      "lantern-small.png",
+      "stalk.png",
+      "body.png",
+      "leaves.png"
+    ],
+    "asleep": [
+      "lantern-large.png",
+      "stalk.png",
+      "body.png",
+      "leaves.png"
+    ]
+  },
+  "composites": {
+    "awake": "awake.png",
+    "asleep": "asleep.png"
+  }
+}

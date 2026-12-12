@@ -1,0 +1,83 @@
+{
+  "sizeAtGameScale": {
+    "width": 36,
+    "height": 48,
+    "alphaThreshold": 24,
+    "canvasOrigin": "top-left",
+    "staticSprite": "sleep-bean-game-size.png",
+    "staticCanvas": {
+      "width": 64,
+      "height": 64,
+      "pivot": {
+        "x": 32,
+        "y": 58
+      }
+    }
+  },
+  "layers": {
+    "width": 384,
+    "height": 384,
+    "order": [
+      "layers/01-leaf.png",
+      "layers/02-body.png",
+      "layers/03-sleep-face.png"
+    ],
+    "rootPivot": {
+      "x": 192,
+      "y": 348
+    },
+    "leafPivot": {
+      "x": 102,
+      "y": 60
+    }
+  },
+  "composite": "sleep-bean-composite.png",
+  "clips": {
+    "idle": {
+      "preview": "sleep-bean-idle.gif",
+      "atlas": "sleep-bean-idle-sheet.png",
+      "frames": 36,
+      "columns": 9,
+      "rows": 4,
+      "fps": 24,
+      "durationMs": 1500,
+      "loop": true
+    },
+    "use": {
+      "preview": "sleep-bean-use.gif",
+      "atlas": "sleep-bean-use-sheet.png",
+      "frames": 41,
+      "columns": 7,
+      "rows": 6,
+      "fps": 24,
+      "durationMs": 1708,
+      "loop": false,
+      "atlasContents": "Custom leaf, body and face. Composite the existing coffee crumble effect separately.",
+      "stockEffect": {
+        "reanimation": "REANIM_COFFEEBEAN",
+        "clip": "anim_crumble",
+        "startMs": 1000,
+        "rate": 22,
+        "blendTicks": 20,
+        "loopMode": "REANIM_PLAY_ONCE_AND_HOLD",
+        "sound": "FOLEY_COFFEE",
+        "renderTrack": "Coffeebean_head",
+        "visibleOriginalImages": "IMAGE_REANIM_COFFEEBEAN_HEAD4 through IMAGE_REANIM_COFFEEBEAN_HEAD12",
+        "firstVisibleTrackIndex": 19,
+        "firstVisiblePoseInClip": 5,
+        "hideOriginalLeaf": true,
+        "previewCompositesStockFrames": true
+      }
+    }
+  },
+  "frames": {
+    "width": 96,
+    "height": 96,
+    "pivot": {
+      "x": 48,
+      "y": 73
+    },
+    "indexBase": 0,
+    "order": "row-major"
+  }
+}

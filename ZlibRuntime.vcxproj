@@ -1,0 +1,49 @@
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <PlatformToolset>v143</PlatformToolset>
+    <UseDebugLibraries>false</UseDebugLibraries>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <CompileAs>CompileAsC</CompileAs>
+      <DebugInformationFormat>OldStyle</DebugInformationFormat>
+      <Optimization>MaxSpeed</Optimization>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <Link>
+      <ModuleDefinitionFile>$(ZlibSource)\win32\zlib.def</ModuleDefinitionFile>
+      <GenerateDebugInformation>false</GenerateDebugInformation>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="$(ZlibSource)\adler32.c" />
+    <ClCompile Include="$(ZlibSource)\compress.c" />
+    <ClCompile Include="$(ZlibSource)\crc32.c" />
+    <ClCompile Include="$(ZlibSource)\deflate.c" />
+    <ClCompile Include="$(ZlibSource)\gzclose.c" />
+    <ClCompile Include="$(ZlibSource)\gzlib.c" />
+    <ClCompile Include="$(ZlibSource)\gzread.c" />
+    <ClCompile Include="$(ZlibSource)\gzwrite.c" />
+    <ClCompile Include="$(ZlibSource)\infback.c" />
+    <ClCompile Include="$(ZlibSource)\inffast.c" />
+    <ClCompile Include="$(ZlibSource)\inflate.c" />
+    <ClCompile Include="$(ZlibSource)\inftrees.c" />
+    <ClCompile Include="$(ZlibSource)\trees.c" />
+    <ClCompile Include="$(ZlibSource)\uncompr.c" />
+    <ClCompile Include="$(ZlibSource)\zutil.c" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

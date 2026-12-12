@@ -1,0 +1,110 @@
+{
+  "layersCanvas": {
+    "width": 416,
+    "height": 400,
+    "unitsPerGamePixel": 4,
+    "origin": [40, 56],
+    "groundBaselineY": 365
+  },
+  "atlas": {
+    "frameWidth": 104,
+    "frameHeight": 100,
+    "origin": [10, 14],
+    "groundBaselineY": 91,
+    "columns": 8,
+    "rows": 6,
+    "order": "row-major",
+    "indexBase": 0,
+    "fps": 20
+  },
+  "layersBackToFront": [
+    {"id": "basket", "file": "components/basket.png", "motion": "fixed"},
+    {"id": "stemAndLeaves", "file": "components/single-stem-and-leaves.png", "pivot": [198, 285], "motion": "bouquet"},
+    {"id": "mainBloom", "file": "components/main-bloom.png", "pivot": [208, 247], "parent": "stemAndLeaves"},
+    {"id": "expression", "parent": "mainBloom"},
+    {"id": "purple", "file": "components/side-purple.png", "pivot": [103, 224], "parent": "stemAndLeaves"},
+    {"id": "cream", "file": "components/side-cream.png", "pivot": [130, 255], "parent": "stemAndLeaves"},
+    {"id": "pink", "file": "components/side-pink.png", "pivot": [299, 263], "parent": "stemAndLeaves"},
+    {"id": "flameLeft", "file": "components/flame-left.png", "pivot": [106, 312], "motion": "flicker"},
+    {"id": "flameRight", "file": "components/flame-right.png", "pivot": [297, 314], "motion": "flicker"},
+    {"id": "candleLeft", "file": "components/candle-left.png", "motion": "fixed"},
+    {"id": "candleRight", "file": "components/candle-right.png", "motion": "fixed"}
+  ],
+  "expressions": {
+    "normal": {"file": "expressions/normal.png", "eyes": "open"},
+    "singing": {
+      "file": "expressions/singing-closed-eyes.png",
+      "eyes": "closed",
+      "eyelidsFile": "expressions/singing-eyelids.png",
+      "mouths": {
+        "closed": "expressions/mouth-closed.png",
+        "aa": "expressions/mouth-aa.png",
+        "ee": "expressions/mouth-ee.png",
+        "aw": "expressions/mouth-aw.png",
+        "oh": "expressions/mouth-oh.png"
+      }
+    }
+  },
+  "sway": {
+    "cyclesPerLoop": 1,
+    "mainBloomLagRadians": 0.44,
+    "idle": {"bouquetDegrees": 0.95, "mainBloomLocalDegrees": 0.16},
+    "singing": {"bouquetDegrees": 1.35, "mainBloomLocalDegrees": 0.33}
+  },
+  "breathing": {
+    "cyclesPerLoop": 1,
+    "stemAndLeaves": {"pivot": [198, 285], "xScaleAmplitude": 0.001, "yScaleAmplitude": 0.009, "phaseRadians": 1.48},
+    "mainBloom": {"pivot": [208, 247], "xScaleAmplitude": 0.005, "yScaleAmplitude": 0.018, "phaseRadians": 1.64},
+    "wave": "cosine"
+  },
+  "clips": {
+    "idle": {"file": "idle-sheet.png", "frames": 48, "loop": true, "expression": "normal"},
+    "singing": {
+      "file": "singing-sheet.png",
+      "frames": 48,
+      "loop": true,
+      "expression": "singing",
+      "depthSway": {
+        "curve": "halfCosine",
+        "keys": [[0, -0.48], [7, 0.87], [15, -0.72], [23, 1.0], [31, -0.83], [39, 0.71], [48, -0.48]],
+        "bouquetXScalePerDepth": 0.032,
+        "bouquetYScalePerDepth": -0.042,
+        "bloomXScalePerDepth": 0.022,
+        "bloomYScalePerDepth": -0.010
+      },
+      "melodyOrbit": {
+        "staffColor": "#FFFFFF",
+        "staffLines": 5,
+        "revolutionsPerLoop": 1,
+        "centerYShiftPixelsPerDepth": 0.52,
+        "noteOrder": ["do", "re", "mi", "fa", "sol", "la", "si"],
+        "nearNoteSizeLimitPixels": [14.6, 10.8],
+        "noteVerticalBob": {
+          "cyclesPerLoop": 2,
+          "farAmplitudePixels": 1.09,
+          "nearAmplitudePixels": 1.40,
+          "initialPhaseRadians": 0.36,
+          "phaseStepRadians": 2.6927937030769655
+        },
+        "noteSource": "dreamsong",
+        "noteThumbnailDirectory": "melody/notes",
+        "drawOrderBackToFront": [
+          "melody/staff-back-sheet.png",
+          "melody/notes-back-sheet.png",
+          "singing-sheet.png",
+          "melody/staff-front-sheet.png",
+          "melody/notes-front-sheet.png"
+        ],
+        "compositeFile": "melody/singing-with-staff-and-notes-sheet.png"
+      },
+      "timingReference": {
+        "asset": "GOTY credits Sunflower",
+        "sourceFrameRange": [173, 205],
+        "sourceKeyframes": [173, 175, 177, 181, 185, 187, 191, 193, 199, 203],
+        "mappedKeyframes": [0, 3, 6, 12, 18, 21, 27, 30, 39, 45],
+        "vowels": ["aw", "aw", "aw", "ee", "aw", "oh", "aw", "aw", "aa", "closed"],
+        "closureFramesAtKey": 1
+      }
+    }
+  }
+}

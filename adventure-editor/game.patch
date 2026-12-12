@@ -1,0 +1,1417 @@
+diff --git a/Lawn/AdventureEditor.cpp b/Lawn/AdventureEditor.cpp
+new file mode 100644
+index 0000000..5ed027f
+--- /dev/null
++++ b/Lawn/AdventureEditor.cpp
+@@ -0,0 +1,309 @@
++#include "AdventureEditor.h"
++#include "Board.h"
++#include "System/PlayerInfo.h"
++#include "../LawnApp.h"
++#include "../Sexy.TodLib/TodDebug.h"
++#include <algorithm>
++#include <charconv>
++#include <cstdlib>
++#include <filesystem>
++#include <fstream>
++#include <sstream>
++
++namespace
++{
++    constexpr int MAX_CUSTOM_LEVELS = 256;
++    constexpr int MAX_NATIVE_LEVEL = 52;
++
++    SeedType SeedFromEditorId(int theId)
++    {
++        if (theId >= SEED_PEASHOOTER && theId <= SEED_IMITATER)
++            return static_cast<SeedType>(theId);
++        constexpr SeedType aModSeeds[] = {
++            SEED_EASTER_EGG_PULT, SEED_HALLOWEEN_LANTERN, SEED_TRELLIS,
++            SEED_MOSS, SEED_SNOW_FIR, SEED_CHRISTMAS_TREE
++        };
++        if (theId >= 100 && theId < 106)
++            return aModSeeds[theId - 100];
++        return SEED_NONE;
++    }
++
++    ZombieType ZombieFromEditorId(int theId, bool thePool)
++    {
++        if (theId == 32)
++            return ZOMBIE_REDEYE_GARGANTUAR;
++        if (theId < ZOMBIE_NORMAL || theId > ZOMBIE_IMP || theId == ZOMBIE_BACKUP_DANCER ||
++            theId == ZOMBIE_BOBSLED || theId == ZOMBIE_DUCKY_TUBE)
++            return ZOMBIE_INVALID;
++        if (!thePool && (theId == ZOMBIE_SNORKEL || theId == ZOMBIE_DOLPHIN_RIDER))
++            return ZOMBIE_INVALID;
++        return static_cast<ZombieType>(theId);
++    }
++
++    void HashField(unsigned long& theHash, int theValue)
++    {
++        for (int aShift = 0; aShift < 32; aShift += 8)
++            theHash = (theHash ^ ((static_cast<unsigned long>(theValue) >> aShift) & 255)) * 16777619u;
++    }
++
++    bool ReadBoardSettings(std::istream& theFile, bool thePool, AdventureEditorLevel& theLevel, unsigned long& theHash)
++    {
++        std::string aLine, aTag;
++        if (!std::getline(theFile, aLine) || aLine.size() > 512)
++            return false;
++        std::istringstream aBoard(aLine);
++        int aSnow, aCount;
++        int aRows = thePool ? AdventureEditorLevel::ROWS : AdventureEditorLevel::ROWS - 1;
++        if (!(aBoard >> aTag >> aSnow >> aCount) || aTag != "board" || aSnow < 0 || aSnow > 1 ||
++            aCount < 0 || aCount > AdventureEditorLevel::COLS * aRows || (aBoard >> aTag))
++            return false;
++        theLevel.mSnow = aSnow != 0;
++        for (int i = 0; i < aCount; ++i)
++        {
++            if (!std::getline(theFile, aLine) || aLine.size() > 512)
++                return false;
++            int x, y, aStateId;
++            std::istringstream aTile(aLine);
++            if (!(aTile >> aTag >> x >> y >> aStateId) || aTag != "tile" || x < 0 || x >= AdventureEditorLevel::COLS ||
++                y < 0 || y >= aRows || aStateId < static_cast<int>(AdventureTileState::Clear) ||
++                aStateId > static_cast<int>(AdventureTileState::Crater) || (aTile >> aTag))
++                return false;
++            auto aState = static_cast<AdventureTileState>(aStateId);
++            bool aWater = thePool && (y == 2 || y == 3);
++            if (theLevel.mTiles[y][x] != AdventureTileState::Default ||
++                (aWater && (aState == AdventureTileState::Frozen || aState == AdventureTileState::Grave)))
++                return false;
++            theLevel.mTiles[y][x] = aState;
++        }
++
++        if (aSnow || aCount)
++        {
++            HashField(theHash, aSnow);
++            for (const auto& aRow : theLevel.mTiles)
++                for (auto aState : aRow)
++                    HashField(theHash, static_cast<int>(aState));
++        }
++        return true;
++    }
++
++    bool ReadLevel(std::istream& theFile, const std::string& theHeader, bool theHasBoardSettings, AdventureEditorLevel& theLevel)
++    {
++        std::istringstream aHeader(theHeader);
++        std::string aTag;
++        int aScene, aDrop, aSeed, aWaveCount, aGraves, aLoot, aLocked;
++        if (!(aHeader >> aTag >> theLevel.mId >> theLevel.mAfter >> aScene >> theLevel.mSun >>
++            aDrop >> aSeed >> theLevel.mModeUnlocks >> aWaveCount >> theLevel.mFlagInterval >> aGraves >> aLoot >> aLocked))
++            return false;
++        if (aTag != (theLevel.IsModSlot() ? "mod" : "level"))
++            return false;
++        if (theLevel.IsModSlot())
++        {
++            int anOriginal, aFrozen;
++            if (!(aHeader >> anOriginal >> aFrozen) || (anOriginal != 0 && anOriginal != 1) ||
++                (aFrozen != 0 && (aFrozen != 1 || theLevel.mId != 52)))
++                return false;
++            theLevel.mUseOriginalWaves = anOriginal != 0;
++            theLevel.mFrozen = aFrozen != 0;
++        }
++
++        constexpr CoinType aDrops[] = { COIN_NONE, COIN_TROPHY, COIN_AWARD_MONEY_BAG, COIN_AWARD_BAG_DIAMOND, COIN_FINAL_SEED_PACKET };
++        theLevel.mUnlock = SeedFromEditorId(aSeed);
++        if ((theLevel.IsModSlot() ? theLevel.mAfter != theLevel.mId : theLevel.mId < 1000 || theLevel.mId > 999999999) ||
++            theLevel.mAfter < 0 || theLevel.mAfter > MAX_NATIVE_LEVEL ||
++            aScene < BACKGROUND_1_DAY || aScene > BACKGROUND_6_BOSS || theLevel.mSun < 0 || theLevel.mSun > 9990 ||
++            aDrop < 0 || aDrop >= 5 || (aSeed != -1 && theLevel.mUnlock == SEED_NONE) || (aDrop == 4 && theLevel.mUnlock == SEED_NONE) ||
++            theLevel.mModeUnlocks < 0 || theLevel.mModeUnlocks > 7 || aWaveCount < 1 || aWaveCount > MAX_ZOMBIE_WAVES ||
++            theLevel.mFlagInterval < 0 || theLevel.mFlagInterval > aWaveCount || (theLevel.mFlagInterval && theLevel.mFlagInterval < 10) ||
++            (aGraves != 0 && aGraves != 1) || (aLoot != 0 && aLoot != 1) || (aLocked != 0 && aLocked != 1) ||
++            !std::getline(aHeader >> std::ws, theLevel.mTitle) || theLevel.mTitle.empty() || theLevel.mTitle.size() > 240)
++            return false;
++
++        theLevel.mBackground = static_cast<BackgroundType>(aScene);
++        theLevel.mDrop = aDrops[aDrop];
++        theLevel.mGraves = aGraves != 0 && aScene == BACKGROUND_2_NIGHT;
++        theLevel.mLoot = aLoot != 0;
++        bool aPool = aScene == BACKGROUND_3_POOL || aScene == BACKGROUND_4_FOG;
++        unsigned long aHash = 2166136261u;
++        for (int aField : { aScene, theLevel.mSun, aDrop, aSeed, theLevel.mModeUnlocks,
++            theLevel.mUseOriginalWaves ? 20 : aWaveCount, theLevel.mUseOriginalWaves ? 10 : theLevel.mFlagInterval, aGraves, aLoot })
++            HashField(aHash, aField);
++        if (theLevel.IsModSlot())
++        {
++            HashField(aHash, theLevel.mUseOriginalWaves);
++            HashField(aHash, theLevel.mFrozen);
++        }
++
++        for (int aWave = 0; aWave < aWaveCount; ++aWave)
++        {
++            std::string aLine;
++            if (!std::getline(theFile, aLine) || aLine.size() > 512)
++                return false;
++            std::istringstream aRow(aLine);
++            int aCount;
++            if (!(aRow >> aTag >> aCount) || aTag != "wave" || aCount < 1 || aCount > MAX_ZOMBIES_IN_WAVE)
++                return false;
++            std::vector<ZombieType> aZombies;
++            if (!theLevel.mUseOriginalWaves)
++                HashField(aHash, aCount);
++            for (int anIndex = 0; anIndex < aCount; ++anIndex)
++            {
++                int aZombieId;
++                if (!(aRow >> aZombieId))
++                    return false;
++                ZombieType aZombie = ZombieFromEditorId(aZombieId, aPool);
++                if (aZombie == ZOMBIE_INVALID)
++                    return false;
++                aZombies.push_back(aZombie);
++                if (!theLevel.mUseOriginalWaves)
++                    HashField(aHash, aZombieId);
++            }
++            if (aRow >> aTag)
++                return false;
++            theLevel.mWaves.push_back(std::move(aZombies));
++        }
++        if (theHasBoardSettings && !ReadBoardSettings(theFile, aPool, theLevel, aHash))
++            return false;
++        theLevel.mSaveRevision = aHash;
++        return true;
++    }
++
++    std::vector<AdventureEditorLevel> ReadAdventureLevels()
++    {
++        const wchar_t* aPath = _wgetenv(L"PVZ_ADVENTURE_FILE");
++        std::filesystem::path aFilePath = aPath && *aPath ? aPath : L"adventure-levels.tsv";
++        if (!aPath || !*aPath)
++        {
++            std::error_code anError;
++            auto aParent = std::filesystem::current_path(anError);
++            while (!anError && !aParent.empty())
++            {
++                if (aParent.filename() == L".pvz-build")
++                {
++                    aFilePath = aParent.parent_path() / L"adventure-editor" / L"adventure-levels.tsv";
++                    break;
++                }
++                if (aParent == aParent.root_path())
++                    break;
++                aParent = aParent.parent_path();
++            }
++        }
++        std::ifstream aFile(aFilePath);
++        if (!aFile)
++            return {};
++
++        std::vector<AdventureEditorLevel> aLevels;
++        std::string aLine;
++        if (std::getline(aFile, aLine) && (aLine == "PVZ-ADVENTURE 1" || aLine == "PVZ-ADVENTURE 2"))
++        {
++            bool aHasBoardSettings = aLine == "PVZ-ADVENTURE 2";
++            while (std::getline(aFile, aLine))
++            {
++                AdventureEditorLevel aLevel;
++                if (aLine.size() > 512 || aLevels.size() == MAX_CUSTOM_LEVELS + 2 || !ReadLevel(aFile, aLine, aHasBoardSettings, aLevel) ||
++                    std::any_of(aLevels.begin(), aLevels.end(), [&](const AdventureEditorLevel& aPrevious) { return aPrevious.mId == aLevel.mId; }))
++                {
++                    TodTraceAndLog("Invalid custom Adventure level after record %d", static_cast<int>(aLevels.size()));
++                    return {};
++                }
++                aLevels.push_back(std::move(aLevel));
++            }
++            return aLevels;
++        }
++        TodTraceAndLog("Invalid custom Adventure file header");
++        return {};
++    }
++
++    const std::vector<AdventureEditorLevel>& AdventureLevels()
++    {
++        static const auto aLevels = ReadAdventureLevels();
++        return aLevels;
++    }
++}
++
++const AdventureEditorLevel* FindAdventureEditorLevel(int theId)
++{
++    if (theId < 1000 && theId != 51 && theId != 52)
++        return nullptr;
++    for (const auto& aLevel : AdventureLevels())
++        if (aLevel.mId == theId)
++            return &aLevel;
++    return nullptr;
++}
++
++bool AdventureEditorLevel::HasTileOverrides() const
++{
++    for (const auto& aRow : mTiles)
++        for (auto aState : aRow)
++            if (aState != AdventureTileState::Default)
++                return true;
++    return false;
++}
++
++bool AdventureEditorLevel::UsesOriginalModGameplay() const
++{
++    return IsModSlot() && mUseOriginalWaves && mBackground == BACKGROUND_1_DAY &&
++        mSun == (mId == 51 ? 1000 : 50) && mDrop == COIN_FINAL_SEED_PACKET &&
++        mUnlock == (mId == 51 ? SEED_TRELLIS : SEED_SNOW_FIR) && !mModeUnlocks &&
++        !mGraves && mLoot && mFrozen == (mId == 52) && !mSnow && !HasTileOverrides();
++}
++
++const AdventureEditorLevel* FindAdventureEditorOverride(int theId)
++{
++    const auto* aLevel = FindAdventureEditorLevel(theId);
++    return aLevel && !aLevel->UsesOriginalModGameplay() ? aLevel : nullptr;
++}
++
++int GetAdventureEditorPreviewId()
++{
++    const char* aValue = std::getenv("PVZ_ADVENTURE_PREVIEW");
++    int anId = 0;
++    if (aValue)
++    {
++        const char* anEnd = aValue + std::char_traits<char>::length(aValue);
++        auto aResult = std::from_chars(aValue, anEnd, anId);
++        if (aResult.ec == std::errc{} && aResult.ptr == anEnd && FindAdventureEditorLevel(anId))
++            return anId;
++    }
++    return 0;
++}
++
++const AdventureEditorLevel* LawnApp::GetPendingAdventureEditorLevel() const
++{
++    if (!mPlayerInfo || GetAdventureEditorPreviewId())
++        return nullptr;
++    int aNativeLevel = mPlayerInfo->GetLevel();
++    if (aNativeLevel < 1 || aNativeLevel > MAX_NATIVE_LEVEL)
++        return nullptr;
++
++    int anAnchor = aNativeLevel - 1;
++    if (aNativeLevel == 1 && mPlayerInfo->mFinishedAdventure > 0)
++        anAnchor = 50;
++    int aSecondAnchor = -1;
++    if (aNativeLevel == 1)
++        aSecondAnchor = 0;
++    else if (aNativeLevel == 52 && ((mPlayerInfo->mCustomPlantUnlocks & CUSTOM_PLANT_SNOW_FIR) ||
++        mPlayerInfo->HasCompletedEditorLevel(52)))
++        aSecondAnchor = 52;
++
++    for (int aCandidate : { anAnchor, aSecondAnchor })
++        for (const auto& aLevel : AdventureLevels())
++            if (!aLevel.IsModSlot() && aLevel.mAfter == aCandidate && !mPlayerInfo->HasCompletedEditorLevel(aLevel.mId))
++                return &aLevel;
++    return nullptr;
++}
++
++SexyString GetAdventureEditorStageLabel(const AdventureEditorLevel& theLevel)
++{
++    if (theLevel.IsModSlot())
++        return StrFormat(_S(" 6-%d"), theLevel.mId - 50);
++    int anOrder = 0;
++    for (const auto& aLevel : AdventureLevels())
++    {
++        if (!aLevel.IsModSlot() && aLevel.mAfter == theLevel.mAfter)
++            ++anOrder;
++        if (aLevel.mId == theLevel.mId)
++            break;
++    }
++    return theLevel.mAfter == 0 ? StrFormat(_S(" 0+%d"), anOrder) :
++        StrFormat(_S(" %d-%d+%d"), (theLevel.mAfter - 1) / 10 + 1, (theLevel.mAfter - 1) % 10 + 1, anOrder);
++}
+diff --git a/Lawn/AdventureEditor.h b/Lawn/AdventureEditor.h
+new file mode 100644
+index 0000000..9f45c79
+--- /dev/null
++++ b/Lawn/AdventureEditor.h
+@@ -0,0 +1,42 @@
++#pragma once
++
++#include "../ConstEnums.h"
++#include "../SexyAppFramework/Common.h"
++#include <array>
++#include <string>
++#include <vector>
++
++enum class AdventureTileState { Default, Clear, Frozen, Grave, Crater };
++
++struct AdventureEditorLevel
++{
++    static constexpr int COLS = 9;
++    static constexpr int ROWS = 6;
++
++    int mId = 0;
++    int mAfter = 0;
++    BackgroundType mBackground = BACKGROUND_1_DAY;
++    int mSun = 50;
++    CoinType mDrop = COIN_TROPHY;
++    SeedType mUnlock = SEED_NONE;
++    int mModeUnlocks = 0;
++    int mFlagInterval = 0;
++    bool mGraves = false;
++    bool mLoot = false;
++    bool mUseOriginalWaves = false;
++    bool mFrozen = false;
++    bool mSnow = false;
++    unsigned long mSaveRevision = 0;
++    std::string mTitle;
++    std::vector<std::vector<ZombieType>> mWaves;
++    std::array<std::array<AdventureTileState, COLS>, ROWS> mTiles{};
++
++    bool IsModSlot() const { return mId == 51 || mId == 52; }
++    bool HasTileOverrides() const;
++    bool UsesOriginalModGameplay() const;
++};
++
++const AdventureEditorLevel* FindAdventureEditorLevel(int theId);
++const AdventureEditorLevel* FindAdventureEditorOverride(int theId);
++int GetAdventureEditorPreviewId();
++SexyString GetAdventureEditorStageLabel(const AdventureEditorLevel& theLevel);
+diff --git a/Lawn/Board.cpp b/Lawn/Board.cpp
+index 8fbe444..d644956 100644
+--- a/Lawn/Board.cpp
++++ b/Lawn/Board.cpp
+@@ -1,6 +1,8 @@
+ #include <time.h>
+ #include "ZenGarden.h"
+ #include "BoardInclude.h"
++#include "AdventureEditor.h"
++#include <cmath>
+ #include "EasterEggPult.h"
+ #include "System/Music.h"
+ #include "System/SaveGame.h"
+@@ -441,6 +443,8 @@ void Board::TryToSaveGame()
+ //0x408DA0
+ bool Board::NeedSaveGame()
+ {
++	if (mApp->mAdventureEditorLevel && GetAdventureEditorPreviewId())
++		return false;
+ 	return 
+ 		mApp->mGameMode != GameMode::GAMEMODE_CHALLENGE_ICE && 
+ 		mApp->mGameMode != GameMode::GAMEMODE_UPSELL && 
+@@ -538,6 +542,10 @@ GridItem* Board::GetZenToolAt(int theGridX, int theGridY)
+ //0x408ED0
+ bool Board::CanAddGraveStoneAt(int theGridX, int theGridY)
+ {
++	if (const auto* aLevel = mApp->mAdventureEditorLevel;
++		aLevel && aLevel->mTiles[theGridY][theGridX] != AdventureTileState::Default)
++		return false;
++
+ 	if (mGridSquareType[theGridX][theGridY] != GridSquareType::GRIDSQUARE_GRASS && mGridSquareType[theGridX][theGridY] != GridSquareType::GRIDSQUARE_HIGH_GROUND)
+ 	{
+ 		return false;
+@@ -635,14 +643,49 @@ void Board::AddGraveStones(int theGridX, int theCount, MTRand& theLevelRNG)
+ }
+ 
+ //0x409050
++static bool IsFrozenAdventureStage(const Board& theBoard)
++{
++	const auto* aLevel = theBoard.mApp->mAdventureEditorLevel;
++	return theBoard.mLevel == 52 && (!aLevel || aLevel->mFrozen);
++}
++
++static bool UsesOriginalFrozenLanes(const Board& theBoard)
++{
++	const auto* aLevel = theBoard.mApp->mAdventureEditorLevel;
++	return IsFrozenAdventureStage(theBoard) && (!aLevel || (!aLevel->mSnow && !aLevel->HasTileOverrides()));
++}
++
++static void ApplyAdventureTiles(Board& theBoard, const AdventureEditorLevel& theLevel)
++{
++	static_assert(AdventureEditorLevel::COLS == MAX_GRID_SIZE_X && AdventureEditorLevel::ROWS == MAX_GRID_SIZE_Y);
++	for (int y = 0; y < MAX_GRID_SIZE_Y; ++y)
++	{
++		for (int x = 0; x < MAX_GRID_SIZE_X; ++x)
++		{
++			AdventureTileState aState = theLevel.mTiles[y][x];
++			if (aState == AdventureTileState::Default)
++				continue;
++			theBoard.mFrozenTiles[x][y] = aState == AdventureTileState::Frozen;
++			if (aState == AdventureTileState::Grave)
++				theBoard.AddAGraveStone(x, y)->mGridItemCounter = 100;
++			else if (aState == AdventureTileState::Crater)
++				theBoard.AddACrater(x, y)->mGridItemCounter = 18000;
++		}
++	}
++}
++
+ int Board::GetNumWavesPerFlag()
+ {
++	if (const auto* aLevel = mApp->mAdventureEditorLevel; aLevel && !aLevel->mUseOriginalWaves)
++		return aLevel->mFlagInterval ? aLevel->mFlagInterval : mNumWaves;
+ 	return (mApp->IsFirstTimeAdventureMode() && mNumWaves < 10) ? mNumWaves : 10;
+ }
+ 
+ //0x409080
+ bool Board::IsFlagWave(int theWaveNumber)
+ {
++	if (const auto* aLevel = mApp->mAdventureEditorLevel; aLevel && !aLevel->mUseOriginalWaves)
++		return theWaveNumber >= 0 && aLevel->mFlagInterval && (theWaveNumber + 1) % aLevel->mFlagInterval == 0;
+ 	if (mApp->IsFirstTimeAdventureMode() && mLevel == 1 /*&& mApp->mPlayerLevelRef <= 4*/)
+ 		return false;
+ 
+@@ -1061,7 +1104,11 @@ void Board::PickBackground()
+ 	switch (mApp->mGameMode)
+ 	{
+ 	case GameMode::GAMEMODE_ADVENTURE:
+-		if (mLevel == 51 || mLevel == 52)
++		if (const auto* aLevel = mApp->mAdventureEditorLevel)
++		{
++			mBackground = aLevel->mBackground;
++		}
++		else if (mLevel == 51 || mLevel == 52)
+ 		{
+ 			mBackground = BackgroundType::BACKGROUND_1_DAY;
+ 		}
+@@ -1359,7 +1406,7 @@ void Board::PickBackground()
+ 				AddGraveStones(7, 2, aLevelRNG);
+ 				AddGraveStones(8, 3, aLevelRNG);
+ 			}
+-			else if (mLevel == 11 || mLevel == 12 || mLevel == 13)
++			else if (mApp->mAdventureEditorLevel || mLevel == 11 || mLevel == 12 || mLevel == 13)
+ 			{
+ 				AddGraveStones(6, 1, aLevelRNG);
+ 				AddGraveStones(7, 1, aLevelRNG);
+@@ -1539,16 +1586,31 @@ bool Board::IsZombieWaveDistributionOk()
+ void Board::InitZombieWaves()
+ {
+ 	memset(mZombieAllowed, false, sizeof(mZombieAllowed));
+-	if (mApp->IsAdventureMode())
++	if (const auto* aLevel = mApp->mAdventureEditorLevel; aLevel && !aLevel->mUseOriginalWaves)
+ 	{
+-		InitZombieWavesForLevel(mLevel);
++		mNumWaves = static_cast<int>(aLevel->mWaves.size());
++		for (int aWave = 0; aWave < MAX_ZOMBIE_WAVES; ++aWave)
++			for (int anIndex = 0; anIndex < MAX_ZOMBIES_IN_WAVE; ++anIndex)
++				mZombiesInWave[aWave][anIndex] = ZOMBIE_INVALID;
++		for (int aWave = 0; aWave < mNumWaves; ++aWave)
++		{
++			int anIndex = 0;
++			for (ZombieType aZombie : aLevel->mWaves[aWave])
++			{
++				mZombiesInWave[aWave][anIndex++] = aZombie;
++				mZombieAllowed[aZombie] = true;
++			}
++		}
+ 	}
+ 	else
+ 	{
+-		mChallenge->InitZombieWaves();
++		if (mApp->IsAdventureMode())
++			InitZombieWavesForLevel(mLevel);
++		else
++			mChallenge->InitZombieWaves();
++		PickZombieWaves();
++		TOD_ASSERT(IsZombieWaveDistributionOk());
+ 	}
+-	PickZombieWaves();
+-	TOD_ASSERT(IsZombieWaveDistributionOk());
+ 
+ 	mCurrentWave = 0;
+ 	mTotalSpawnedWaves = 0;
+@@ -1725,6 +1787,8 @@ void Board::InitLevel()
+ 	}
+ 	// 赋值当前关卡
+ 	mLevel = mApp->IsAdventureMode() ? mApp->mPlayerInfo->GetLevel() : 0;
++	if (const auto* aLevel = mApp->mAdventureEditorLevel)
++		mLevel = aLevel->mId;
+ 	// 设定关卡背景
+ 	PickBackground();
+ 	// 设定关卡出怪
+@@ -1772,6 +1836,8 @@ void Board::InitLevel()
+ 		mSunMoney = EASTER_EGG_ENDLESS_SUN;
+ 	else if (IsEasterEggTestEnabled() && mApp->IsAdventureMode() && mLevel == EASTER_EGG_TEST_LEVEL)
+ 		mSunMoney = 3000;
++	if (const auto* aLevel = mApp->mAdventureEditorLevel)
++		mSunMoney = aLevel->mSun;
+ 
+ 	// 初始化行选择数组
+ 	memset(mRowPickingArray, 0, sizeof(mRowPickingArray));
+@@ -1784,17 +1850,27 @@ void Board::InitLevel()
+ 		mIceParticleID[aRow] = ParticleSystemID::PARTICLESYSTEMID_NULL;
+ 		mRowPickingArray[aRow].mItem = aRow;
+ 	}
+-	if (mLevel == 52)
++	if (IsFrozenAdventureStage(*this))
+ 	{
++		bool aUseOriginalLanes = UsesOriginalFrozenLanes(*this);
+ 		for (int aRow = 0; aRow < MAX_GRID_SIZE_Y; aRow++)
+ 		{
+ 			int aFreeStart = RandRangeInt(0, 6);
+ 			for (int aCol = 0; aCol < MAX_GRID_SIZE_X; aCol++)
+-				mFrozenTiles[aCol][aRow] = aCol < aFreeStart || aCol > aFreeStart + 2;
+-			mIceMinX[aRow] = -100;
+-			mIceTimer[aRow] = 100000;
++			{
++				auto aType = mGridSquareType[aCol][aRow];
++				bool aDryTile = aType == GRIDSQUARE_GRASS || aType == GRIDSQUARE_HIGH_GROUND;
++				mFrozenTiles[aCol][aRow] = (aUseOriginalLanes || aDryTile) && (aCol < aFreeStart || aCol > aFreeStart + 2);
++			}
++			if (aUseOriginalLanes)
++			{
++				mIceMinX[aRow] = -100;
++				mIceTimer[aRow] = 100000;
++			}
+ 		}
+ 	}
++	if (const auto* aLevel = mApp->mAdventureEditorLevel)
++		ApplyAdventureTiles(*this, *aLevel);
+ 	// 初始化阳光掉落
+ 	mNumSunsFallen = 0;
+ 
+@@ -2436,7 +2512,8 @@ void Board::FadeOutLevel()
+ 			aCoin->TryAutoCollectAfterLevelAward();
+ 		}
+ 
+-		mApp->EraseFile(GetSavedGameName(mApp->mGameMode, mApp->mPlayerInfo->mId));
++		mApp->EraseFile(mApp->mAdventureEditorLevel ? GetSavedGameName(mApp->mGameMode, mApp->mPlayerInfo->mId, mLevel) :
++			GetSavedGameName(mApp->mGameMode, mApp->mPlayerInfo->mId));
+ 	}
+ 	else if (mApp->IsLastStandEndless(mApp->mGameMode))
+ 	{
+@@ -3626,7 +3703,7 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
+ 		return PlantingReason::PLANTING_NOT_HERE;
+ 	}
+ 
+-	if (mLevel == 52 && mFrozenTiles[theGridX][theGridY])
++	if (mFrozenTiles[theGridX][theGridY])
+ 		return PlantingReason::PLANTING_NOT_HERE;
+ 
+ 	if (theSeedType == SeedType::SEED_CHRISTMAS_TREE && CountPlantByType(SeedType::SEED_CHRISTMAS_TREE) > 0)
+@@ -6356,7 +6433,7 @@ void Board::SpawnZombieWave()
+ 		}
+ 	}
+ 
+-	if (mCurrentWave == mNumWaves - 1 && !mApp->IsContinuousChallenge())
++	if (mCurrentWave == mNumWaves - 1 && !mApp->mAdventureEditorLevel && !mApp->IsContinuousChallenge())
+ 	{
+ 		mRiseFromGraveCounter = 210;
+ 	}
+@@ -6547,7 +6624,8 @@ void Board::ZombiesWon(Zombie* theZombie)
+ 	aReanim->GetTrackInstanceByName("fullscreen")->mTrackColor = Color::Black;
+ 	aReanim->SetFramesForLayer("anim_screen");
+ 
+-	mApp->EraseFile(GetSavedGameName(mApp->mGameMode, mApp->mPlayerInfo->mId));
++	mApp->EraseFile(mApp->mAdventureEditorLevel ? GetSavedGameName(mApp->mGameMode, mApp->mPlayerInfo->mId, mLevel) :
++		GetSavedGameName(mApp->mGameMode, mApp->mPlayerInfo->mId));
+ }
+ 
+ //0x4138D0
+@@ -6936,9 +7014,10 @@ void Board::UpdateProgressMeter()
+ 			aTotalWidth -= 12 * mNumWaves / aNumWavesPerFlag;  // 从每个旗帜波分割出 12 单位的长度
+ 		}
+ 
+-		int aWaveLength = aTotalWidth / (mNumWaves - 1);  // 每一小波占用的进度条长度
+-		int aCurrentWaveLength = (mCurrentWave - 1) * aTotalWidth / (mNumWaves - 1);  // 当前波开始时的进度条长度
+-		int aNextWaveLength = mCurrentWave * aTotalWidth / (mNumWaves - 1);  // 下一波开始时的进度条长度
++		int aProgressSteps = max(1, mNumWaves - 1);
++		int aWaveLength = aTotalWidth / aProgressSteps;  // 每一小波占用的进度条长度
++		int aCurrentWaveLength = (mCurrentWave - 1) * aTotalWidth / aProgressSteps;  // 当前波开始时的进度条长度
++		int aNextWaveLength = mCurrentWave * aTotalWidth / aProgressSteps;  // 下一波开始时的进度条长度
+ 		if (aHasFlags)
+ 		{
+ 			int anExtraLength = mCurrentWave / aNumWavesPerFlag * 12;  // 归还已刷新的旗帜波分割的长度
+@@ -7127,6 +7206,46 @@ void Board::SetTutorialState(TutorialState theTutorialState)
+ 	mTutorialState = theTutorialState;
+ }
+ 
++static bool IsAdventureGridPosition(int x, int y)
++{
++	return x >= 0 && x < MAX_GRID_SIZE_X && y >= 0 && y < MAX_GRID_SIZE_Y;
++}
++
++static void FreezeEmptyLawnTile(Board& theBoard)
++{
++	bool anOccupied[MAX_GRID_SIZE_X][MAX_GRID_SIZE_Y] = {};
++	Plant* aPlant = nullptr;
++	while (theBoard.IteratePlants(aPlant, true))
++	{
++		int x = aPlant->mPlantCol;
++		int y = aPlant->mRow;
++		if (IsAdventureGridPosition(x, y))
++			anOccupied[x][y] = true;
++		if ((aPlant->mSeedType == SEED_COBCANNON ||
++			(aPlant->mSeedType == SEED_IMITATER && aPlant->mImitaterType == SEED_COBCANNON)) && IsAdventureGridPosition(x + 1, y))
++			anOccupied[x + 1][y] = true;
++	}
++
++	GridItem* anItem = nullptr;
++	while (theBoard.IterateGridItems(anItem))
++		if (IsAdventureGridPosition(anItem->mGridX, anItem->mGridY))
++			anOccupied[anItem->mGridX][anItem->mGridY] = true;
++
++	int aCandidates[MAX_GRID_SIZE_X * MAX_GRID_SIZE_Y];
++	int aCount = 0;
++	for (int y = 0; y < MAX_GRID_SIZE_Y; ++y)
++		for (int x = 0; x < MAX_GRID_SIZE_X; ++x)
++			if (theBoard.mGridSquareType[x][y] == GRIDSQUARE_GRASS && !anOccupied[x][y] &&
++				!theBoard.mFrozenTiles[x][y] && !theBoard.IsIceAt(x, y))
++				aCandidates[aCount++] = y * MAX_GRID_SIZE_X + x;
++
++	if (aCount > 0)
++	{
++		int aTile = aCandidates[Rand(aCount)];
++		theBoard.mFrozenTiles[aTile % MAX_GRID_SIZE_X][aTile / MAX_GRID_SIZE_X] = true;
++	}
++}
++
+ //0x415920
+ void Board::UpdateGame()
+ {
+@@ -7155,7 +7274,11 @@ void Board::UpdateGame()
+ 	UpdateSunSpawning();
+ 	UpdateZombieSpawning();
+ 	UpdateIce();
+-	if (mLevel == 52)
++	bool aSnowWeather = mApp->mAdventureEditorLevel && mApp->mAdventureEditorLevel->mSnow;
++	constexpr int FREEZE_INTERVAL = 500; // Five seconds at 100 simulation ticks per second.
++	if (aSnowWeather && mMainCounter % FREEZE_INTERVAL == 0 && !StageHasRoof() && !HasLevelAwardDropped())
++		FreezeEmptyLawnTile(*this);
++	if (IsFrozenAdventureStage(*this) && !aSnowWeather)
+ 	{
+ 		mSnowCounter++;
+ 		if (mSnowCounter >= 6)
+@@ -7526,17 +7649,13 @@ void Board::DrawIce(Graphics* g, int theGridY)
+ {
+ 	g->PushState();
+ 	g->ClearClipRect();
+-	if (mLevel == 52)
++	for (int aCol = 0; aCol < MAX_GRID_SIZE_X; ++aCol)
++	{
++		if (mFrozenTiles[aCol][theGridY])
++			g->DrawImage(Sexy::IMAGE_ICE, GridToPixelX(aCol, theGridY), GridToPixelY(aCol, theGridY) + 20, 80, Sexy::IMAGE_ICE->GetHeight());
++	}
++	if (!mIceTimer[theGridY] || UsesOriginalFrozenLanes(*this))
+ 	{
+-		int aPosY = GridToPixelY(8, theGridY) + 20;
+-		for (int aCol = 0; aCol < MAX_GRID_SIZE_X; aCol++)
+-		{
+-			if (mFrozenTiles[aCol][theGridY])
+-			{
+-				Rect aDstRect(GridToPixelX(aCol, theGridY), aPosY, 80, Sexy::IMAGE_ICE->GetHeight());
+-				g->DrawImage(Sexy::IMAGE_ICE, aDstRect.mX, aDstRect.mY, aDstRect.mWidth, aDstRect.mHeight);
+-			}
+-		}
+ 		g->PopState();
+ 		return;
+ 	}
+@@ -7967,7 +8086,10 @@ void Board::DrawGameObjects(Graphics* g)
+ 	}
+ 	for (int i = 0; i < MAX_GRID_SIZE_Y; i++)
+ 	{
+-		if (mIceTimer[i])
++		bool aHasIce = mIceTimer[i] != 0;
++		for (int x = 0; !aHasIce && x < MAX_GRID_SIZE_X; ++x)
++			aHasIce = mFrozenTiles[x][i];
++		if (aHasIce)
+ 		{
+ 			RenderItem& aRenderItem = aRenderList[aRenderItemCount];
+ 			aRenderItem.mRenderObjectType = RenderObjectType::RENDER_ITEM_ICE;
+@@ -8284,6 +8406,8 @@ bool Board::HasProgressMeter()
+ //0x417450
+ bool Board::ProgressMeterHasFlags()
+ {
++	if (const auto* aLevel = mApp->mAdventureEditorLevel; aLevel && !aLevel->mUseOriginalWaves)
++		return aLevel->mFlagInterval != 0;
+ 	if (mApp->IsFirstTimeAdventureMode() && mLevel == 1 && mApp->mPlayerInfo->GetLevel() <= 4)
+ 		return false;
+ 
+@@ -9612,6 +9736,26 @@ void Board::DrawForeGround(Graphics* g)
+ 			g->DrawImageF(Sexy::IMAGE_NIGHT_POLE, mPoleX, WIDESCREEN_OFFSETY);
+ 			break;
+ 	}
++
++	if (!mApp->mAdventureEditorLevel || !mApp->mAdventureEditorLevel->mSnow || !Sexy::IMAGE_SNOWFLAKES)
++		return;
++
++	// Draw the original icy projectile art in screen space, with independent drifting flakes.
++	g->PushState();
++	g->SetColorizeImages(true);
++	const auto* aFlakeImage = Sexy::IMAGE_SNOWFLAKES;
++	float aTime = mEffectCounter * 0.01f;
++	for (int i = 0; i < 50; ++i)
++	{
++		int aSize = 4 + i % 8;
++		float aFallSpeed = 20.0f + 4.0f * (aSize - 4);
++		float y = std::fmod(i * 193.0f + aTime * aFallSpeed, BOARD_HEIGHT + 24.0f) - 12.0f;
++		float aDrift = 22.0f + std::sin(aTime * 1.2f + i * 2.4f) * 18.0f;
++		float x = std::fmod(i * 317.0f + aTime * (4.0f + i % 6) + aDrift, BOARD_WIDTH + 24.0f) - 12.0f - mX;
++		g->SetColor(Color(232, 247, 255, 115 + (i * 29) % 99));
++		g->DrawImageCel(Sexy::IMAGE_SNOWFLAKES, Rect(static_cast<int>(x), static_cast<int>(y), aSize, aSize), i % aFlakeImage->mNumCols, 0);
++	}
++	g->PopState();
+ }
+ 
+ //0x41AA00
+@@ -11430,6 +11574,14 @@ int Board::GetNumSeedsInBank()
+ 	}
+ 
+ 	int aNumSeeds = mApp->mPlayerInfo->mPurchases[(int)StoreItem::STORE_ITEM_PACKET_UPGRADE] + 6;
++	if (mApp->mAdventureEditorLevel)
++	{
++		int aCards = 0;
++		for (int aSeed = SEED_PEASHOOTER; aSeed < NUM_SEEDS_IN_CHOOSER; ++aSeed)
++			if (aSeed != SEED_IMITATER && mApp->SeedTypeAvailable(static_cast<SeedType>(aSeed)))
++				++aCards;
++		return min(aNumSeeds, aCards);
++	}
+ 	int aSeedsAvailable = mApp->GetSeedsAvailable();
+ 	return min(aNumSeeds, aSeedsAvailable);
+ }
+@@ -11449,6 +11601,8 @@ bool Board::StageIsNight()
+ //0x41C040
+ bool Board::StageHasGraveStones()
+ {
++	if (const auto* aLevel = mApp->mAdventureEditorLevel)
++		return aLevel->mGraves;
+ 	if (mApp->IsWallnutBowlingLevel() ||
+ 		mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_POGO_PARTY ||
+ 		mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_BEGHOULED ||
+@@ -12270,6 +12424,8 @@ void Board::DropLootPiece(int thePosX, int thePosY, int theDropFactor)
+ //0x41D2C0
+ bool Board::CanDropLoot()
+ {
++	if (const auto* aLevel = mApp->mAdventureEditorLevel)
++		return aLevel->mLoot;
+ 	return !mCutScene->ShouldRunUpsellBoard() && (!mApp->IsFirstTimeAdventureMode() /*|| mApp->mPlayerLevelRef > 4 && mLevel < 11*/ || mLevel >= 11);
+ }
+ 
+diff --git a/Lawn/Coin.cpp b/Lawn/Coin.cpp
+index 78569e2..d1bc039 100644
+--- a/Lawn/Coin.cpp
++++ b/Lawn/Coin.cpp
+@@ -1,4 +1,5 @@
+ #include "Coin.h"
++#include "AdventureEditor.h"
+ #include "Board.h"
+ #include "Cutscene.h"
+ #include "ZenGarden.h"
+@@ -831,6 +832,8 @@ Color Coin::GetColor()
+ //0x4317D0
+ SeedType Coin::GetFinalSeedPacketType()
+ {
++	if (mBoard && mApp->mAdventureEditorLevel)
++		return mApp->mAdventureEditorLevel->mUnlock;
+     if (mBoard && mBoard->mLevel == 51)
+         return SeedType::SEED_TRELLIS;
+     if (mBoard && mBoard->mLevel == 52)
+@@ -1233,6 +1236,11 @@ void Coin::Collect()
+                 StartFade();
+             }
+         }
++        else if (mApp->mAdventureEditorLevel && mType == COIN_AWARD_BAG_DIAMOND)
++        {
++            mApp->PlaySample(SOUND_DIAMOND);
++            FanOutCoins(CoinType::COIN_DIAMOND, 1);
++        }
+         else if (mApp->IsAdventureMode() && mBoard->mLevel < mApp->mPlayerInfo->GetLevel())
+         {
+             if (mType == CoinType::COIN_AWARD_MONEY_BAG)
+diff --git a/Lawn/CutScene.cpp b/Lawn/CutScene.cpp
+index 5393451..689d4ed 100644
+--- a/Lawn/CutScene.cpp
++++ b/Lawn/CutScene.cpp
+@@ -1,4 +1,5 @@
+ #include "Board.h"
++#include "AdventureEditor.h"
+ #include "Plant.h"
+ #include "Zombie.h"
+ #include "GridItem.h"
+@@ -394,6 +395,8 @@ void CutScene::PreloadResources()
+ 	{
+ 		Plant::PreloadPlantResources(mApp->GetAwardSeedForLevel(mBoard->mLevel));
+ 	}
++	if (const auto* aLevel = mApp->mAdventureEditorLevel; aLevel && aLevel->mDrop == COIN_FINAL_SEED_PACKET)
++		Plant::PreloadPlantResources(aLevel->mUnlock);
+ 
+ 	if (mCrazyDaveDialogStart != -1)
+ 	{
+diff --git a/Lawn/LawnCommon.cpp b/Lawn/LawnCommon.cpp
+index 45c34b7..bb598a1 100644
+--- a/Lawn/LawnCommon.cpp
++++ b/Lawn/LawnCommon.cpp
+@@ -3,6 +3,7 @@
+ #include "Plant.h"
+ #include "../LawnApp.h"
+ #include "LawnCommon.h"
++#include "AdventureEditor.h"
+ #include "../Resources.h"
+ #include "../GameConstants.h"
+ #include "../Sexy.TodLib/TodCommon.h"
+@@ -124,6 +125,9 @@ SexyString GetSavedGameName(GameMode theGameMode, int theProfileId)
+ SexyString GetSavedGameName(GameMode theGameMode, int theProfileId, int theLevel)
+ {
+     SexyString aName = GetAppDataFolder();
++    if (theGameMode == GAMEMODE_ADVENTURE)
++        if (const auto* aLevel = FindAdventureEditorOverride(theLevel))
++            return aName + StrFormat(_S("userdata\\adventure%d_%d_%08lx.dat"), theProfileId, theLevel, aLevel->mSaveRevision);
+     if (theGameMode == GameMode::GAMEMODE_ADVENTURE && theLevel != 0 && gLawnApp->mPlayerInfo->mLevel != theLevel)
+         aName += StrFormat(_S("userdata\\game%d_%d_replay_%d.dat"), theProfileId, (int)theGameMode, theLevel);
+     else
+diff --git a/Lawn/System/PlayerInfo.cpp b/Lawn/System/PlayerInfo.cpp
+index ef1d618..f44571d 100644
+--- a/Lawn/System/PlayerInfo.cpp
++++ b/Lawn/System/PlayerInfo.cpp
+@@ -109,6 +109,33 @@ void PlayerInfo::SyncDetails(DataSync& theSync)
+ 	SafeSync(theSync.SyncBool(mDidRIPMode));
+ 	SafeSync(theSync.SyncLong(mRIPLevel));
+ 	SafeSync(theSync.SyncLong(mCustomPlantUnlocks));
++
++	// Optional tail keeps version 12 profiles readable by older builds.
++	try
++	{
++		int aTag = 0x41564531;
++		theSync.SyncLong(aTag);
++		if (aTag != 0x41564531)
++			return;
++		unsigned long aCards[2] = { mAdventureGrantedCards[0], mAdventureGrantedCards[1] };
++		theSync.SyncLong(aCards[0]);
++		theSync.SyncLong(aCards[1]);
++		int aCount = static_cast<int>(mCompletedEditorLevels.size());
++		theSync.SyncLong(aCount);
++		if (aCount < 0 || aCount > 65536)
++			return;
++		auto aCompleted = mCompletedEditorLevels;
++		aCompleted.resize(aCount);
++		for (int& anId : aCompleted)
++			theSync.SyncLong(anId);
++		mAdventureGrantedCards[0] = aCards[0];
++		mAdventureGrantedCards[1] = aCards[1];
++		mCompletedEditorLevels = std::move(aCompleted);
++	}
++	catch (const DataReaderException&)
++	{
++		// An older profile ends before the Adventure Editor fields.
++	}
+ }
+ 
+ //0x469400
+@@ -201,6 +228,25 @@ void PlayerInfo::Reset()
+ 	mDidRIPMode = false;
+ 	mRIPLevel = 1;
+ 	mCustomPlantUnlocks = 0;
++	mAdventureGrantedCards[0] = 0;
++	mAdventureGrantedCards[1] = 0;
++	mCompletedEditorLevels.clear();
++}
++
++bool PlayerInfo::HasCompletedEditorLevel(int theId) const
++{
++	return std::find(mCompletedEditorLevels.begin(), mCompletedEditorLevels.end(), theId) != mCompletedEditorLevels.end();
++}
++
++bool PlayerInfo::HasAdventureGrantedCard(SeedType theSeed) const
++{
++	return theSeed >= 0 && theSeed < 64 && (mAdventureGrantedCards[theSeed / 32] & (1ul << (theSeed % 32)));
++}
++
++void PlayerInfo::GrantAdventureCard(SeedType theSeed)
++{
++	if (theSeed >= 0 && theSeed < 64)
++		mAdventureGrantedCards[theSeed / 32] |= 1ul << (theSeed % 32);
+ }
+ 
+ void PlayerInfo::AddCoins(int theAmount)
+diff --git a/Lawn/System/PlayerInfo.h b/Lawn/System/PlayerInfo.h
+index 924219b..dbd7954 100644
+--- a/Lawn/System/PlayerInfo.h
++++ b/Lawn/System/PlayerInfo.h
+@@ -89,6 +89,8 @@ public:
+     bool                mShownAchievements[(int)AchievementId::MAX_ACHIEVEMENTS];             //+GOTY @Patoke: 0x38    
+     bool                mPlantedPlants[(int)SeedType::SEED_LEFTPEATER]; //+GOTY @InLiothixie
+     int                 mCustomPlantUnlocks;                 // Bitmask of unlocked mod plants.
++    unsigned long       mAdventureGrantedCards[2];
++    std::vector<int>    mCompletedEditorLevels;
+ #ifdef _HAS_ZOMBATAR
+     bool                mAckZombatarTOS;
+ #endif
+@@ -105,6 +107,9 @@ public:
+     void                DeleteUserFiles();
+     void                LoadDetails();
+     void                SaveDetails();
++    bool                HasCompletedEditorLevel(int theId) const;
++    bool                HasAdventureGrantedCard(SeedType theSeed) const;
++    void                GrantAdventureCard(SeedType theSeed);
+     inline int          GetLevel() const { return mLevel; }
+     inline void         SetLevel(int theLevel) { mLevel = theLevel; }
+     /*inline*/ void     ResetChallengeRecord(GameMode theGameMode);
+diff --git a/Lawn/Widget/ContinueDialog.cpp b/Lawn/Widget/ContinueDialog.cpp
+index 3669d25..c7e22b8 100644
+--- a/Lawn/Widget/ContinueDialog.cpp
++++ b/Lawn/Widget/ContinueDialog.cpp
+@@ -114,7 +114,8 @@ void ContinueDialog::ButtonDepress(int theId)
+     {
+         if (mApp->mBoard->mNextSurvivalStageCounter != 1)
+         {
+-            SexyString aFileName = GetSavedGameName(mApp->mGameMode, mApp->mPlayerInfo->mId);
++            SexyString aFileName = mApp->mAdventureEditorLevel ? GetSavedGameName(mApp->mGameMode, mApp->mPlayerInfo->mId, mApp->mBoard->mLevel) :
++                GetSavedGameName(mApp->mGameMode, mApp->mPlayerInfo->mId);
+             mApp->EraseFile(aFileName); // Delete this for save scum
+         }
+ 
+diff --git a/Lawn/Widget/GameSelector.cpp b/Lawn/Widget/GameSelector.cpp
+index 696d484..6538b27 100644
+--- a/Lawn/Widget/GameSelector.cpp
++++ b/Lawn/Widget/GameSelector.cpp
+@@ -1316,7 +1316,7 @@ void GameSelector::Update()
+ 				mApp->PreNewGame(GameMode::GAMEMODE_CHALLENGE_ICE, false);
+ 				return;
+ 			}
+-			if (mApp->IsFirstTimeAdventureMode() && mLevel == 1 && !mApp->SaveFileExists())
++			if (mApp->IsFirstTimeAdventureMode() && mLevel == 1 && !mApp->SaveFileExists() && !mApp->GetPendingAdventureEditorLevel())
+ 			{
+ 				mApp->PreNewGame(GameMode::GAMEMODE_INTRO, false);
+ 				return;
+diff --git a/Lawn/Widget/SeedChooserScreen.cpp b/Lawn/Widget/SeedChooserScreen.cpp
+index 1aa21ee..8c9f525 100644
+--- a/Lawn/Widget/SeedChooserScreen.cpp
++++ b/Lawn/Widget/SeedChooserScreen.cpp
+@@ -240,7 +240,7 @@ SeedChooserScreen::SeedChooserScreen()
+ 			mSeedsInBank++;
+ 		}
+ 	}
+-	if (mApp->IsAdventureMode() && mBoard->mLevel != 51 && mBoard->mLevel != 52 && (!mApp->IsFirstTimeAdventureMode() || mApp->mPlayerLevelRef > 4 && mBoard->mLevel < mApp->mPlayerLevelRef))
++	if (mApp->IsAdventureMode() && !mApp->mAdventureEditorLevel && mBoard->mLevel != 51 && mBoard->mLevel != 52 && (!mApp->IsFirstTimeAdventureMode() || mApp->mPlayerLevelRef > 4 && mBoard->mLevel < mApp->mPlayerLevelRef))
+ 		CrazyDavePickSeeds();
+ 	UpdateImitaterButton();
+ }
+@@ -900,10 +900,11 @@ void SeedChooserScreen::OnStartButton()
+ //0x4859B0
+ void SeedChooserScreen::PickRandomSeeds()
+ {
++	int aSeedLimit = mApp->mAdventureEditorLevel ? static_cast<int>(NUM_SEEDS_IN_CHOOSER) : mApp->GetSeedsAvailable();
+ 	for (int anIndex = mSeedsInBank; anIndex < mBoard->mSeedBank->mNumPackets; anIndex++)
+ 	{
+ 		SeedType aSeedType;
+-		do aSeedType = (SeedType)Rand(mApp->GetSeedsAvailable());
++		do aSeedType = (SeedType)Rand(aSeedLimit);
+ 		while (!mApp->SeedTypeAvailable(aSeedType) || aSeedType == SEED_IMITATER || mChosenSeeds[aSeedType].mSeedState != SEED_IN_CHOOSER);
+ 		ChosenSeed& aChosenSeed = mChosenSeeds[aSeedType];
+ 		aChosenSeed.mTimeStartMotion = 0;
+@@ -960,7 +961,8 @@ void SeedChooserScreen::ButtonDepress(int theId)
+ 	{
+ 		OnStartButton();
+ 	}
+-	else if (theId == SeedChooserScreen::SeedChooserScreen_Random && mApp->GetSeedsAvailable() >= mBoard->mSeedBank->mNumPackets)
++	else if (theId == SeedChooserScreen::SeedChooserScreen_Random &&
++		(mApp->mAdventureEditorLevel || mApp->GetSeedsAvailable() >= mBoard->mSeedBank->mNumPackets))
+ 	{
+ 		PickRandomSeeds();
+ 	}
+@@ -1436,4 +1438,4 @@ void SeedChooserScreen::AddedToManager(WidgetManager* theWidgetManager) {
+ void SeedChooserScreen::RemovedFromManager(WidgetManager* theWidgetManager) {
+ 	Widget::RemovedFromManager(theWidgetManager);
+ 	this->RemoveWidget(mScrollbar);
+-}
+\ No newline at end of file
++}
+diff --git a/Lawn/Widget/TitleScreen.cpp b/Lawn/Widget/TitleScreen.cpp
+index ac1b816..fae25e7 100644
+--- a/Lawn/Widget/TitleScreen.cpp
++++ b/Lawn/Widget/TitleScreen.cpp
+@@ -1,4 +1,5 @@
+ #include "TitleScreen.h"
++#include "../AdventureEditor.h"
+ #include "../../SexyAppFramework/HyperlinkWidget.h"
+ #include "../../SexyAppFramework/WidgetManager.h"
+ #include "../../LawnApp.h"
+@@ -380,7 +381,7 @@ void TitleScreen::Update()
+ 		mLoadingThreadComplete = true;
+ 		mStartButton->SetDisabled(false);
+ 
+-		if (/*mApp->IsScreenSaver() ||*/ mApp->IsParticleEditor())
++		if (/*mApp->IsScreenSaver() ||*/ mApp->IsParticleEditor() || GetAdventureEditorPreviewId())
+ 		{
+ 			mApp->LoadingCompleted();
+ 		}
+diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
+index 1a8be23..af0e19e 100644
+--- a/Lawn/Zombie.cpp
++++ b/Lawn/Zombie.cpp
+@@ -1,6 +1,7 @@
+ #include "Plant.h"
+ #include "Board.h"
+ #include "Zombie.h"
++#include "AdventureEditor.h"
+ #include "Cutscene.h"
+ #include "GridItem.h"
+ #include "LawnMower.h"
+@@ -8523,7 +8524,13 @@ bool Zombie::TrySpawnLevelAward()
+     }
+ 
+     CoinType aCoinType;
+-    if (mApp->IsScaryPotterLevel() && !mBoard->IsFinalScaryPotterStage())
++    if (const auto* aLevel = mApp->mAdventureEditorLevel)
++    {
++        aCoinType = aLevel->mDrop;
++        if (aCoinType == COIN_NONE)
++            mBoard->FadeOutLevel();
++    }
++    else if (mApp->IsScaryPotterLevel() && !mBoard->IsFinalScaryPotterStage())
+     {
+         aCoinType = CoinType::COIN_NONE;
+         mBoard->mChallenge->PuzzlePhaseComplete(mBoard->PixelToGridXKeepOnBoard(mPosX + 75, mPosY), mRow);
+@@ -8624,7 +8631,12 @@ bool Zombie::TrySpawnLevelAward()
+         mBoard->AddCoin(aCenterX, aCenterY, aCoinType, aCoinMotion);
+     }
+ 
+-    
++    if (mApp->mAdventureEditorLevel)
++    {
++        mDroppedLoot = true;
++        return true;
++    }
++
+     if (mApp->IsAdventureMode() && mApp->mPlayerInfo->GetLevel() % 5 != 0) 
+     {
+         if (mBoard->StageIsDayWithPool() && !mBoard->mPeaShooterUsed) {
+@@ -13144,4 +13156,4 @@ void Zombie::DropAllParticles(bool hasBody)
+     DropBalloonPropeller();
+     DropPogoGlasses();
+     if (hasBody)    DropHead(0u);
+-}
+\ No newline at end of file
++}
+diff --git a/LawnApp.cpp b/LawnApp.cpp
+index 68b146b..0891ade 100644
+--- a/LawnApp.cpp
++++ b/LawnApp.cpp
+@@ -1,6 +1,7 @@
+ #include <time.h>
+ #include "LawnApp.h"
+ #include "Lawn/Board.h"
++#include "Lawn/AdventureEditor.h"
+ #include "Lawn/LawnCommon.h"
+ #include "Lawn/Plant.h"
+ #include "Lawn/Zombie.h"
+@@ -1129,7 +1130,8 @@ void LawnApp::WriteToRegistry()
+ {
+ 	if (mPlayerInfo)
+ 	{
+-		RegistryWriteString("CurUser", SexyStringToString(mPlayerInfo->mName));
++		if (!GetAdventureEditorPreviewId())
++			RegistryWriteString("CurUser", SexyStringToString(mPlayerInfo->mName));
+ 		mPlayerInfo->SaveDetails();
+ 	}
+ 
+@@ -1160,6 +1162,20 @@ void LawnApp::PreNewGame(GameMode theGameMode, bool theLookForSavedGame)
+ 	//	return;
+ 	//}
+ 
++	if (theGameMode == GAMEMODE_ADVENTURE)
++	{
++		if (const auto* aLevel = GetPendingAdventureEditorLevel())
++		{
++			StartAdventureEditorLevel(*aLevel, true);
++			return;
++		}
++		if (const auto* aLevel = FindAdventureEditorOverride(mPlayerInfo->GetLevel()))
++		{
++			StartAdventureEditorLevel(*aLevel, theLookForSavedGame);
++			return;
++		}
++	}
++	mAdventureEditorLevel = nullptr;
+ 	mGameMode = theGameMode;
+ 	if (theLookForSavedGame && TryLoadGame())
+ 		return;
+@@ -1177,6 +1193,18 @@ void LawnApp::PreNewGame(GameMode theGameMode, bool theLookForSavedGame, int the
+ 	//	return;
+ 	//}
+ 
++	if (theGameMode == GAMEMODE_ADVENTURE)
++	{
++		const auto* aLevel = GetAdventureEditorPreviewId() == theLevel ? FindAdventureEditorLevel(theLevel) : FindAdventureEditorOverride(theLevel);
++		if (aLevel)
++		{
++			StartAdventureEditorLevel(*aLevel, theLookForSavedGame);
++			if (aLevel->IsModSlot() && mPlayerLevelRef > theLevel && mBoard)
++				mBoard->mIsReplay = true;
++			return;
++		}
++	}
++	mAdventureEditorLevel = nullptr;
+ 	mGameMode = theGameMode;
+ 	if (theLookForSavedGame && TryLoadGame(theLevel))
+ 		return;
+@@ -1192,6 +1220,17 @@ void LawnApp::PreNewGame(GameMode theGameMode, bool theLookForSavedGame, int the
+ 	mPlayerInfo->mLevel = thePlayerLevel;
+ }
+ 
++void LawnApp::StartAdventureEditorLevel(const AdventureEditorLevel& theLevel, bool theResume)
++{
++	KillGameSelector();
++	mGameMode = GAMEMODE_ADVENTURE;
++	mAdventureEditorLevel = &theLevel;
++	if (theResume && !GetAdventureEditorPreviewId() && TryLoadGame(theLevel.mId))
++		return;
++	EraseFile(GetSavedGameName(mGameMode, mPlayerInfo->mId, theLevel.mId));
++	NewGame();
++}
++
+ //0x44F5F0
+ void LawnApp::MakeNewBoard()
+ {
+@@ -1275,6 +1314,7 @@ void LawnApp::NewGame()
+ void LawnApp::ShowGameSelector()
+ {
+ 	KillBoard();
++	mAdventureEditorLevel = nullptr;
+ 	//UpdateRegisterInfo();
+ 	if (mGameSelector)
+ 	{
+@@ -2203,7 +2243,8 @@ void LawnApp::Init()
+ 	mSawYeti = false;
+ 
+ 	SexyApp::Init();
+-	SetAppDataFolder(IsEasterEggEndlessTestEnabled() ? "easter-egg-endless-data\\" : "easter-egg-data\\");
++	SetAppDataFolder(GetAdventureEditorPreviewId() ? "adventure-preview-data\\" :
++		IsEasterEggEndlessTestEnabled() ? "easter-egg-endless-data\\" : "easter-egg-data\\");
+ 	MkDir(GetAppDataFolder());
+ 	mRegKey = _S("PopCap\\PlantsVsZombies-EasterEggPult");
+ 
+@@ -2249,6 +2290,21 @@ void LawnApp::Init()
+ 	mTimer.Start();
+ 
+ 	mProfileMgr->Load();
++	if (GetAdventureEditorPreviewId())
++	{
++		const SexyString aProfileName = _S("Adventure Preview");
++		mPlayerInfo = mProfileMgr->GetProfile(aProfileName);
++		if (!mPlayerInfo)
++			mPlayerInfo = mProfileMgr->AddProfile(aProfileName);
++		if (mPlayerInfo && !mPlayerInfo->mFinishedAdventure)
++		{
++			UnlockEndlessTestProfile(*this, *mPlayerInfo);
++			mPlayerInfo->mCustomPlantUnlocks = CUSTOM_PLANT_EASTER_EGG | CUSTOM_PLANT_HALLOWEEN_LANTERN |
++				CUSTOM_PLANT_TRELLIS | CUSTOM_PLANT_MOSS | CUSTOM_PLANT_SNOW_FIR;
++			mPlayerInfo->SaveDetails();
++			mProfileMgr->Save();
++		}
++	}
+ 	if (IsEasterEggEndlessTestEnabled())
+ 	{
+ 		const SexyString aProfileName = _S("Endless Test");
+@@ -2430,6 +2486,33 @@ void LawnApp::HandleCmdLineParam(const std::string& theParamName, const std::str
+ bool LawnApp::UpdatePlayerProfileForFinishingLevel()
+ {
+ 	bool aUnlockedNewChallenge = false;
++	if (mAdventureEditorLevel)
++	{
++		const auto& aLevel = *mAdventureEditorLevel;
++		if (GetAdventureEditorPreviewId() || mBoard->mIsReplay)
++			return false;
++		bool aCompleted = mPlayerInfo->HasCompletedEditorLevel(aLevel.mId);
++		if (!aCompleted)
++			mPlayerInfo->mCompletedEditorLevels.push_back(aLevel.mId);
++		if (!aCompleted || aLevel.IsModSlot())
++		{
++			mPlayerInfo->GrantAdventureCard(aLevel.mUnlock);
++			if (aLevel.IsModSlot())
++			{
++				if (aLevel.mId == 52 && aLevel.mUnlock == SEED_SNOW_FIR)
++					mPlayerInfo->mCustomPlantUnlocks |= CUSTOM_PLANT_SNOW_FIR;
++				mPlayerInfo->SetLevel(52);
++			}
++			if (aLevel.mModeUnlocks & 1)
++				mPlayerInfo->mHasUnlockedMinigames = true;
++			if (aLevel.mModeUnlocks & 2)
++				mPlayerInfo->mHasUnlockedPuzzleMode = true;
++			if (aLevel.mModeUnlocks & 4)
++				mPlayerInfo->mHasUnlockedSurvivalMode = true;
++			WriteCurrentUserConfig();
++		}
++		return false;
++	}
+ 
+ 	if (IsAdventureMode())
+ 	{
+@@ -2592,6 +2675,19 @@ void LawnApp::CheckForGameEnd()
+ 		return;
+ 
+ 	bool aUnlockedNewChallenge = UpdatePlayerProfileForFinishingLevel();
++	if (mAdventureEditorLevel)
++	{
++		bool aReturnToMenu = GetAdventureEditorPreviewId() || mBoard->mIsReplay ||
++			(!GetPendingAdventureEditorLevel() && (mAdventureEditorLevel->mAfter == 52 ||
++			 (mPlayerInfo->GetLevel() == 1 && !HasFinishedAdventure())));
++		KillBoard();
++		mAdventureEditorLevel = nullptr;
++		if (aReturnToMenu)
++			DoBackToMain();
++		else
++			PreNewGame(GAMEMODE_ADVENTURE, true);
++		return;
++	}
+ 
+ 	if (IsAdventureMode())
+ 	{
+@@ -3066,6 +3162,10 @@ void LawnApp::LoadingCompleted()
+ 		KillBoard();
+ 		ShowParticleEditor();
+ 	}
++	else if (const auto* aLevel = FindAdventureEditorLevel(GetAdventureEditorPreviewId()); aLevel && mPlayerInfo)
++	{
++		StartAdventureEditorLevel(*aLevel, false);
++	}
+ 	else
+ 	{
+ 		ShowGameSelector();
+@@ -3416,6 +3516,8 @@ void LawnApp::PlayFoleyPitch(FoleyType theFoleyType, float thePitch)
+ //0x453670
+ SexyString LawnApp::GetStageString(int theLevel)
+ {
++	if (const auto* aLevel = FindAdventureEditorLevel(theLevel))
++		return GetAdventureEditorStageLabel(*aLevel);
+ 	int aArea = ClampInt((abs(theLevel) - 1) / LEVELS_PER_AREA + 1, 1, ADVENTURE_AREAS + 1);
+ 	int aSub = abs(theLevel) - (aArea - 1) * LEVELS_PER_AREA;
+ 	SexyString aFormat;
+@@ -3548,7 +3650,7 @@ bool LawnApp::IsWallnutBowlingLevel()
+ 	if (mGameMode == GameMode::GAMEMODE_CHALLENGE_WALLNUT_BOWLING || mGameMode == GameMode::GAMEMODE_CHALLENGE_WALLNUT_BOWLING_2)
+ 		return true;
+ 
+-	return IsAdventureMode() && mPlayerInfo->mLevel == 5;
++	return IsAdventureMode() && !mAdventureEditorLevel && mPlayerInfo->mLevel == 5;
+ }
+ 
+ //0x453870
+@@ -3566,7 +3668,7 @@ bool LawnApp::IsWhackAZombieLevel()
+ 	if (mGameMode == GameMode::GAMEMODE_CHALLENGE_WHACK_A_ZOMBIE)
+ 		return true;
+ 
+-	return IsAdventureMode() && mPlayerInfo->mLevel == 15;
++	return IsAdventureMode() && !mAdventureEditorLevel && mPlayerInfo->mLevel == 15;
+ }
+ 
+ //0x4538C0
+@@ -3575,7 +3677,7 @@ bool LawnApp::IsLittleTroubleLevel()
+ 	if (mBoard == nullptr)
+ 		return false;
+ 
+-	return mGameMode == GameMode::GAMEMODE_CHALLENGE_LITTLE_TROUBLE || (mGameMode == GameMode::GAMEMODE_ADVENTURE && mPlayerInfo->mLevel == 25);
++	return mGameMode == GameMode::GAMEMODE_CHALLENGE_LITTLE_TROUBLE || (mGameMode == GameMode::GAMEMODE_ADVENTURE && !mAdventureEditorLevel && mPlayerInfo->mLevel == 25);
+ }
+ 
+ //0x4538F0
+@@ -3592,7 +3694,7 @@ bool LawnApp::IsScaryPotterLevel()
+ 	if (mBoard == nullptr)
+ 		return false;
+ 
+-	return IsAdventureMode() && mPlayerInfo->mLevel == 35;
++	return IsAdventureMode() && !mAdventureEditorLevel && mPlayerInfo->mLevel == 35;
+ }
+ 
+ //0x453920
+@@ -3604,7 +3706,7 @@ bool LawnApp::IsStormyNightLevel()
+ 	if (mGameMode == GameMode::GAMEMODE_CHALLENGE_STORMY_NIGHT)
+ 		return true;
+ 
+-	return IsAdventureMode() && mPlayerInfo->mLevel == 40;
++	return IsAdventureMode() && !mAdventureEditorLevel && mPlayerInfo->mLevel == 40;
+ }
+ 
+ //0x453950
+@@ -3616,7 +3718,7 @@ bool LawnApp::IsBungeeBlitzLevel()
+ 	if (mGameMode == GameMode::GAMEMODE_CHALLENGE_BUNGEE_BLITZ)
+ 		return true;
+ 
+-	return IsAdventureMode() && mPlayerInfo->mLevel == 45;
++	return IsAdventureMode() && !mAdventureEditorLevel && mPlayerInfo->mLevel == 45;
+ }
+ 
+ //0x453980
+@@ -3626,10 +3728,10 @@ bool LawnApp::IsMiniBossLevel()
+ 		return false;
+ 
+ 	return
+-		(IsAdventureMode() && mPlayerInfo->mLevel == 10) ||
+-		(IsAdventureMode() && mPlayerInfo->mLevel == 20) ||
+-		(IsAdventureMode() && mPlayerInfo->mLevel == 30) ||
+-		(IsAdventureMode() && mPlayerInfo->mLevel == 40);
++		(IsAdventureMode() && !mAdventureEditorLevel && mPlayerInfo->mLevel == 10) ||
++		(IsAdventureMode() && !mAdventureEditorLevel && mPlayerInfo->mLevel == 20) ||
++		(IsAdventureMode() && !mAdventureEditorLevel && mPlayerInfo->mLevel == 30) ||
++		(IsAdventureMode() && !mAdventureEditorLevel && mPlayerInfo->mLevel == 40);
+ }
+ 
+ //0x4539D0
+@@ -3641,7 +3743,7 @@ bool LawnApp::IsFinalBossLevel()
+ 	if (mGameMode == GameMode::GAMEMODE_CHALLENGE_FINAL_BOSS)
+ 		return true;
+ 
+-	return IsAdventureMode() && mPlayerInfo->mLevel == 50;
++	return IsAdventureMode() && !mAdventureEditorLevel && mPlayerInfo->mLevel == 50;
+ }
+ 
+ //0x453A00
+@@ -3769,6 +3871,17 @@ int LawnApp::GetSeedsAvailable()
+ //0x453B20
+ bool LawnApp::HasSeedType(SeedType theSeedType)
+ {
++	if (mPlayerInfo && mPlayerInfo->HasAdventureGrantedCard(theSeedType))
++		return true;
++	if (mAdventureEditorLevel && mBoard)
++	{
++		if (theSeedType == SEED_SUNFLOWER ||
++			(mBoard->StageIsNight() && (theSeedType == SEED_PUFFSHROOM || theSeedType == SEED_SUNSHROOM)) ||
++			(mBoard->StageHasPool() && (theSeedType == SEED_LILYPAD || theSeedType == SEED_TANGLEKELP)) ||
++			(mBoard->StageHasRoof() && (theSeedType == SEED_FLOWERPOT || theSeedType == SEED_CABBAGEPULT)) ||
++			(mBoard->StageHasFog() && theSeedType == SEED_PLANTERN))
++			return true;
++	}
+ 	if (IsEasterEggTestEnabled() && mBoard && mGameMode == GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_3)
+ 	{
+ 		if (theSeedType <= SEED_IMITATER)
+@@ -4155,7 +4268,7 @@ bool LawnApp::HasFinishedAdventure()
+ //0x454190
+ bool LawnApp::IsFirstTimeAdventureMode()
+ {
+-	return IsAdventureMode() && !HasFinishedAdventure();
++	return IsAdventureMode() && !mAdventureEditorLevel && !HasFinishedAdventure();
+ }
+ 
+ //0x4541B0
+@@ -4991,7 +5104,7 @@ SexyString LawnGetCurrentLevelName()
+ 		return _S("Not Playing");
+ 	}
+ 
+-	if (gLawnApp->IsFirstTimeAdventureMode())
++	if (gLawnApp->mAdventureEditorLevel || gLawnApp->IsFirstTimeAdventureMode())
+ 	{
+ 		return gLawnApp->GetStageString(gLawnApp->mBoard->mLevel);
+ 	}
+diff --git a/LawnApp.h b/LawnApp.h
+index 43f3df6..1e05b95 100644
+--- a/LawnApp.h
++++ b/LawnApp.h
+@@ -21,6 +21,7 @@
+ #define SHOUT_THRESHOLD 0.2f 
+ 
+ class Board;
++struct AdventureEditorLevel;
+ class GameSelector;
+ class ChallengeDefinition;
+ class SeedChooserScreen;
+@@ -100,6 +101,9 @@ public:
+ 
+ public:
+ 	Board*							mBoard;											//+0x768
++	const AdventureEditorLevel* mAdventureEditorLevel = nullptr;
++	const AdventureEditorLevel* GetPendingAdventureEditorLevel() const;
++	void StartAdventureEditorLevel(const AdventureEditorLevel& theLevel, bool theResume);
+ 	TitleScreen*					mTitleScreen;									//+0x76C
+ 	GameSelector*					mGameSelector;									//+0x770
+ 	SeedChooserScreen*				mSeedChooserScreen;								//+0x774
+diff --git a/SexyAppFramework/SexyAppBase.vcxproj b/SexyAppFramework/SexyAppBase.vcxproj
+index 6773772..af59527 100644
+--- a/SexyAppFramework/SexyAppBase.vcxproj
++++ b/SexyAppFramework/SexyAppBase.vcxproj
+@@ -528,6 +528,7 @@ EXIT /B 0</Command>
+     <ClCompile Include="..\include\imgui\imgui_draw.cpp" />
+     <ClCompile Include="..\include\imgui\imgui_tables.cpp" />
+     <ClCompile Include="..\include\imgui\imgui_widgets.cpp" />
++    <ClCompile Include="..\Lawn\AdventureEditor.cpp" />
+     <ClCompile Include="..\Lawn\Board.cpp" />
+     <ClCompile Include="..\Lawn\Challenge.cpp" />
+     <ClCompile Include="..\Lawn\Coin.cpp" />
+@@ -1441,4 +1442,4 @@ EXIT /B 0</Command>
+     <Image Include="..\main_icon.ico" />
+   </ItemGroup>
+   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+-</Project>
+\ No newline at end of file
++</Project>

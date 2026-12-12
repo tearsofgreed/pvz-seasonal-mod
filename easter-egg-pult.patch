@@ -1,0 +1,3988 @@
+diff --git a/ConstEnums.h b/ConstEnums.h
+index 5335fa6f52af8d98de88d7fe28cdbf0c0cd6fb95..16be5104a8e2a2c805aaeeaf76ff17c14a42200c 100644
+--- a/ConstEnums.h
++++ b/ConstEnums.h
+@@ -773,6 +773,8 @@ enum ParticleEffect
+     PARTICLE_CREDITS_FOG,
+     PARTICLE_PERSENT_PICK_UP_ARROW,
+     PARTICLE_KERNEL_SPLAT,
++    PARTICLE_EASTER_EGG_CHOCOLATE_IMPACT,
++    PARTICLE_EASTER_EGG_STAR_TRAIL,
+     NUM_PARTICLES
+ };
+ enum PlantPriority
+@@ -863,6 +865,10 @@ enum ProjectileType
+     PROJECTILE_LETTUCE,
+     PROJECTILE_BEE,
+ #endif
++    PROJECTILE_EASTER_ICE,
++    PROJECTILE_EASTER_BUTTER,
++    PROJECTILE_EASTER_BLAST,
++    PROJECTILE_EASTER_HYPNO,
+     NUM_PROJECTILES
+ };
+ enum ReanimationType : unsigned int {
+@@ -1025,6 +1031,7 @@ enum ReanimationType : unsigned int {
+ #ifdef _HAS_ZOMBATAR
+     REANIM_ZOMBATAR,
+ #endif
++    REANIM_EASTER_EGG_PULT,
+     NUM_REANIMS
+ };
+ enum ReanimLoopType
+@@ -1084,7 +1091,8 @@ enum RenderObjectType
+     RENDER_ITEM_SCREEN_FADE,
+     RENDER_ITEM_BOSS_PART,
+     RENDER_ITEM_GRID_ITEM,
+-    RENDER_ITEM_GRID_ITEM_OVERLAY
++    RENDER_ITEM_GRID_ITEM_OVERLAY,
++    RENDER_ITEM_TRELLIS_BACK
+ };
+ enum ScaryPotType
+ {
+@@ -1163,8 +1171,13 @@ enum SeedType
+     SEED_GIANT_WALLNUT,
+     SEED_SPROUT,
+     SEED_LEFTPEATER,
++    SEED_EASTER_EGG_PULT,
++    SEED_HALLOWEEN_LANTERN,
++    // Appended after every previously persisted plant ID. Do not insert above this line.
++    SEED_TRELLIS,
+     NUM_SEED_TYPES,
+-    SEED_BEGHOULED_BUTTON_SHUFFLE,
++    // Keep the existing special packet IDs after using the old count as a new plant ID.
++    SEED_BEGHOULED_BUTTON_SHUFFLE = NUM_SEED_TYPES,
+     SEED_BEGHOULED_BUTTON_CRATER,
+     SEED_SLOT_MACHINE_SUN,
+     SEED_SLOT_MACHINE_DIAMOND,
+@@ -1185,7 +1198,7 @@ enum SeedType
+     SEED_ZOMBIE_DANCER,
+     SEED_ZOMBIE_GARGANTUAR,
+     SEED_ZOMBIE_IMP,
+-    NUM_SEEDS_IN_CHOOSER = (int) SEED_EXPLODE_O_NUT,
++    NUM_SEEDS_IN_CHOOSER = NUM_SEED_TYPES,
+     SEED_NONE = -1
+ };
+ enum ShieldType
+diff --git a/Lawn/Board.cpp b/Lawn/Board.cpp
+index a73314a4b49e801d22701319407a5cf48cd8d95d..d4160a9e259736c1a99ddd60192d04df0d0a02ae 100644
+--- a/Lawn/Board.cpp
++++ b/Lawn/Board.cpp
+@@ -1,6 +1,7 @@
+ #include <time.h>
+ #include "ZenGarden.h"
+ #include "BoardInclude.h"
++#include "EasterEggPult.h"
+ #include "System/Music.h"
+ #include "System/SaveGame.h"
+ #include "Widget/LawnDialog.h"
+@@ -1727,6 +1728,11 @@ void Board::InitLevel()
+ 	{
+ 		mSunMoney = 50;
+ 	}
++	if ((IsEasterEggEndlessTestEnabled() && mApp->mGameMode == EASTER_EGG_ENDLESS_MODE) ||
++		(IsEasterEggTestEnabled() && mApp->mGameMode == HALLOWEEN_LANTERN_FOG_TEST_MODE))
++		mSunMoney = EASTER_EGG_ENDLESS_SUN;
++	else if (IsEasterEggTestEnabled() && mApp->IsAdventureMode() && mLevel == EASTER_EGG_TEST_LEVEL)
++		mSunMoney = 3000;
+ 
+ 	// 初始化行选择数组
+ 	memset(mRowPickingArray, 0, sizeof(mRowPickingArray));
+@@ -2522,11 +2528,14 @@ bool Board::IsPoolSquare(int theGridX, int theGridY)
+ }
+ 
+ //0x40CE20
+-Plant* Board::NewPlant(int theGridX, int theGridY, SeedType theSeedType, SeedType theImitaterType)
++Plant* Board::NewPlant(int theGridX, int theGridY, SeedType theSeedType, SeedType theImitaterType, PlantTileLayer theTileLayer)
+ {
++	const SeedType aSeed = theSeedType == SEED_IMITATER ? theImitaterType : theSeedType;
++	if (aSeed == SEED_TRELLIS)
++		theTileLayer = PLANT_TILE_LAYER_TRELLIS;
+ 	Plant* aPlant = mPlants.DataArrayAlloc();
+ 	aPlant->mIsOnBoard = true;
+-	aPlant->PlantInitialize(theGridX, theGridY, theSeedType, theImitaterType);
++	aPlant->PlantInitialize(theGridX, theGridY, theSeedType, theImitaterType, theTileLayer);
+ 	return aPlant;
+ }
+ 
+@@ -2581,9 +2590,9 @@ void Board::DoPlantingEffects(int theGridX, int theGridY, Plant* thePlant)
+ 
+ //0x40D120
+ // GOTY @Patoke: 0x40FA10
+-Plant* Board::AddPlant(int theGridX, int theGridY, SeedType theSeedType, SeedType theImitaterType)
++Plant* Board::AddPlant(int theGridX, int theGridY, SeedType theSeedType, SeedType theImitaterType, PlantTileLayer theTileLayer)
+ {
+-	Plant* aPlant = NewPlant(theGridX, theGridY, theSeedType, theImitaterType);
++	Plant* aPlant = NewPlant(theGridX, theGridY, theSeedType, theImitaterType, theTileLayer);
+ 	DoPlantingEffects(theGridX, theGridY, aPlant);
+ 	mChallenge->PlantAdded(aPlant);
+ 
+@@ -2606,7 +2615,7 @@ Plant* Board::AddPlant(int theGridX, int theGridY, SeedType theSeedType, SeedTyp
+ 	if (theSeedType == SeedType::SEED_CABBAGEPULT ||
+ 		theSeedType == SeedType::SEED_KERNELPULT ||
+ 		theSeedType == SeedType::SEED_MELONPULT ||
+-		theSeedType == SeedType::SEED_WINTERMELON)
++		theSeedType == SeedType::SEED_WINTERMELON || theSeedType == SeedType::SEED_EASTER_EGG_PULT)
+ 	{
+ 		mCatapultPlantsUsed = true;
+ 	}
+@@ -2635,8 +2644,10 @@ Plant* Board::AddPlant(int theGridX, int theGridY, SeedType theSeedType, SeedTyp
+ 			ReportAchievement::GiveAchievement(mApp, AchievementId::GoldFarmer, true);
+ 		}
+ 
+-		mApp->mPlayerInfo->mPlantedPlants[(int)theSeedType] = true;
+-
++		if ((int)theSeedType < (int)SeedType::SEED_LEFTPEATER)
++		{
++			mApp->mPlayerInfo->mPlantedPlants[(int)theSeedType] = true;
++		}
+ 
+ 		if (all_of(begin(mApp->mPlayerInfo->mPlantedPlants), end(mApp->mPlayerInfo->mPlantedPlants), [](bool planted) { return planted; })) {
+ 			ReportAchievement::GiveAchievement(mApp, AchievementId::EvenMorticulturalist, true);
+@@ -2654,7 +2665,8 @@ Plant* Board::GetPumpkinAt(int theGridX, int theGridY)
+ 	Plant* aPlant = nullptr;
+ 	while (IteratePlants(aPlant))
+ 	{
+-		if (aPlant->mPlantCol == theGridX && aPlant->mRow == theGridY && !aPlant->NotOnGround() && aPlant->mSeedType == SeedType::SEED_PUMPKINSHELL)
++		if (aPlant->mPlantCol == theGridX && aPlant->mRow == theGridY && !aPlant->NotOnGround() &&
++			aPlant->mTileLayer == PLANT_TILE_LAYER_LOWER && aPlant->mSeedType == SeedType::SEED_PUMPKINSHELL)
+ 		{
+ 			return aPlant;
+ 		}
+@@ -2668,7 +2680,41 @@ Plant* Board::GetFlowerPotAt(int theGridX, int theGridY)
+ 	Plant* aPlant = nullptr;
+ 	while (IteratePlants(aPlant))
+ 	{
+-		if (aPlant->mPlantCol == theGridX && aPlant->mRow == theGridY && !aPlant->NotOnGround() && aPlant->mSeedType == SeedType::SEED_FLOWERPOT)
++		if (aPlant->mPlantCol == theGridX && aPlant->mRow == theGridY && !aPlant->NotOnGround() &&
++			aPlant->mTileLayer == PLANT_TILE_LAYER_LOWER && aPlant->mSeedType == SeedType::SEED_FLOWERPOT)
++		{
++			return aPlant;
++		}
++	}
++	return nullptr;
++}
++
++Plant* Board::GetTrellisAt(int theGridX, int theGridY)
++{
++	if (theGridX < 0 || theGridX >= MAX_GRID_SIZE_X || theGridY < 0 || theGridY >= MAX_GRID_SIZE_Y)
++		return nullptr;
++
++	Plant* aPlant = nullptr;
++	while (IteratePlants(aPlant))
++	{
++		if (aPlant->mTileLayer == PLANT_TILE_LAYER_TRELLIS &&
++			aPlant->mPlantCol == theGridX && aPlant->mRow == theGridY &&
++			!aPlant->NotOnGround() && aPlant->IsTrellis())
++		{
++			return aPlant;
++		}
++	}
++	return nullptr;
++}
++
++Plant* Board::GetClimbingPlantAt(int theGridX, int theGridY)
++{
++	Plant* aPlant = nullptr;
++	while (IteratePlants(aPlant))
++	{
++		if (aPlant->mTileLayer == PLANT_TILE_LAYER_CLIMBING &&
++			aPlant->mPlantCol == theGridX && aPlant->mRow == theGridY &&
++			!aPlant->NotOnGround())
+ 		{
+ 			return aPlant;
+ 		}
+@@ -2676,6 +2722,114 @@ Plant* Board::GetFlowerPotAt(int theGridX, int theGridY)
+ 	return nullptr;
+ }
+ 
++Plant* Board::GetUpperPotAt(int theGridX, int theGridY)
++{
++	Plant* aPlant = nullptr;
++	while (IteratePlants(aPlant))
++	{
++		if (aPlant->mTileLayer == PLANT_TILE_LAYER_ELEVATED &&
++			aPlant->mPlantCol == theGridX && aPlant->mRow == theGridY &&
++			!aPlant->NotOnGround() && aPlant->GetEffectiveSeedType() == SeedType::SEED_FLOWERPOT)
++		{
++			return aPlant;
++		}
++	}
++	return nullptr;
++}
++
++Plant* Board::GetUpperPlantAt(int theGridX, int theGridY)
++{
++	Plant* aPlant = nullptr;
++	while (IteratePlants(aPlant))
++	{
++		if (aPlant->mTileLayer == PLANT_TILE_LAYER_ELEVATED &&
++			aPlant->mPlantCol == theGridX && aPlant->mRow == theGridY &&
++			!aPlant->NotOnGround())
++		{
++			SeedType aSeedType = aPlant->GetEffectiveSeedType();
++			if (aSeedType != SeedType::SEED_FLOWERPOT && aSeedType != SeedType::SEED_PUMPKINSHELL &&
++				aSeedType != SeedType::SEED_INSTANT_COFFEE)
++				return aPlant;
++		}
++	}
++	return nullptr;
++}
++
++Plant* Board::GetUpperPumpkinAt(int theGridX, int theGridY)
++{
++	Plant* aPlant = nullptr;
++	while (IteratePlants(aPlant))
++	{
++		if (aPlant->mTileLayer == PLANT_TILE_LAYER_ELEVATED &&
++			aPlant->mPlantCol == theGridX && aPlant->mRow == theGridY &&
++			!aPlant->NotOnGround() && aPlant->GetEffectiveSeedType() == SeedType::SEED_PUMPKINSHELL)
++		{
++			return aPlant;
++		}
++	}
++	return nullptr;
++}
++
++Plant* Board::GetPlantAtLogicalLayer(int theX, int theY, PlantPriority thePriority)
++{
++	int aGridX = PixelToGridX(theX, theY);
++	int aGridY = PixelToGridY(theX, theY);
++	if (aGridX < 0 || aGridX >= MAX_GRID_SIZE_X || aGridY < 0 || aGridY >= MAX_GRID_SIZE_Y)
++		return nullptr;
++
++	Plant* aTrellis = GetTrellisAt(aGridX, aGridY);
++	if (aTrellis)
++	{
++		int aTileY = GridToPixelY(aGridX, aGridY);
++		if (theY < aTileY + PLANT_TRELLIS_UPPER_CLICK_ZONE)
++		{
++			if (Plant* aUpperPumpkin = GetUpperPumpkinAt(aGridX, aGridY))
++				return aUpperPumpkin;
++			if (Plant* aUpperPlant = GetUpperPlantAt(aGridX, aGridY))
++				return aUpperPlant;
++			if (Plant* aUpperPot = GetUpperPotAt(aGridX, aGridY))
++				return aUpperPot;
++			// No upper occupant: the middle/upper click addresses the trellis itself.
++			return aTrellis;
++		}
++	}
++
++	return GetTopPlantAt(aGridX, aGridY, thePriority);
++}
++
++PlantTileLayer Board::ResolvePlantingLayer(int theGridX, int theGridY, SeedType theSeedType, int thePixelX, int thePixelY)
++{
++	if (theSeedType == SeedType::SEED_TRELLIS)
++		return PLANT_TILE_LAYER_TRELLIS;
++
++	Plant* aTrellis = GetTrellisAt(theGridX, theGridY);
++	if (!aTrellis)
++		return PLANT_TILE_LAYER_LOWER;
++
++	if (Plant::IsVine(theSeedType))
++		return PLANT_TILE_LAYER_CLIMBING;
++
++	bool aMayUseUpper = Plant::CanBeElevated(theSeedType) ||
++		theSeedType == SeedType::SEED_FLOWERPOT || theSeedType == SeedType::SEED_PUMPKINSHELL;
++	if (!aMayUseUpper)
++		return PLANT_TILE_LAYER_LOWER;
++
++	int aTileY = GridToPixelY(theGridX, theGridY);
++	bool aClickUpper = thePixelY < aTileY + PLANT_TRELLIS_UPPER_CLICK_ZONE;
++	if (aClickUpper && CanPlantAt(theGridX, theGridY, theSeedType, PLANT_TILE_LAYER_ELEVATED) == PlantingReason::PLANTING_OK)
++		return PLANT_TILE_LAYER_ELEVATED;
++
++	if (CanPlantAt(theGridX, theGridY, theSeedType, PLANT_TILE_LAYER_LOWER) == PlantingReason::PLANTING_OK)
++		return PLANT_TILE_LAYER_LOWER;
++
++	// Unambiguous convenience: the lower slot is occupied but the upper slot is
++	// valid (for example an upper Flower Pot over a lower resident).
++	if (CanPlantAt(theGridX, theGridY, theSeedType, PLANT_TILE_LAYER_ELEVATED) == PlantingReason::PLANTING_OK)
++		return PLANT_TILE_LAYER_ELEVATED;
++
++	return PLANT_TILE_LAYER_LOWER;
++}
++
+ //0x40D2A0
+ void Board::GetPlantsOnLawn(int theGridX, int theGridY, PlantsOnLawn* thePlantOnLawn)
+ {
+@@ -2683,6 +2837,11 @@ void Board::GetPlantsOnLawn(int theGridX, int theGridY, PlantsOnLawn* thePlantOn
+ 	thePlantOnLawn->mPumpkinPlant = nullptr;
+ 	thePlantOnLawn->mFlyingPlant = nullptr;
+ 	thePlantOnLawn->mNormalPlant = nullptr;
++	thePlantOnLawn->mTrellisPlant = nullptr;
++	thePlantOnLawn->mClimbingPlant = nullptr;
++	thePlantOnLawn->mUpperPot = nullptr;
++	thePlantOnLawn->mUpperPlant = nullptr;
++	thePlantOnLawn->mUpperPumpkin = nullptr;
+ 
+ 	if (theGridX < 0 || theGridX >= MAX_GRID_SIZE_X || theGridY < 0 || theGridY >= MAX_GRID_SIZE_Y)
+ 		return;
+@@ -2725,6 +2884,27 @@ void Board::GetPlantsOnLawn(int theGridX, int theGridY, PlantsOnLawn* thePlantOn
+ 			continue;
+ 		}
+ 
++		if (aPlant->mTileLayer == PLANT_TILE_LAYER_TRELLIS)
++		{
++			thePlantOnLawn->mTrellisPlant = aPlant;
++			continue;
++		}
++		if (aPlant->mTileLayer == PLANT_TILE_LAYER_CLIMBING)
++		{
++			thePlantOnLawn->mClimbingPlant = aPlant;
++			continue;
++		}
++		if (aPlant->mTileLayer == PLANT_TILE_LAYER_ELEVATED)
++		{
++			if (aSeedType == SeedType::SEED_FLOWERPOT)
++				thePlantOnLawn->mUpperPot = aPlant;
++			else if (aSeedType == SeedType::SEED_PUMPKINSHELL)
++				thePlantOnLawn->mUpperPumpkin = aPlant;
++			else if (aSeedType != SeedType::SEED_INSTANT_COFFEE)
++				thePlantOnLawn->mUpperPlant = aPlant;
++			continue;
++		}
++
+ 		// 将植物写入 thePlantOnLawn 的记录
+ 		if (Plant::IsFlying(aPlant->mSeedType))
+ 		{
+@@ -2761,7 +2941,9 @@ Plant* Board::GetTopPlantAt(int theGridX, int theGridY, PlantPriority thePriorit
+ 	switch (thePriority)
+ 	{
+ 	case PlantPriority::TOPPLANT_EATING_ORDER:
+-		if (aPlantOnLawn.mPumpkinPlant)							return aPlantOnLawn.mPumpkinPlant;
++		// Ground chewers must break the platform before the lower resident.
++		if (aPlantOnLawn.mTrellisPlant)							return aPlantOnLawn.mTrellisPlant;
++		else if (aPlantOnLawn.mPumpkinPlant)					return aPlantOnLawn.mPumpkinPlant;
+ 		else if (aPlantOnLawn.mNormalPlant)						return aPlantOnLawn.mNormalPlant;
+ 		else													return aPlantOnLawn.mUnderPlant;
+ 	case PlantPriority::TOPPLANT_DIGGING_ORDER:
+@@ -2794,6 +2976,68 @@ Plant* Board::GetTopPlantAt(int theGridX, int theGridY, PlantPriority thePriorit
+ 	//unreachable();
+ }
+ 
++void Board::KillDependentPlants(Plant* theSupport)
++{
++	if (theSupport == nullptr || !theSupport->IsOnBoard())
++		return;
++
++	const int aGridX = theSupport->mPlantCol;
++	const int aGridY = theSupport->mRow;
++	const PlantTileLayer aSupportLayer = theSupport->mTileLayer;
++	const SeedType aSupportSeed = theSupport->GetEffectiveSeedType();
++
++	Plant* aPlant = nullptr;
++	while (IteratePlants(aPlant))
++	{
++		if (aPlant == theSupport || aPlant->mDead || aPlant->mPlantCol != aGridX || aPlant->mRow != aGridY)
++			continue;
++
++		bool aShouldDie = false;
++		if (aSupportLayer == PLANT_TILE_LAYER_TRELLIS)
++		{
++			// Losing the trellis drops the climbing attachment and the complete
++			// upper pot/resident/pumpkin stack. Lower layers are untouched.
++			aShouldDie = aPlant->mTileLayer == PLANT_TILE_LAYER_CLIMBING ||
++				aPlant->mTileLayer == PLANT_TILE_LAYER_ELEVATED;
++		}
++		else if (aSupportLayer == PLANT_TILE_LAYER_ELEVATED && aSupportSeed == SeedType::SEED_FLOWERPOT)
++		{
++			// The upper pot is the support for the upper resident and Pumpkin.
++			aShouldDie = aPlant->mTileLayer == PLANT_TILE_LAYER_ELEVATED;
++		}
++
++		if (aShouldDie)
++			aPlant->Die();
++	}
++}
++
++void Board::ValidateTrellisLayers()
++{
++	Plant* aPlant = nullptr;
++	while (IteratePlants(aPlant))
++	{
++		if (aPlant->mTileLayer != PLANT_TILE_LAYER_CLIMBING &&
++			aPlant->mTileLayer != PLANT_TILE_LAYER_ELEVATED)
++			continue;
++
++		Plant* aTrellis = GetTrellisAt(aPlant->mPlantCol, aPlant->mRow);
++		bool aSupported = aTrellis != nullptr;
++
++		if (aSupported && aPlant->mTileLayer == PLANT_TILE_LAYER_ELEVATED)
++		{
++			SeedType aSeedType = aPlant->GetEffectiveSeedType();
++			if (aSeedType != SeedType::SEED_FLOWERPOT)
++				aSupported = GetUpperPotAt(aPlant->mPlantCol, aPlant->mRow) != nullptr;
++		}
++
++		if (!aSupported)
++		{
++			aPlant->mDead = true;
++			aPlant->RemoveEffects();
++		}
++	}
++}
++
+ //0x40D3A0
+ int Board::CountSunFlowers()
+ {
+@@ -2844,7 +3088,7 @@ bool Board::IsValidCobCannonSpotHelper(int theGridX, int theGridY)
+ {
+ 	PlantsOnLawn aPlantOnLawn;
+ 	GetPlantsOnLawn(theGridX, theGridY, &aPlantOnLawn);
+-	if (aPlantOnLawn.mPumpkinPlant)
++	if (aPlantOnLawn.mPumpkinPlant || aPlantOnLawn.mTrellisPlant)
+ 		return false;
+ 
+ 	if (aPlantOnLawn.mNormalPlant && aPlantOnLawn.mNormalPlant->mSeedType == SeedType::SEED_KERNELPULT)
+@@ -3313,8 +3557,13 @@ bool Board::IsIceAt(int theGridX, int theGridY)
+ 	return theGridX >= PixelToGridXKeepOnBoard(mIceMinX[theGridY] + 12, 0);
+ }
+ 
++static bool IsTooLargeForTrellis(SeedType theSeedType)
++{
++	return theSeedType == SEED_TALLNUT || theSeedType == SEED_GIANT_WALLNUT || theSeedType == SEED_COBCANNON;
++}
++
+ //0x40E020
+-PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedType)
++PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedType, PlantTileLayer theTileLayer)
+ {
+ 	// 目标位置不在场地内，则返回“不能种在那里”
+ 	if (theGridX < 0 || theGridX >= MAX_GRID_SIZE_X || theGridY < 0 || theGridY >= MAX_GRID_SIZE_Y)
+@@ -3322,6 +3571,119 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
+ 		return PlantingReason::PLANTING_NOT_HERE;
+ 	}
+ 
++	if (theTileLayer == PLANT_TILE_LAYER_AUTO)
++	{
++		if (theSeedType == SeedType::SEED_TRELLIS)
++			theTileLayer = PLANT_TILE_LAYER_TRELLIS;
++		else if (Plant::IsVine(theSeedType) && GetTrellisAt(theGridX, theGridY))
++			theTileLayer = PLANT_TILE_LAYER_CLIMBING;
++		else
++			theTileLayer = PLANT_TILE_LAYER_LOWER;
++	}
++
++	if (theTileLayer == PLANT_TILE_LAYER_TRELLIS)
++	{
++		if (Challenge::IsZombieSeedType(theSeedType) || GetTrellisAt(theGridX, theGridY) ||
++			mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN ||
++			mApp->mGameMode == GameMode::GAMEMODE_TREE_OF_WISDOM)
++		{
++			return PlantingReason::PLANTING_NOT_HERE;
++		}
++
++		PlantsOnLawn aPlants;
++		GetPlantsOnLawn(theGridX, theGridY, &aPlants);
++		if (IsPoolSquare(theGridX, theGridY) ||
++			(aPlants.mUnderPlant && aPlants.mUnderPlant->GetEffectiveSeedType() == SEED_LILYPAD))
++			return PlantingReason::PLANTING_NOT_ON_WATER;
++		if (aPlants.mPumpkinPlant ||
++			(aPlants.mNormalPlant && IsTooLargeForTrellis(aPlants.mNormalPlant->GetEffectiveSeedType())))
++			return PlantingReason::PLANTING_NOT_HERE;
++
++		return CanPlantAt(theGridX, theGridY, SEED_PUMPKINSHELL, PLANT_TILE_LAYER_LOWER);
++	}
++
++	if (theTileLayer == PLANT_TILE_LAYER_CLIMBING)
++	{
++		// The single attachment slot is reserved for future vine registrations.
++		if (!Plant::IsVine(theSeedType) || GetTrellisAt(theGridX, theGridY) == nullptr ||
++			GetClimbingPlantAt(theGridX, theGridY) != nullptr ||
++			Challenge::IsZombieSeedType(theSeedType))
++		{
++			return PlantingReason::PLANTING_NOT_HERE;
++		}
++		return PlantingReason::PLANTING_OK;
++	}
++
++	if (theTileLayer == PLANT_TILE_LAYER_ELEVATED)
++	{
++		if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN ||
++			mApp->mGameMode == GameMode::GAMEMODE_TREE_OF_WISDOM ||
++			GetTrellisAt(theGridX, theGridY) == nullptr ||
++			theSeedType == SeedType::SEED_TRELLIS || theSeedType == SeedType::SEED_IMITATER ||
++			Plant::IsVine(theSeedType) ||
++			Challenge::IsZombieSeedType(theSeedType))
++		{
++			return PlantingReason::PLANTING_NOT_HERE;
++		}
++
++		if (theSeedType == SeedType::SEED_FLOWERPOT)
++		{
++			if (GetUpperPotAt(theGridX, theGridY) || GetUpperPlantAt(theGridX, theGridY) ||
++				GetUpperPumpkinAt(theGridX, theGridY))
++			{
++				return PlantingReason::PLANTING_NOT_HERE;
++			}
++			return PlantingReason::PLANTING_OK;
++		}
++
++		Plant* aUpperPot = GetUpperPotAt(theGridX, theGridY);
++		if (aUpperPot == nullptr)
++			return PlantingReason::PLANTING_NEEDS_POT;
++
++		Plant* aUpperPlant = GetUpperPlantAt(theGridX, theGridY);
++		if (theSeedType == SeedType::SEED_INSTANT_COFFEE)
++		{
++			return aUpperPlant && aUpperPlant->mIsAsleep && aUpperPlant->mWakeUpCounter <= 0
++				? PlantingReason::PLANTING_OK
++				: PlantingReason::PLANTING_NEEDS_SLEEPING;
++		}
++
++		bool aAidPurchased = mApp->mPlayerInfo->mPurchases[StoreItem::STORE_ITEM_FIRSTAID] > 0;
++		if (theSeedType == SeedType::SEED_PUMPKINSHELL)
++		{
++			Plant* aUpperPumpkin = GetUpperPumpkinAt(theGridX, theGridY);
++			if (aUpperPumpkin)
++			{
++				if (aAidPurchased && aUpperPumpkin->mPlantHealth < aUpperPumpkin->mPlantMaxHealth * 2 / 3)
++					return PlantingReason::PLANTING_OK;
++				return PlantingReason::PLANTING_NOT_HERE;
++			}
++			return PlantingReason::PLANTING_OK;
++		}
++
++		if (!Plant::CanBeElevated(theSeedType))
++			return PlantingReason::PLANTING_NOT_HERE;
++		if (aUpperPlant)
++		{
++			if (aUpperPlant->IsUpgradableTo(theSeedType))
++				return PlantingReason::PLANTING_OK;
++
++			if ((theSeedType == SeedType::SEED_WALLNUT || theSeedType == SeedType::SEED_TALLNUT) && aAidPurchased &&
++				aUpperPlant->mSeedType == theSeedType &&
++				aUpperPlant->mPlantHealth < aUpperPlant->mPlantMaxHealth * 2 / 3)
++			{
++				return PlantingReason::PLANTING_OK;
++			}
++			return PlantingReason::PLANTING_NOT_HERE;
++		}
++		if (Plant::IsUpgrade(theSeedType))
++			return PlantingReason::PLANTING_NEEDS_UPGRADE;
++		return PlantingReason::PLANTING_OK;
++	}
++
++	if ((theSeedType == SEED_PUMPKINSHELL || IsTooLargeForTrellis(theSeedType)) && GetTrellisAt(theGridX, theGridY))
++		return PlantingReason::PLANTING_NOT_HERE;
++
+ 	// 从关卡玩法上，判断能否种植
+ 	PlantingReason aReason = mChallenge->CanPlantAt(theGridX, theGridY, theSeedType);
+ 
+@@ -3333,6 +3695,21 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
+ 	PlantsOnLawn aPlantOnLawn;
+ 	GetPlantsOnLawn(theGridX, theGridY, &aPlantOnLawn);
+ 
++	if (theSeedType == SeedType::SEED_HALLOWEEN_LANTERN)
++	{
++		if (GetHalloweenLantern() || mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN ||
++			mApp->mGameMode == GameMode::GAMEMODE_TREE_OF_WISDOM)
++		{
++			return PlantingReason::PLANTING_NOT_HERE;
++		}
++		if (!aPlantOnLawn.mNormalPlant || !aPlantOnLawn.mNormalPlant->IsUpgradableTo(theSeedType) ||
++			aPlantOnLawn.mNormalPlant->NotOnGround() ||
++			aPlantOnLawn.mNormalPlant->mOnBungeeState == PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE)
++		{
++			return PlantingReason::PLANTING_NEEDS_UPGRADE;
++		}
++	}
++
+ 	if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN)
+ 	{
+ 		if (aPlantOnLawn.mUnderPlant || aPlantOnLawn.mPumpkinPlant || aPlantOnLawn.mFlyingPlant || aPlantOnLawn.mNormalPlant)
+@@ -3805,7 +4182,7 @@ void Board::UpdateMousePosition()
+ 	UpdateCursor();
+ 	UpdateToolTip();
+ 	Plant* aPlant = nullptr;
+-	while (IteratePlants(aPlant))
++	while (IteratePlants(aPlant, true))
+ 	{
+ 		aPlant->mHighlighted = false;
+ 	}
+@@ -3871,9 +4248,11 @@ void Board::UpdateMousePosition()
+ 	{
+ 		int aGridX = PlantingPixelToGridX(aLastMouseX, aLastMouseY, aCursorSeedType);
+ 		int aGridY = PlantingPixelToGridY(aLastMouseX, aLastMouseY, aCursorSeedType);
++		const PlantTileLayer aLayer = ResolvePlantingLayer(aGridX, aGridY, aCursorSeedType, aLastMouseX, aLastMouseY);
+ 
+-		Plant* aPlant = GetTopPlantAt(aGridX, aGridY, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
+-		if (aPlant && aPlant->mIsAsleep && CanPlantAt(aGridX, aGridY, SeedType::SEED_INSTANT_COFFEE) == PlantingReason::PLANTING_OK)
++		Plant* aPlant = aLayer == PLANT_TILE_LAYER_ELEVATED ? GetUpperPlantAt(aGridX, aGridY) :
++			GetTopPlantAt(aGridX, aGridY, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
++		if (aPlant && aPlant->mIsAsleep && CanPlantAt(aGridX, aGridY, SEED_INSTANT_COFFEE, aLayer) == PlantingReason::PLANTING_OK)
+ 		{
+ 			aPlant->mHighlighted = true;
+ 		}
+@@ -4230,6 +4609,10 @@ void Board::UpdateToolTip()
+ 	{
+ 		mToolTip->SetWarningText(_S("[NOT_ENOUGH_SUN]"));
+ 	}
++	else if (aUseSeedType == SeedType::SEED_HALLOWEEN_LANTERN && !PlantingRequirementsMet(aUseSeedType))
++	{
++		mToolTip->SetWarningText(GetHalloweenLantern() ? _S("Limit one Halloween Lantern") : _S("Requires a Plantern"));
++	}
+ 	else if (aUseSeedType == SeedType::SEED_GATLINGPEA)
+ 	{
+ 		if (!PlantingRequirementsMet(aUseSeedType))
+@@ -4237,7 +4620,7 @@ void Board::UpdateToolTip()
+ 			mToolTip->SetWarningText(_S("[REQUIRES_REPEATER]"));
+ 		}
+ 	}
+-	else if (aUseSeedType == SeedType::SEED_WINTERMELON)
++	else if (aUseSeedType == SeedType::SEED_WINTERMELON || aUseSeedType == SeedType::SEED_EASTER_EGG_PULT)
+ 	{
+ 		if (!PlantingRequirementsMet(aUseSeedType))
+ 		{
+@@ -4335,6 +4718,7 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
+ 	SeedType aPlantingSeedType = GetSeedTypeInCursor();
+ 	int aGridX = PlantingPixelToGridX(x, y, aPlantingSeedType);
+ 	int aGridY = PlantingPixelToGridY(x, y, aPlantingSeedType);
++	PlantTileLayer aPlantingLayer = ResolvePlantingLayer(aGridX, aGridY, aPlantingSeedType, x, y);
+ 
+ 	// 不在场地内的点击：放下卡牌
+ 	if (aGridX < 0 || aGridX >= MAX_GRID_SIZE_X || aGridY < 0 || aGridY > MAX_GRID_SIZE_Y)
+@@ -4344,11 +4728,26 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
+ 		return;
+ 	}
+ 
+-	PlantingReason aReason = CanPlantAt(aGridX, aGridY, aPlantingSeedType);
++	PlantingReason aReason = CanPlantAt(aGridX, aGridY, aPlantingSeedType, aPlantingLayer);
+ 	if (aReason != PlantingReason::PLANTING_OK)
+ 	{
++		if (aPlantingSeedType == SeedType::SEED_TRELLIS)
++		{
++			DisplayAdvice(_S("Trellis needs a clear single tile or a short plant on solid ground."), MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
++		}
++		else if (aPlantingLayer == PLANT_TILE_LAYER_ELEVATED && aReason == PlantingReason::PLANTING_NEEDS_POT)
++		{
++			DisplayAdvice(_S("The upper layer needs a Flower Pot first."), MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
++		}
+ 		// 根据不同的种植原因播放相应的提示字幕
+-		if (aReason == PlantingReason::PLANTING_ONLY_ON_GRAVES)
++		if (aPlantingSeedType == SeedType::SEED_HALLOWEEN_LANTERN &&
++			(aReason == PlantingReason::PLANTING_NEEDS_UPGRADE || GetHalloweenLantern()))
++		{
++			const SexyString aHint = GetHalloweenLantern() ? _S("Only one Halloween Lantern at a time.") :
++				_S("Plant the Halloween Lantern on a Plantern.");
++			DisplayAdvice(aHint, MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
++		}
++		else if (aReason == PlantingReason::PLANTING_ONLY_ON_GRAVES)
+ 		{
+ 			DisplayAdvice(_S("[ADVICE_GRAVEBUSTERS_ON_GRAVES]"), MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_PLANT_GRAVEBUSTERS_ON_GRAVES);
+ 		}
+@@ -4402,6 +4801,7 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
+ 				break;
+ 
+ 			case SeedType::SEED_WINTERMELON:
++			case SeedType::SEED_EASTER_EGG_PULT:
+ 				DisplayAdvice(_S("[ADVICE_ONLY_ON_MELONPULT]"), MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_PLANT_ONLY_ON_MELONPULT);
+ 				break;
+ 
+@@ -4526,6 +4926,16 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
+ 	GetPlantsOnLawn(aGridX, aGridY, &aPlantOnLawn);
+ 	Plant* aNormalPlant = aPlantOnLawn.mNormalPlant;
+ 	Plant* aPumpkinPlant = aPlantOnLawn.mPumpkinPlant;
++	if (aPlantingLayer == PLANT_TILE_LAYER_ELEVATED)
++	{
++		aNormalPlant = aPlantOnLawn.mUpperPlant;
++		aPumpkinPlant = aPlantOnLawn.mUpperPumpkin;
++	}
++	else if (aPlantingLayer != PLANT_TILE_LAYER_LOWER)
++	{
++		aNormalPlant = nullptr;
++		aPumpkinPlant = nullptr;
++	}
+ 	if (aNormalPlant && aNormalPlant->IsUpgradableTo(aPlantingSeedType))
+ 	{
+ 		if (aPlantingSeedType == SeedType::SEED_GLOOMSHROOM)
+@@ -4557,7 +4967,7 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
+ 			aRightPlant->Die();
+ 		}
+ 	}
+-	if (aPlantingSeedType == SeedType::SEED_CATTAIL)
++	if (aPlantingSeedType == SeedType::SEED_CATTAIL && aPlantingLayer == PLANT_TILE_LAYER_LOWER)
+ 	{
+ 		if (aPlantOnLawn.mUnderPlant)
+ 		{
+@@ -4588,14 +4998,14 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
+ 	}
+ 	else if (mCursorObject->mCursorType == CursorType::CURSOR_TYPE_PLANT_FROM_USABLE_COIN)
+ 	{
+-		AddPlant(aGridX, aGridY, mCursorObject->mType, mCursorObject->mImitaterType);
++		AddPlant(aGridX, aGridY, mCursorObject->mType, mCursorObject->mImitaterType, aPlantingLayer);
+ 		Coin* aCoin = mCoins.DataArrayTryToGet(mCursorObject->mCoinID);
+ 		mCursorObject->mCoinID = CoinID::COINID_NULL;
+ 		aCoin->Die();
+ 	}
+ 	else if (mCursorObject->mCursorType == CursorType::CURSOR_TYPE_PLANT_FROM_BANK)
+ 	{
+-		Plant* aPlant = AddPlant(aGridX, aGridY, mCursorObject->mType, mCursorObject->mImitaterType);
++		Plant* aPlant = AddPlant(aGridX, aGridY, mCursorObject->mType, mCursorObject->mImitaterType, aPlantingLayer);
+ 		if (aIsAwake)
+ 		{
+ 			aPlant->SetSleeping(false);
+@@ -4620,7 +5030,7 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
+ 	}
+ 	else if (mCursorObject->mCursorType == CursorType::CURSOR_TYPE_PLANT_FROM_DUPLICATOR)
+ 	{
+-		Plant* aPlant = AddPlant(aGridX, aGridY, mCursorObject->mType, mCursorObject->mImitaterType);
++		Plant* aPlant = AddPlant(aGridX, aGridY, mCursorObject->mType, mCursorObject->mImitaterType, aPlantingLayer);
+ 		if (aIsAwake)
+ 		{
+ 			aPlant->SetSleeping(false);
+@@ -4662,7 +5072,7 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
+ 					aPumpkinPlant->Die();
+ 				}
+ 			}
+-			AddPlant(aGridX, aRow, mCursorObject->mType, mCursorObject->mImitaterType);
++			AddPlant(aGridX, aRow, mCursorObject->mType, mCursorObject->mImitaterType, aPlantingLayer);
+ 		}
+ 	}
+ 
+@@ -4737,6 +5147,14 @@ Plant* Board::ToolHitTestHelper(HitResult* theHitResult)
+ 
+ Plant* Board::ToolHitTest(int theX, int theY)
+ {
++	if (mCursorObject->mCursorType == CursorType::CURSOR_TYPE_SHOVEL)
++	{
++		Plant* aLantern = GetHalloweenLantern();
++		if (aLantern && aLantern->GetHalloweenLanternHitRect().Contains(theX, theY))
++		{
++			return aLantern;
++		}
++	}
+ 	HitResult aHitResult;
+ 	MouseHitTest(theX, theY, &aHitResult);
+ 	if (aHitResult.mObjectType == GameObjectType::OBJECT_TYPE_PLANT)
+@@ -4834,7 +5252,7 @@ void Board::MouseDownWithTool(int x, int y, int theClickCount, CursorType theCur
+ 
+ 		mApp->PlayFoley(FoleyType::FOLEY_USE_SHOVEL);
+ 		mPlantsShoveled++;
+-		aPlant->Die();
++		aPlant->Die(true);
+ 
+ 		if (aPlant->mSeedType == SeedType::SEED_CATTAIL && GetTopPlantAt(aPlant->mPlantCol, aPlant->mRow, PlantPriority::TOPPLANT_ONLY_PUMPKIN))
+ 		{
+@@ -4855,7 +5273,7 @@ Plant* Board::SpecialPlantHitTest(int x, int y)
+ 	Plant* aPlant = nullptr;
+ 	while (IteratePlants(aPlant))
+ 	{
+-		if (aPlant->mSeedType == SeedType::SEED_PUMPKINSHELL)
++		if (aPlant->mSeedType == SeedType::SEED_PUMPKINSHELL && aPlant->mTileLayer == PLANT_TILE_LAYER_LOWER)
+ 		{
+ 			float aMinDist = GetTopPlantAt(aPlant->mPlantCol, aPlant->mRow, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION) ? 25 : 0;
+ 			float aDistance = Distance2D(x, y, aPlant->mX + 40, aPlant->mY + 40);
+@@ -4881,6 +5299,19 @@ bool Board::MouseHitTestPlant(int x, int y, HitResult* theHitResult)
+ 	if (mCursorObject->mCursorType == CursorType::CURSOR_TYPE_COBCANNON_TARGET || mCursorObject->mCursorType == CursorType::CURSOR_TYPE_HAMMER)
+ 		return false;
+ 
++	int aGridX = PixelToGridX(x, y);
++	int aGridY = PixelToGridY(x, y);
++	if (GetTrellisAt(aGridX, aGridY))
++	{
++		Plant* aLayerPlant = GetPlantAtLogicalLayer(x, y, PlantPriority::TOPPLANT_DIGGING_ORDER);
++		if (aLayerPlant)
++		{
++			theHitResult->mObject = aLayerPlant;
++			theHitResult->mObjectType = GameObjectType::OBJECT_TYPE_PLANT;
++			return true;
++		}
++	}
++
+ 	Plant* aPlant;
+ 	aPlant = SpecialPlantHitTest(x, y);
+ 	if (aPlant && (aPlant->mSeedType == SEED_COBCANNON && aPlant->mState == PlantState::STATE_COBCANNON_READY || aPlant->mSeedType != SEED_COBCANNON))
+@@ -4890,8 +5321,6 @@ bool Board::MouseHitTestPlant(int x, int y, HitResult* theHitResult)
+ 		return true;
+ 	}
+ 
+-	int aGridX = PixelToGridX(x, y);
+-	int aGridY = PixelToGridY(x, y);
+ 	if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN)
+ 	{
+ 		aPlant = GetTopPlantAt(aGridX, aGridY, PlantPriority::TOPPLANT_ZEN_TOOL_ORDER);
+@@ -4906,7 +5335,7 @@ bool Board::MouseHitTestPlant(int x, int y, HitResult* theHitResult)
+ 	}
+ 	else
+ 	{
+-		aPlant = GetTopPlantAt(aGridX, aGridY, PlantPriority::TOPPLANT_DIGGING_ORDER);
++		aPlant = GetPlantAtLogicalLayer(x, y, PlantPriority::TOPPLANT_DIGGING_ORDER);
+ 		if (aPlant && (aPlant->mSeedType == SeedType::SEED_LILYPAD || aPlant->mSeedType == SeedType::SEED_FLOWERPOT))
+ 		{
+ 			if (GetTopPlantAt(aGridX, aGridY, PlantPriority::TOPPLANT_ONLY_PUMPKIN))
+@@ -5885,6 +6314,11 @@ void Board::UpdateGameObjects()
+ 		aZombie->Update();
+ 	}
+ 
++	if (Plant* aLantern = GetHalloweenLantern())
++	{
++		aLantern->Update();
++	}
++
+ 	Projectile* aProjectile = nullptr;
+ 	while (IterateProjectiles(aProjectile))
+ 	{
+@@ -7283,10 +7717,17 @@ void Board::DrawGameObjects(Graphics* g)
+ 
+ 	{
+ 		Plant* aPlant = nullptr;
+-		while (IteratePlants(aPlant))
++		while (IteratePlants(aPlant, true))
+ 		{
+ 			if (aPlant->mOnBungeeState == PlantOnBungeeState::NOT_ON_BUNGEE)
+ 			{
++				if (aPlant->mSeedType == SEED_TRELLIS && static_cast<Image*>(mApp->mTrellisBackImage))
++				{
++					AddGameObjectRenderItemPlant(aRenderList, aRenderItemCount, RENDER_ITEM_TRELLIS_BACK, aPlant);
++					// Draw the lattice before the ordinary plant and pot in this cell.
++					aRenderList[aRenderItemCount - 1].mZPos = MakeRenderOrder(RENDER_LAYER_PLANT, aPlant->mRow,
++						PLANT_ORDER_LILYPAD * 5 - aPlant->mX + 799);
++				}
+ 				AddGameObjectRenderItemPlant(aRenderList, aRenderItemCount, RenderObjectType::RENDER_ITEM_PLANT, aPlant);
+ 
+ 				if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN && aPlant->mPottedPlantIndex != -1)
+@@ -7493,6 +7934,17 @@ void Board::DrawGameObjects(Graphics* g)
+ 		RenderItem& aRenderItem = aRenderList[i];
+ 		switch (aRenderItem.mRenderObjectType)
+ 		{
++		case RenderObjectType::RENDER_ITEM_TRELLIS_BACK:
++		{
++			Plant* aPlant = aRenderItem.mPlant;
++			if (aPlant->BeginDraw(g))
++			{
++				aPlant->DrawTrellisLayer(g, true);
++				aPlant->EndDraw(g);
++			}
++			break;
++		}
++
+ 		case RenderObjectType::RENDER_ITEM_PLANT:
+ 		{
+ 			Plant* aPlant = aRenderItem.mPlant;
+@@ -8950,12 +9402,12 @@ void Board::UpdateFog()
+ 	}
+ 
+ 	Plant* aPlant = nullptr;
+-	while (IteratePlants(aPlant))
++	while (IteratePlants(aPlant, true))
+ 	{
+ 		if (aPlant->NotOnGround())
+ 			continue;
+ 
+-		if (aPlant->mSeedType == SeedType::SEED_PLANTERN)
++		if (aPlant->mSeedType == SeedType::SEED_PLANTERN || aPlant->mSeedType == SeedType::SEED_HALLOWEEN_LANTERN)
+ 		{
+ 			ClearFogAroundPlant(aPlant, 4);
+ 		}
+@@ -9087,8 +9539,9 @@ void Board::DrawUITop(Graphics* g)
+ 		const int TORCHWOOD_RANGE = 125;
+ 
+ 		Plant* aPlant = nullptr;
+-		while (IteratePlants(aPlant)) {
+-			if (aPlant->mSeedType != SeedType::SEED_PLANTERN && aPlant->mSeedType != SeedType::SEED_TORCHWOOD) continue;
++		while (IteratePlants(aPlant, true)) {
++			if (aPlant->mSeedType != SeedType::SEED_PLANTERN && aPlant->mSeedType != SeedType::SEED_TORCHWOOD &&
++				aPlant->mSeedType != SeedType::SEED_HALLOWEEN_LANTERN) continue;
+ 
+ 			int centerX = aPlant->mX + 40;
+ 			int centerY = aPlant->mY + 40;
+@@ -11307,11 +11760,12 @@ bool Board::IterateZombies(Zombie*& theZombie)
+ }
+ 
+ //0x41C950
+-bool Board::IteratePlants(Plant*& thePlant)
++// The ordinary plant iterator feeds grid occupancy, attacks and hazard effects.
++bool Board::IteratePlants(Plant*& thePlant, bool theIncludeFloatingLantern)
+ {
+ 	while (mPlants.IterateNext(thePlant))
+ 	{
+-		if (!thePlant->mDead)
++		if (!thePlant->mDead && (theIncludeFloatingLantern || thePlant->mSeedType != SeedType::SEED_HALLOWEEN_LANTERN))
+ 		{
+ 			return true;
+ 		}
+@@ -11321,6 +11775,32 @@ bool Board::IteratePlants(Plant*& thePlant)
+ 	return false;
+ }
+ 
++Plant* Board::GetHalloweenLantern()
++{
++	Plant* aPlant = nullptr;
++	while (IteratePlants(aPlant, true))
++	{
++		if (aPlant->mSeedType == SeedType::SEED_HALLOWEEN_LANTERN)
++		{
++			return aPlant;
++		}
++	}
++	return nullptr;
++}
++
++bool Board::HalloweenLanternReveals(Zombie* theZombie)
++{
++	Plant* aLantern = GetHalloweenLantern();
++	if (aLantern == nullptr)
++	{
++		return false;
++	}
++	constexpr int aRevealRadius = 155;
++	const Rect aZombieRect = theZombie->GetZombieRect();
++	return Distance2D(aLantern->mX + 40, aLantern->mY + 40, aZombieRect.mX + aZombieRect.mWidth / 2,
++		aZombieRect.mY + aZombieRect.mHeight / 2) <= aRevealRadius;
++}
++
+ //0x41C9B0
+ bool Board::IterateProjectiles(Projectile*& theProjectile)
+ {
+@@ -11416,6 +11896,8 @@ void Board::KillAllPlantsInRadius(int theX, int theY, int theRadius)
+ 	Plant* aPlant = nullptr;
+ 	while (IteratePlants(aPlant))
+ 	{
++		if (aPlant->mTileLayer != PLANT_TILE_LAYER_LOWER && aPlant->mTileLayer != PLANT_TILE_LAYER_TRELLIS)
++			continue;
+ 		if (aPlant->mDead || aPlant->mOnBungeeState == PlantOnBungeeState::RISING_WITH_BUNGEE || aPlant->mBurnedCounter > 0 || !GetCircleRectOverlap(theX, theY, theRadius, aPlant->GetPlantRect()))
+ 			continue;
+ 
+@@ -11803,7 +12285,10 @@ bool Board::PlantingRequirementsMet(SeedType theSeedType)
+ 	case SeedType::SEED_TWINSUNFLOWER:		return CountPlantByType(SeedType::SEED_SUNFLOWER);
+ 	case SeedType::SEED_GLOOMSHROOM:		return CountPlantByType(SeedType::SEED_FUMESHROOM);
+ 	case SeedType::SEED_CATTAIL:			return CountEmptyPotsOrLilies(SeedType::SEED_LILYPAD);
+-	case SeedType::SEED_WINTERMELON:		return CountPlantByType(SeedType::SEED_MELONPULT);
++	case SeedType::SEED_WINTERMELON:
++	case SeedType::SEED_EASTER_EGG_PULT:	return CountPlantByType(SeedType::SEED_MELONPULT);
++	case SeedType::SEED_HALLOWEEN_LANTERN:
++		return !GetHalloweenLantern() && CountPlantByType(SeedType::SEED_PLANTERN) > 0;
+ 	case SeedType::SEED_GOLD_MAGNET:		return CountPlantByType(SeedType::SEED_MAGNETSHROOM);
+ 	case SeedType::SEED_SPIKEROCK:			return CountPlantByType(SeedType::SEED_SPIKEWEED);
+ 	case SeedType::SEED_COBCANNON:			return HasValidCobCannonSpot();
+@@ -11895,7 +12380,8 @@ void Board::RemoveParticleByType(ParticleEffect theEffectType)
+ //0x41DA90
+ bool Board::PlantUsesAcceleratedPricing(SeedType theSeedType)
+ {
+-	return Plant::IsUpgrade(theSeedType) && mApp->IsSurvivalEndless(mApp->mGameMode);
++	return theSeedType != SeedType::SEED_HALLOWEEN_LANTERN && Plant::IsUpgrade(theSeedType) &&
++		mApp->IsSurvivalEndless(mApp->mGameMode);
+ }
+ 
+ //0x41DAE0
+@@ -12132,6 +12618,11 @@ void Board::MovePlant(Plant* thePlant, int theGridX, int theGridY)
+ 	if (!thePlant || thePlant && thePlant->mBurnedCounter > 0)
+ 		return;
+ 
++	// Layered plants are moved as a unit only by their own layer-aware flows;
++	// the vanilla glove/Zen move path must not orphan an upper stack.
++	if (thePlant->mTileLayer != PLANT_TILE_LAYER_LOWER)
++		return;
++
+ 	Plant* aTopPlantAtGrid = GetTopPlantAt(thePlant->mPlantCol, thePlant->mRow, PlantPriority::TOPPLANT_ONLY_UNDER_PLANT);
+ 	if (aTopPlantAtGrid)
+ 	{
+@@ -12230,4 +12721,4 @@ void Board::ButtonDepress(int theId)
+ 		}
+ 	}
+ #endif
+-}
+\ No newline at end of file
++}
+diff --git a/Lawn/Board.h b/Lawn/Board.h
+index 2717162046a0d109f85af673123da6046e4ed2cc..1e9d02c682c52fb7576e7d36a695cba94a9dd7d0 100644
+--- a/Lawn/Board.h
++++ b/Lawn/Board.h
+@@ -98,6 +98,13 @@ struct PlantsOnLawn
+ 	Plant*							mPumpkinPlant;
+ 	Plant*							mFlyingPlant;
+ 	Plant*							mNormalPlant;
++	// Trellis stack. These are intentionally separate from the legacy four
++	// pointers so existing ground queries keep their old behaviour.
++	Plant*							mTrellisPlant;
++	Plant*							mClimbingPlant;
++	Plant*							mUpperPot;
++	Plant*							mUpperPlant;
++	Plant*							mUpperPumpkin;
+ };
+ 
+ struct BungeeDropGrid
+@@ -294,7 +301,7 @@ public:
+ 	void							InitLevel();
+ 	void							DisplayAdvice(const SexyString& theAdvice, MessageStyle theMessageStyle, AdviceType theHelpIndex);
+ 	void							StartLevel();
+-	Plant*							AddPlant(int theGridX, int theGridY, SeedType theSeedType, SeedType theImitaterType = SeedType::SEED_NONE);
++	Plant*							AddPlant(int theGridX, int theGridY, SeedType theSeedType, SeedType theImitaterType = SeedType::SEED_NONE, PlantTileLayer theTileLayer = PLANT_TILE_LAYER_LOWER);
+ 	Projectile*						AddProjectile(int theX, int theY, int theRenderOrder, int theRow, ProjectileType theProjectileType);
+ 	Coin*							AddCoin(int theX, int theY, CoinType theCoinType, CoinMotion theCoinMotion);
+ 	void							RefreshSeedPacketFromCursor();
+@@ -306,7 +313,7 @@ public:
+ 	void							RemoveAllZombies();
+ 	void							RemoveCutsceneZombies();
+ 	void							SpawnZombiesFromGraves();
+-	PlantingReason					CanPlantAt(int theGridX, int theGridY, SeedType theSeedType);
++	PlantingReason					CanPlantAt(int theGridX, int theGridY, SeedType theSeedType, PlantTileLayer theTileLayer = PLANT_TILE_LAYER_AUTO);
+ 	virtual void					MouseMove(int x, int y);
+ 	virtual void					MouseDrag(int x, int y);
+ 	virtual void					MouseDown(int x, int y, int theClickCount);
+@@ -354,6 +361,15 @@ public:
+ 	void							DrawProgressMeter(Graphics* g);
+ 	void							UpdateToolTip();
+ 	Plant*							GetTopPlantAt(int theGridX, int theGridY, PlantPriority thePriority);
++	Plant*							GetTrellisAt(int theGridX, int theGridY);
++	Plant*							GetClimbingPlantAt(int theGridX, int theGridY);
++	Plant*							GetUpperPotAt(int theGridX, int theGridY);
++	Plant*							GetUpperPlantAt(int theGridX, int theGridY);
++	Plant*							GetUpperPumpkinAt(int theGridX, int theGridY);
++	Plant*							GetPlantAtLogicalLayer(int theX, int theY, PlantPriority thePriority);
++	PlantTileLayer					ResolvePlantingLayer(int theGridX, int theGridY, SeedType theSeedType, int thePixelX, int thePixelY);
++	void							KillDependentPlants(Plant* theSupport);
++	void							ValidateTrellisLayers();
+ 	void							GetPlantsOnLawn(int theGridX, int theGridY, PlantsOnLawn* thePlantOnLawn);
+ 	/*inline*/ int					CountSunFlowers();
+ 	int								GetSeedPacketPositionX(int theIndex);
+@@ -385,7 +401,9 @@ public:
+ 	/*inline*/ void					ShakeBoard(int theShakeAmountX, int theShakeAmountY);
+ 	int								CountUntriggerLawnMowers();
+ 	bool							IterateZombies(Zombie*& theZombie);
+-	bool							IteratePlants(Plant*& thePlant);
++	bool							IteratePlants(Plant*& thePlant, bool theIncludeFloatingLantern = false);
++	Plant*							GetHalloweenLantern();
++	bool							HalloweenLanternReveals(Zombie* theZombie);
+ 	bool							IterateProjectiles(Projectile*& theProjectile);
+ 	bool							IterateCoins(Coin*& theCoin);
+ 	bool							IterateLawnMowers(LawnMower*& theLawnMower);
+@@ -472,7 +490,7 @@ public:
+ 	/*inline*/ void					PutInMissingZombies(int theWaveNumber, ZombiePicker* theZombiePicker);
+ 	Rect							GetShovelButtonRect();
+ 	void							GetZenButtonRect(GameObjectType theObjectType, Rect& theRect);
+-	Plant*							NewPlant(int theGridX, int theGridY, SeedType theSeedType, SeedType theImitaterType = SeedType::SEED_NONE);
++	Plant*							NewPlant(int theGridX, int theGridY, SeedType theSeedType, SeedType theImitaterType = SeedType::SEED_NONE, PlantTileLayer theTileLayer = PLANT_TILE_LAYER_LOWER);
+ 	void							DoPlantingEffects(int theGridX, int theGridY, Plant* thePlant);
+ 	bool							IsFinalSurvivalStage();
+ 	void							SurvivalSaveScore();
+@@ -561,4 +579,4 @@ bool								GetCircleRectOverlap(int theCircleX, int theCircleY, int theRadius,
+ bool								GetOvalRectOverlap(int theOvalX, int theOvalY, int radiusX, int radiusY, const Rect& theRect);
+ /*inline*/ void						BoardInitForPlayer();
+ 
+-#endif // __BOARD_H__
+\ No newline at end of file
++#endif // __BOARD_H__
+diff --git a/Lawn/Challenge.cpp b/Lawn/Challenge.cpp
+index cf6d9e2c8d77247c4b296cab5f4436af4617dee1..4b2b4c0d53717e3936993ebc8e9ae674f5c0e2cc 100644
+--- a/Lawn/Challenge.cpp
++++ b/Lawn/Challenge.cpp
+@@ -402,6 +402,11 @@ void Challenge::InitLevel()
+ 	{
+ 		mBoard->mSeedBank->AddSeed(SEED_PEASHOOTER);
+ 		mBoard->mSeedBank->AddSeed(SEED_ICESHROOM);
++		if (mApp->HasSeedType(SEED_HALLOWEEN_LANTERN))
++		{
++			mBoard->mSeedBank->AddSeed(SEED_PLANTERN);
++			mBoard->mSeedBank->AddSeed(SEED_HALLOWEEN_LANTERN);
++		}
+ 		mConveyorBeltCounter = 1000;
+ 	}
+ 	if (mApp->IsIZombieLevel())
+@@ -1948,6 +1953,18 @@ void Challenge::UpdateConveyorBelt()
+ 		aSeedPickArray[4].mWeight = 30;
+ 		aSeedPickArray[5].mItem = SEED_ICESHROOM;
+ 		aSeedPickArray[5].mWeight = 10;
++		if (mApp->HasSeedType(SEED_HALLOWEEN_LANTERN) && mBoard->GetHalloweenLantern() == nullptr)
++		{
++			if (mBoard->CountPlantByType(SEED_PLANTERN) == 0 &&
++				mBoard->mSeedBank->CountOfTypeOnConveyorBelt(SEED_PLANTERN) == 0)
++			{
++				aSeedPickArray[aSeedPickCount++] = { SEED_PLANTERN, 20 };
++			}
++			if (mBoard->mSeedBank->CountOfTypeOnConveyorBelt(SEED_HALLOWEEN_LANTERN) == 0)
++			{
++				aSeedPickArray[aSeedPickCount++] = { SEED_HALLOWEEN_LANTERN, 20 };
++			}
++		}
+ 	}
+ #ifdef _DS_MINIGAMES
+ 	else if (mApp->mGameMode == GAMEMODE_CHALLENGE_BOMB_ALL_TOGETHER)
+diff --git a/Lawn/CursorObject.cpp b/Lawn/CursorObject.cpp
+index f7672f4f3d275c316c3a48ce89ade575a32d774c..474f9b2a411001dd284a522ab72e9ba80ee7fdbf 100644
+--- a/Lawn/CursorObject.cpp
++++ b/Lawn/CursorObject.cpp
+@@ -261,6 +261,7 @@ CursorPreview::CursorPreview()
+     mY = 0;
+     mGridX = 0;
+     mGridY = 0;
++    mTileLayer = PLANT_TILE_LAYER_LOWER;
+     mVisible = false;
+     mWidth = 80;
+     mHeight = 80;
+@@ -280,16 +281,17 @@ void CursorPreview::Update()
+     int aMouseY = mApp->mWidgetManager->mLastMouseY - mApp->mDDInterface->mWideScreenOffsetY;
+     mGridX = mBoard->PlantingPixelToGridX(aMouseX, aMouseY, aSeedType);
+     mGridY = mBoard->PlantingPixelToGridY(aMouseX, aMouseY, aSeedType);
++    mTileLayer = mBoard->ResolvePlantingLayer(mGridX, mGridY, aSeedType, aMouseX, aMouseY);
+     if (mGridX >= 0 && mGridX < MAX_GRID_SIZE_X && mGridY >= 0 && mGridY <= MAX_GRID_SIZE_Y)
+     {
+         bool aShow = false;
+-        if (mBoard->IsPlantInCursor() && mBoard->CanPlantAt(mGridX, mGridY, aSeedType) == PlantingReason::PLANTING_OK)
++        if (mBoard->IsPlantInCursor() && mBoard->CanPlantAt(mGridX, mGridY, aSeedType, mTileLayer) == PlantingReason::PLANTING_OK)
+         {
+             aShow = true;
+         }
+         else if (mBoard->mCursorObject->mCursorType == CursorType::CURSOR_TYPE_WHEEELBARROW)
+         {
+-            if (mApp->mZenGarden->GetPottedPlantInWheelbarrow() && mBoard->CanPlantAt(mGridX, mGridY, aSeedType) == PlantingReason::PLANTING_OK)
++            if (mApp->mZenGarden->GetPottedPlantInWheelbarrow() && mBoard->CanPlantAt(mGridX, mGridY, aSeedType, mTileLayer) == PlantingReason::PLANTING_OK)
+             {
+                 aShow = true;
+             }
+@@ -379,8 +381,9 @@ void CursorPreview::Draw(Graphics* g)
+         }
+         else
+         {
+-            aOffsetY = PlantDrawHeightOffset(mBoard, nullptr, aSeedType, mGridX, mGridY);
++            aOffsetY = PlantDrawHeightOffset(mBoard, nullptr, aSeedType, mGridX, mGridY, false, mTileLayer);
+             aOffsetX = 0.0f;
++            aOffsetY += Plant::LayerDrawOffsetY(mTileLayer);
+ 
+ #ifdef _HAS_BLOOM_AND_DOOM_CONTENTS
+             if (mBoard->mCursorObject->mType == SeedType::SEED_STINGER)
+diff --git a/Lawn/CursorObject.h b/Lawn/CursorObject.h
+index 85363b0ddd77e44a9369f8cefa50c5b9cce4ba85..e90d487e236b1d55b11a88fdfff73f2aec2b5afb 100644
+--- a/Lawn/CursorObject.h
++++ b/Lawn/CursorObject.h
+@@ -2,6 +2,7 @@
+ #define __CURSOROBJECT_H__
+ 
+ #include "GameObject.h"
++#include "Plant.h"
+ 
+ class CursorObject : public GameObject
+ {
+@@ -31,6 +32,7 @@ class CursorPreview : public GameObject
+ public:
+ 	int						mGridX;
+ 	int						mGridY;
++	PlantTileLayer			mTileLayer;
+ 
+ public:
+ 	CursorPreview();
+diff --git a/Lawn/EasterEggPult.h b/Lawn/EasterEggPult.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..19ce5902a2c889102553fe772ae7034d232bd540
+--- /dev/null
++++ b/Lawn/EasterEggPult.h
+@@ -0,0 +1,61 @@
++#pragma once
++
++#include "../ConstEnums.h"
++#include <cstdlib>
++#include <string>
++
++inline constexpr int EASTER_EGG_TEST_LEVEL = 8;
++inline constexpr GameMode EASTER_EGG_ENDLESS_MODE = GAMEMODE_SURVIVAL_ENDLESS_STAGE_3;
++inline constexpr int EASTER_EGG_ENDLESS_SUN = 9000;
++inline constexpr GameMode HALLOWEEN_LANTERN_FOG_TEST_MODE = GAMEMODE_SURVIVAL_NORMAL_STAGE_4;
++inline constexpr int EASTER_EGG_COUNT = PROJECTILE_EASTER_HYPNO - PROJECTILE_EASTER_ICE + 1;
++
++struct EasterEggDefinition
++{
++    const char* mTestName;
++    const char* mArtPath;
++};
++
++// The entries follow ProjectileType order. Empty slots use the stock Winter Melon art.
++inline constexpr EasterEggDefinition aEasterEggDefinitions[EASTER_EGG_COUNT] = {
++    { "Ice",    "extension/images/easter-egg-ice" },
++    { "Butter", "extension/images/easter-egg-butter" },
++    { "Blast",  "extension/images/easter-egg-blast" },
++    { "Hypno",  "extension/images/easter-egg-hypno" },
++};
++
++inline constexpr bool IsEasterEgg(ProjectileType theType)
++{
++    return theType >= PROJECTILE_EASTER_ICE && theType <= PROJECTILE_EASTER_HYPNO;
++}
++
++inline const std::string& GetEasterEggTestMode()
++{
++    static const std::string aMode = [] {
++        const char* aValue = std::getenv("PVZ_EASTER_EGG_TEST");
++        return aValue ? aValue : "";
++    }();
++    return aMode;
++}
++
++inline bool IsEasterEggTestEnabled()
++{
++    return !GetEasterEggTestMode().empty();
++}
++
++inline bool IsEasterEggEndlessTestEnabled()
++{
++    static const bool aEnabled = IsEasterEggTestEnabled() && std::getenv("PVZ_EASTER_EGG_ENDLESS") != nullptr;
++    return aEnabled;
++}
++
++inline ProjectileType PickEasterEgg(int theRandomIndex)
++{
++    const auto& aMode = GetEasterEggTestMode();
++    for (int i = 0; i < EASTER_EGG_COUNT; ++i)
++    {
++        if (aMode == aEasterEggDefinitions[i].mTestName)
++            return static_cast<ProjectileType>(PROJECTILE_EASTER_ICE + i);
++    }
++    return static_cast<ProjectileType>(PROJECTILE_EASTER_ICE + theRandomIndex);
++}
+diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
+index bb57b45f79298ad6e5a559533f22448c39745e01..d4c0dd289ef977af7099a7afbca614cdf58d9916 100644
+--- a/Lawn/Plant.cpp
++++ b/Lawn/Plant.cpp
+@@ -1,6 +1,7 @@
+ 
+ #include "Coin.h"
+ #include "Plant.h"
++#include "EasterEggPult.h"
+ #include "Board.h"
+ #include "Zombie.h"
+ #include "Cutscene.h"
+@@ -88,7 +89,12 @@ PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {  //0x69F2B0
+     { SeedType::SEED_EXPLODE_O_NUT,     nullptr, ReanimationType::REANIM_WALLNUT,       2,  50,     3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("EXPLODE_O_NUT") },
+     { SeedType::SEED_GIANT_WALLNUT,     nullptr, ReanimationType::REANIM_WALLNUT,       2,  400,    3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("GIANT_WALLNUT") },
+     { SeedType::SEED_SPROUT,            nullptr, ReanimationType::REANIM_ZENGARDEN_SPROUT,  33, 0,  3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("SPROUT") },
+-    { SeedType::SEED_LEFTPEATER,        nullptr, ReanimationType::REANIM_REPEATER,      5,  200,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("REPEATER") }
++    { SeedType::SEED_LEFTPEATER,        nullptr, ReanimationType::REANIM_REPEATER,      5,  200,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("REPEATER") },
++    { SeedType::SEED_EASTER_EGG_PULT, nullptr, ReanimationType::REANIM_EASTER_EGG_PULT, 27, 200, 5000, PlantSubClass::SUBCLASS_SHOOTER, 300, _S("EASTER_EGG_PULT") },
++    { SeedType::SEED_HALLOWEEN_LANTERN, nullptr, ReanimationType::REANIM_PLANTERN,       38, 75, 5000, PlantSubClass::SUBCLASS_NORMAL, 0, _S("HALLOWEEN_LANTERN") },
++    // Reuses the installed Pumpkin reanimation for both card and world art.
++    // Flower Pot cost/recharge are the provisional defaults requested for the mod.
++    { SeedType::SEED_TRELLIS,           nullptr, ReanimationType::REANIM_PUMPKIN,       33, 25, 750,  PlantSubClass::SUBCLASS_NORMAL,     0,      _S("TRELLIS") }
+ };
+ 
+ //0x401B20
+@@ -96,10 +102,11 @@ Plant::Plant()
+ {
+ }
+ //0x45DB60
+-void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, SeedType theImitaterType)
++void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, SeedType theImitaterType, PlantTileLayer theTileLayer)
+ {
+     mPlantCol = theGridX;
+     mRow = theGridY;
++    mTileLayer = theTileLayer;
+     if (mBoard)
+     {
+         mX = mBoard->GridToPixelX(theGridX, theGridY);
+@@ -161,7 +168,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
+     Reanimation* aBodyReanim = nullptr;
+     if (aPlantDef.mReanimationType != ReanimationType::REANIM_NONE)
+     {
+-        float aOffsetY = PlantDrawHeightOffset(mBoard, this, mSeedType, mPlantCol, mRow);
++        float aOffsetY = PlantDrawHeightOffset(mBoard, this, mSeedType, mPlantCol, mRow) + GetLayerDrawOffsetY();
+         ReanimationType aReanimType = aPlantDef.mReanimationType;
+ #ifdef _DS_MINIGAMES
+         if (aReanimType == ReanimationType::REANIM_PEASHOOTER && mSeedType == SeedType::SEED_PEASHOOTER && mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_HEAT_WAVE)
+@@ -543,9 +550,26 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
+         aBodyReanim->AssignRenderGroupToTrack("Pumpkin_back", 1);
+         break;
+     }
++    case SeedType::SEED_TRELLIS:
++    {
++        // Pumpkin art is reused as the platform. The rear shell is a separate
++        // render group so it can be drawn behind the front lattice.
++        mWidth = 120;
++        TOD_ASSERT(aBodyReanim);
++        aBodyReanim->AssignRenderGroupToTrack("Pumpkin_back", 1);
++        break;
++    }
+     case SeedType::SEED_CHOMPER:
+         mState = PlantState::STATE_READY;
+         break;
++    case SeedType::SEED_HALLOWEEN_LANTERN:
++        if (IsInPlay())
++        {
++            mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0);
++            mTargetX = mX;
++            mTargetY = mY - 28;
++        }
++        [[fallthrough]];
+     case SeedType::SEED_PLANTERN:
+     {
+         mStateCountdown = 50;
+@@ -726,7 +750,7 @@ int Plant::CalcRenderOrder()
+     {
+         aLayer = RenderLayer::RENDER_LAYER_PROJECTILE;
+     }
+-    else if (aSeedType == SeedType::SEED_PUMPKINSHELL)
++    else if (aSeedType == SeedType::SEED_PUMPKINSHELL || aSeedType == SeedType::SEED_TRELLIS)
+     {
+         anOrder = PLANT_ORDER::PLANT_ORDER_PUMPKIN;
+     }
+@@ -739,7 +763,25 @@ int Plant::CalcRenderOrder()
+         anOrder = PLANT_ORDER::PLANT_ORDER_LILYPAD;
+     }
+ 
+-    return Board::MakeRenderOrder(aLayer, mRow, anOrder * 5 - mX + 800);
++    int aLayerBias = 0;
++    if (mTileLayer == PLANT_TILE_LAYER_TRELLIS)
++    {
++        aLayerBias = 6;
++    }
++    else if (mTileLayer == PLANT_TILE_LAYER_CLIMBING)
++    {
++        aLayerBias = 20;
++    }
++    else if (mTileLayer == PLANT_TILE_LAYER_ELEVATED)
++    {
++        aLayerBias = 24;
++        if (aSeedType == SeedType::SEED_PUMPKINSHELL)
++            aLayerBias += 4;
++        else if (aSeedType != SeedType::SEED_FLOWERPOT)
++            aLayerBias += 2;
++    }
++
++    return Board::MakeRenderOrder(aLayer, mRow, anOrder * 5 - mX + 800 + aLayerBias);
+ }
+ 
+ //0x45E860
+@@ -815,13 +857,32 @@ void Plant::SetSleeping(bool theIsAsleep)
+     }
+ }
+ 
++static bool IsLobbedPlant(SeedType theSeedType)
++{
++    return theSeedType == SEED_CABBAGEPULT || theSeedType == SEED_KERNELPULT ||
++        theSeedType == SEED_MELONPULT || theSeedType == SEED_WINTERMELON || theSeedType == SEED_EASTER_EGG_PULT
++#ifdef _HAS_BLOOM_AND_DOOM_CONTENTS
++        || theSeedType == SEED_ICEBERGLETTUCE
++#endif
++        ;
++}
++
+ //0x45EB10
+ int Plant::GetDamageRangeFlags(PlantWeapon thePlantWeapon)
+ {
++    if (IsElevated())
++    {
++        const int aFlying = 1 << (int)DamageRangeFlags::DAMAGES_FLYING;
++        const int aGround = 1 << (int)DamageRangeFlags::DAMAGES_GROUND;
++        return IsLobbedPlant(mSeedType) ? aFlying | aGround : aFlying;
++    }
++
++    int aDamageRangeFlags = 0;
+     switch (mSeedType)
+     {
+     case SeedType::SEED_CACTUS:
+-        return thePlantWeapon == PlantWeapon::WEAPON_SECONDARY ? 1 : 2;
++        aDamageRangeFlags = thePlantWeapon == PlantWeapon::WEAPON_SECONDARY ? 1 : 2;
++        break;
+     case SeedType::SEED_CHERRYBOMB:
+     case SeedType::SEED_JALAPENO:
+     case SeedType::SEED_COBCANNON:
+@@ -830,7 +891,8 @@ int Plant::GetDamageRangeFlags(PlantWeapon thePlantWeapon)
+     case SeedType::SEED_CHERRYHOVERBOMB:
+     case SeedType::SEED_NUKECUMBER:
+ #endif
+-        return 127;
++        aDamageRangeFlags = 127;
++        break;
+     case SeedType::SEED_MELONPULT:
+ #ifdef _HAS_BLOOM_AND_DOOM_CONTENTS
+     case SeedType::SEED_ICEBERGLETTUCE:
+@@ -838,33 +900,45 @@ int Plant::GetDamageRangeFlags(PlantWeapon thePlantWeapon)
+     case SeedType::SEED_CABBAGEPULT:
+     case SeedType::SEED_KERNELPULT:
+     case SeedType::SEED_WINTERMELON:
+-        return 13;
++    case SeedType::SEED_EASTER_EGG_PULT:
++        aDamageRangeFlags = 13;
++        break;
+     case SeedType::SEED_POTATOMINE:
+-        return 77;
++        aDamageRangeFlags = 77;
++        break;
+     case SeedType::SEED_SQUASH:
+-        return 13;
++        aDamageRangeFlags = 13;
++        break;
+     case SeedType::SEED_PUFFSHROOM:
+     case SeedType::SEED_SEASHROOM:
+     case SeedType::SEED_FUMESHROOM:
+     case SeedType::SEED_GLOOMSHROOM:
+     case SeedType::SEED_CHOMPER:
+-        return 9;
++        aDamageRangeFlags = 9;
++        break;
+     case SeedType::SEED_CATTAIL:
+ #ifdef _HAS_BLOOM_AND_DOOM_CONTENTS
+     case SeedType::SEED_BEEHIVE:
+ #endif
+-        return 11;
++        aDamageRangeFlags = 11;
++        break;
+     case SeedType::SEED_TANGLEKELP:
+-        return 5;
++        aDamageRangeFlags = 5;
++        break;
+     case SeedType::SEED_GIANT_WALLNUT:
+-        return 17;
++        aDamageRangeFlags = 17;
++        break;
+ #ifdef _HAS_BLOOM_AND_DOOM_CONTENTS
+     case SeedType::SEED_STINGER:
+-        return 2;
++        aDamageRangeFlags = 2;
++        break;
+ #endif
+     default:
+-        return 1;
++        aDamageRangeFlags = 1;
++        break;
+     }
++
++    return aDamageRangeFlags;
+ }
+ 
+ //0x45EBD0
+@@ -916,7 +990,12 @@ void Plant::DoRowAreaDamage(int theDamage, unsigned int theDamageFlags)
+     while (mBoard->IterateZombies(aZombie))
+     {
+         int aDiffY = (aZombie->mZombieType == ZombieType::ZOMBIE_BOSS) ? 0 : (aZombie->mRow - mRow);
+-        if (mSeedType == SeedType::SEED_GLOOMSHROOM)
++        if (mTileLayer == PLANT_TILE_LAYER_ELEVATED)
++        {
++            if (!aZombie->IsFlying() || aZombie->mRow != mRow)
++                continue;
++        }
++        else if (mSeedType == SeedType::SEED_GLOOMSHROOM)
+         {
+             if (aDiffY < -1 || aDiffY > 1)
+                 continue;
+@@ -924,7 +1003,7 @@ void Plant::DoRowAreaDamage(int theDamage, unsigned int theDamageFlags)
+         else if (aDiffY)
+             continue;
+ 
+-        if (aZombie->mOnHighGround == IsOnHighGround() && (aZombie->EffectedByDamage(aDamageRangeFlags) 
++        if ((mTileLayer == PLANT_TILE_LAYER_ELEVATED || aZombie->mOnHighGround == IsOnHighGround()) && (aZombie->EffectedByDamage(aDamageRangeFlags)
+ #ifdef _HAS_BLOOM_AND_DOOM_CONTENTS
+                 || aZombie->mZombieType == ZombieType::ZOMBIE_DOG && (mSeedType == SeedType::SEED_YAMPOLINE || IsSpiky()) && aZombie->EffectedByDamage(13)
+ #endif
+@@ -939,7 +1018,13 @@ void Plant::DoRowAreaDamage(int theDamage, unsigned int theDamageFlags)
+             if (aZombie->mZombiePhase == ZombiePhase::PHASE_POLEVAULTER_POST_VAULT || aZombie->mZombieType == ZombieType::ZOMBIE_POGO && aZombie->mZombiePhase == ZombiePhase::PHASE_ZOMBIE_NORMAL &&
+                 (mSeedType == SeedType::SEED_SPIKEWEED || mSeedType == SeedType::SEED_SPIKEROCK))
+                 aZombieRect.mWidth += 50;
+-            if (GetRectOverlap(aAttackRect, aZombieRect) > 0)
++            int anOverlap = GetRectOverlap(aAttackRect, aZombieRect);
++            if (mTileLayer == PLANT_TILE_LAYER_ELEVATED)
++            {
++                anOverlap = min(aAttackRect.mX + aAttackRect.mWidth, aZombieRect.mX + aZombieRect.mWidth) -
++                    max(aAttackRect.mX, aZombieRect.mX);
++            }
++            if (anOverlap > 0)
+             {
+                 int aDamage = theDamage;
+                 if ((aZombie->mZombieType == ZombieType::ZOMBIE_ZAMBONI || aZombie->mZombieType == ZombieType::ZOMBIE_CATAPULT) &&
+@@ -1125,7 +1210,8 @@ bool Plant::FindTargetAndFire(int theRow, PlantWeapon thePlantWeapon)
+ #endif
+         case SeedType::SEED_CABBAGEPULT:    mShootingCounter = 32;  break;
+         case SeedType::SEED_MELONPULT:
+-        case SeedType::SEED_WINTERMELON:    mShootingCounter = 36;  break;
++        case SeedType::SEED_WINTERMELON:
++        case SeedType::SEED_EASTER_EGG_PULT: mShootingCounter = 36; break;
+         case SeedType::SEED_KERNELPULT:
+         {
+ #ifndef _HAS_KERNELPULT_BUTTER_IDLE
+@@ -1159,6 +1245,24 @@ bool Plant::FindTargetAndFire(int theRow, PlantWeapon thePlantWeapon)
+ //0x45F2A0
+ void Plant::LaunchThreepeater()
+ {
++    if (mTileLayer == PLANT_TILE_LAYER_ELEVATED)
++    {
++        // The middle head shoots at airborne targets in the plant's own row.
++        if (FindTargetZombie(mRow, PlantWeapon::WEAPON_PRIMARY))
++        {
++            Reanimation* aHead = mApp->ReanimationTryToGet(mHeadReanimID2);
++            if (aHead)
++            {
++                aHead->StartBlend(10);
++                aHead->mLoopType = ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD;
++                aHead->mAnimRate = 20.0f;
++                aHead->SetFramesForLayer("anim_shooting2");
++            }
++            mShootingCounter = 35;
++        }
++        return;
++    }
++
+     int rowAbove = mRow - 1;
+     int rowBelow = mRow + 1;
+ 
+@@ -1203,11 +1307,14 @@ bool Plant::FindStarFruitTarget()
+ 
+     int aDamageRangeFlags = GetDamageRangeFlags(PlantWeapon::WEAPON_PRIMARY);
+     int aCenterStarX = mX + 40;
+-    int aCenterStarY = mY + 40;
++    int aCenterStarY = mY + 40 + GetLayerDrawOffsetY();
+ 
+     Zombie* aZombie = nullptr;
+     while (mBoard->IterateZombies(aZombie))
+     {
++        if (mTileLayer == PLANT_TILE_LAYER_ELEVATED && (!aZombie->IsFlying() || aZombie->mRow != mRow))
++            continue;
++
+         Rect aZombieRect = aZombie->GetZombieRect();
+         if (aZombie->EffectedByDamage(aDamageRangeFlags))
+         {
+@@ -1268,7 +1375,8 @@ void Plant::StarFruitFire()
+     float aShootAngleY = sin(DEG_TO_RAD(30.0f)) * 3.33f;
+     for (int i = 0; i < 5; i++)
+     {
+-        Projectile* aProjectile = mBoard->AddProjectile(mX + 25, mY + 25, mRenderOrder - 1, mRow, ProjectileType::PROJECTILE_STAR);
++        Projectile* aProjectile = mBoard->AddProjectile(mX + 25, mY + 25 + GetLayerDrawOffsetY(), mRenderOrder - 1, mRow, ProjectileType::PROJECTILE_STAR);
++        aProjectile->mElevatedSourceRow = IsElevated() ? mRow + 1 : 0;
+         {
+             Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
+             if (aBodyReanim->mFilterEffect != FilterEffect::FILTER_EFFECT_NONE) {
+@@ -3222,11 +3330,16 @@ bool Plant::IsPartOfUpgradableTo(SeedType theUpgradedType)
+ //0x463470
+ bool Plant::IsUpgradableTo(SeedType theUpgradedType)
+ {
++    if (theUpgradedType == SeedType::SEED_HALLOWEEN_LANTERN)
++    {
++        return mSeedType == SeedType::SEED_PLANTERN;
++    }
+     if (theUpgradedType == SeedType::SEED_GATLINGPEA && mSeedType == SeedType::SEED_REPEATER)
+     {
+         return true;
+     }
+-    if (theUpgradedType == SeedType::SEED_WINTERMELON && mSeedType == SeedType::SEED_MELONPULT)
++    if ((theUpgradedType == SeedType::SEED_WINTERMELON || theUpgradedType == SeedType::SEED_EASTER_EGG_PULT) &&
++        mSeedType == SeedType::SEED_MELONPULT)
+     {
+         return true;
+     }
+@@ -3386,7 +3499,7 @@ void Plant::UpdateReanim()
+     UpdateReanimColor();
+ 
+     float aOffsetX = mShakeOffsetX;
+-    float aOffsetY = PlantDrawHeightOffset(mBoard, this, mSeedType, mPlantCol, mRow) + mShakeOffsetY;
++    float aOffsetY = PlantDrawHeightOffset(mBoard, this, mSeedType, mPlantCol, mRow) + mShakeOffsetY + GetLayerDrawOffsetY();
+     float aScaleX = 1.0f, aScaleY = 1.0f;
+     if (
+ #ifdef DO_FIX_BUGS
+@@ -3522,6 +3635,71 @@ void Plant::UpdateReanim()
+     aBodyReanim->OverrideScale(aScaleX, aScaleY);
+ }
+ 
++void Plant::UpdateHalloweenLantern()
++{
++    // Follow the same collision bounds used by homing shots, aiming above the body.
++    // Keep the intrinsic invisibility flag even while the lamp is illuminating the target.
++    Zombie* aZombie = nullptr;
++    Rect aTargetRect;
++    float aNearestDistance = 0.0f;
++    bool aFoundTarget = false;
++    bool aFoundInvisible = false;
++    while (mBoard->IterateZombies(aZombie))
++    {
++        if (aZombie->mMindControlled || aZombie->IsDeadOrDying() ||
++            aZombie->mFromWave == Zombie::ZOMBIE_WAVE_UI || aZombie->mFromWave == Zombie::ZOMBIE_WAVE_CUTSCENE)
++        {
++            continue;
++        }
++
++        Rect aZombieRect = aZombie->GetZombieRect();
++        if (aZombieRect.mX >= BOARD_WIDTH || aZombieRect.mX + aZombieRect.mWidth <= 0)
++        {
++            continue;
++        }
++
++        const bool anInvisible = aZombie->IsNaturallyInvisible();
++        const float aDistance = Distance2D(mX + 40, mY + 40,
++            aZombieRect.mX + aZombieRect.mWidth / 2, aZombieRect.mY + aZombieRect.mHeight / 2);
++        if (!aFoundTarget || (anInvisible && !aFoundInvisible) ||
++            (anInvisible == aFoundInvisible && aDistance < aNearestDistance))
++        {
++            aFoundTarget = true;
++            aFoundInvisible = anInvisible;
++            aNearestDistance = aDistance;
++            aTargetRect = aZombieRect;
++        }
++    }
++
++    constexpr int aTop = 80;
++    constexpr int aHoverPeriod = 180;
++    // Double the vertical frequency to trace a horizontal figure eight around the pursuit point.
++    const float aPhase = (mBoard->mMainCounter % aHoverPeriod) * (2.0f * PI / aHoverPeriod);
++    const int aSwayX = FloatRoundToInt(sin(aPhase) * 7.0f);
++    const int aSwayY = FloatRoundToInt(sin(2.0f * aPhase) * 4.0f);
++    const int anAnchorX = aFoundTarget ? aTargetRect.mX + aTargetRect.mWidth / 2 - 40 : mTargetX;
++    const int anAnchorY = aFoundTarget ? aTargetRect.mY - 74 : mTargetY;
++    const int aDestinationX = ClampInt(anAnchorX + aSwayX, 0, BOARD_WIDTH - 80);
++    const int aDestinationY = max(aTop, anAnchorY + aSwayY);
++
++    const float aDistance = Distance2D(mX, mY, aDestinationX, aDestinationY);
++    const float aStep = min(1.0f, 6.0f / max(1.0f, aDistance));
++    mX += FloatRoundToInt((aDestinationX - mX) * aStep);
++    mY += FloatRoundToInt((aDestinationY - mY) * aStep);
++
++    if (aFoundTarget)
++    {
++        mTargetX = ClampInt(mX - aSwayX, 0, BOARD_WIDTH - 80);
++        mTargetY = max(aTop, mY - aSwayY);
++    }
++    mPlantCol = mBoard->PixelToGridXKeepOnBoard(mX + 40, mY + 40);
++    mRow = mBoard->PixelToGridYKeepOnBoard(mX + 40, mY + 40);
++    if (TodParticleSystem* aGlow = mApp->ParticleTryToGet(mParticleID))
++    {
++        aGlow->SystemMove(mX + 40, mY + 40);
++    }
++}
++
+ //0x463E40
+ void Plant::Update()
+ {
+@@ -3537,6 +3715,14 @@ void Plant::Update()
+ 
+     if (doUpdate)
+     {
++        if (mSeedType == SeedType::SEED_HALLOWEEN_LANTERN && IsInPlay())
++        {
++            UpdateHalloweenLantern();
++            Animate();
++            UpdateReanim();
++            return;
++        }
++
+         if (mBurnedCounter != -1)   
+         {
+             UpdateBurn();
+@@ -4017,6 +4203,12 @@ void Plant::UpdateShooting()
+     {
+         if (mSeedType == SeedType::SEED_THREEPEATER)
+         {
++            if (IsElevated())
++            {
++                Fire(nullptr, mRow, PlantWeapon::WEAPON_PRIMARY);
++                return;
++            }
++
+             int rowAbove = mRow - 1;
+             int rowBelow = mRow + 1;
+             Reanimation* aHeadReanim2 = mApp->ReanimationGet(mHeadReanimID2);
+@@ -4040,7 +4232,7 @@ void Plant::UpdateShooting()
+         {
+             Fire(nullptr, mRow, PlantWeapon::WEAPON_SECONDARY);
+         }
+-        else if (mSeedType == SeedType::SEED_CABBAGEPULT || mSeedType == SeedType::SEED_KERNELPULT || mSeedType == SeedType::SEED_MELONPULT || mSeedType == SeedType::SEED_WINTERMELON
++        else if (mSeedType == SeedType::SEED_CABBAGEPULT || mSeedType == SeedType::SEED_KERNELPULT || mSeedType == SeedType::SEED_MELONPULT || mSeedType == SeedType::SEED_WINTERMELON || mSeedType == SeedType::SEED_EASTER_EGG_PULT
+ #ifdef _HAS_BLOOM_AND_DOOM_CONTENTS
+                 || mSeedType == SeedType::SEED_ICEBERGLETTUCE
+ #endif
+@@ -4333,9 +4525,18 @@ float PlantFlowerPotHeightOffset(SeedType theSeedType, float theFlowerPotScale)
+ }
+ 
+ //0x465040
+-float PlantDrawHeightOffset(Board* theBoard, Plant* thePlant, SeedType theSeedType, int theCol, int theRow, bool neverFloat)
++float PlantDrawHeightOffset(Board* theBoard, Plant* thePlant, SeedType theSeedType, int theCol, int theRow,
++    bool neverFloat, PlantTileLayer theTileLayer)
+ {
++    if (theSeedType == SeedType::SEED_HALLOWEEN_LANTERN)
++    {
++        return 0.0f;
++    }
++
+     float aHeightOffset = 0.0f;
++    const PlantTileLayer aLayer = thePlant ? thePlant->mTileLayer : theTileLayer;
++    const bool aMovesWithTrellis = theSeedType == SEED_TRELLIS || aLayer == PLANT_TILE_LAYER_CLIMBING ||
++        aLayer == PLANT_TILE_LAYER_ELEVATED;
+ 
+     bool doFloating = false;
+     if (Plant::IsFlying(theSeedType))
+@@ -4354,7 +4555,7 @@ float PlantDrawHeightOffset(Board* theBoard, Plant* thePlant, SeedType theSeedTy
+         doFloating = true;
+     }
+ 
+-    if (doFloating && !neverFloat)
++    if ((doFloating || aMovesWithTrellis) && !neverFloat)
+     {
+         int aCounter;
+         if (theBoard)
+@@ -4368,14 +4569,15 @@ float PlantDrawHeightOffset(Board* theBoard, Plant* thePlant, SeedType theSeedTy
+ 
+         float aPos = theRow * PI + theCol * 0.25f * PI;
+         float aTime = aCounter * 2.0f * PI / 200.0f;
+-        float aFloatingHeight = sin(aPos + aTime) * 2.0f;
++        float aFloatingHeight = sin(aPos + aTime) * (aMovesWithTrellis ? 1.5f : 2.0f);
+         aHeightOffset += aFloatingHeight;
+     }
+ 
+     if (theBoard && (thePlant == nullptr || !thePlant->mSquished))
+     {
+         Plant* aPot = theBoard->GetFlowerPotAt(theCol, theRow);
+-        if (aPot && !aPot->mSquished && theSeedType != SeedType::SEED_FLOWERPOT)
++        if (aPot && !aPot->mSquished &&
++            (theSeedType != SeedType::SEED_FLOWERPOT || aLayer == PLANT_TILE_LAYER_ELEVATED))
+         {
+             aHeightOffset += PlantFlowerPotHeightOffset(theSeedType, 1.0f);
+         }
+@@ -4644,6 +4846,9 @@ Image* Plant::GetImage(SeedType theSeedType)
+ //0x465680
+ void Plant::DrawShadow(Sexy::Graphics* g, float theOffsetX, float theOffsetY)
+ {
++    if (mTileLayer != PLANT_TILE_LAYER_LOWER)
++        return;
++
+     if (mSeedType == SeedType::SEED_LILYPAD || mSeedType == SeedType::SEED_STARFRUIT || mSeedType == SeedType::SEED_TANGLEKELP || 
+         mSeedType == SeedType::SEED_SEASHROOM || mSeedType == SeedType::SEED_COBCANNON || mSeedType == SeedType::SEED_SPIKEWEED || 
+         mSeedType == SeedType::SEED_SPIKEROCK || mSeedType == SeedType::SEED_GRAVEBUSTER && IsOnBoard()|| mSeedType == SeedType::SEED_CATTAIL ||
+@@ -4719,7 +4924,7 @@ void Plant::DrawShadow(Sexy::Graphics* g, float theOffsetX, float theOffsetY)
+         aScale = 1.3f;
+         aShadowOffsetY = 47.0f;
+     }
+-    else if (mSeedType == SeedType::SEED_CABBAGEPULT || mSeedType == SeedType::SEED_MELONPULT || mSeedType == SeedType::SEED_WINTERMELON)
++    else if (mSeedType == SeedType::SEED_CABBAGEPULT || mSeedType == SeedType::SEED_MELONPULT || mSeedType == SeedType::SEED_WINTERMELON || mSeedType == SeedType::SEED_EASTER_EGG_PULT)
+     {
+         aShadowOffsetY = 47.0f;
+     }
+@@ -4813,11 +5018,143 @@ void Plant::DrawShadow(Sexy::Graphics* g, float theOffsetX, float theOffsetY)
+     }
+ }
+ 
++static const Rect gHalloweenLanternBodyRect(-1, 12, 82, 52);
++static const Rect gHalloweenLanternWingsRect(-19, 30, 118, 27);
++
++static void DrawHalloweenLanternBody(Graphics* g, Image* theBody, float theX, float theY)
++{
++    const Rect& aRect = gHalloweenLanternBodyRect;
++    TodDrawImageScaledF(g, theBody, theX + aRect.mX * g->mScaleX, theY + aRect.mY * g->mScaleY,
++        aRect.mWidth * g->mScaleX / theBody->GetWidth(), aRect.mHeight * g->mScaleY / theBody->GetHeight());
++}
++
++static void DrawHalloweenLanternSprite(Graphics* g, Image* theBody, Image* theWings,
++    float theX, float theY, float theFlap = 0.0f)
++{
++    if (theWings)
++    {
++        const Rect& aRect = gHalloweenLanternWingsRect;
++        const int aSourceWingWidth = theWings->GetWidth() / 2;
++        const float aWingWidth = aRect.mWidth * 0.5f;
++        const float aCos = cos(theFlap);
++        const Color& aColor = g->mColorizeImages ? g->mColor : Color::White;
++        for (int aSide = 0; aSide < 2; ++aSide)
++        {
++            // The anchor is tucked into the pumpkin so the shoulder stays attached as the tip swings.
++            const float anAnchorX = aSide == 0 ? 24.0f : 56.0f;
++            const float aCenterOffsetX = aRect.mX + aWingWidth * (aSide + 0.5f) - anAnchorX;
++            const float aSin = sin(aSide == 0 ? -theFlap : theFlap);
++            const float aScaleX = aWingWidth / aSourceWingWidth;
++            const float aScaleY = static_cast<float>(aRect.mHeight) / theWings->GetHeight();
++
++            SexyMatrix3 aTransform;
++            aTransform.LoadIdentity();
++            aTransform.m00 = aCos * aScaleX * g->mScaleX;
++            aTransform.m01 = -aSin * aScaleY * g->mScaleX;
++            aTransform.m10 = aSin * aScaleX * g->mScaleY;
++            aTransform.m11 = aCos * aScaleY * g->mScaleY;
++            aTransform.m02 = theX + g->mTransX + (anAnchorX + aCos * aCenterOffsetX) * g->mScaleX;
++            aTransform.m12 = theY + g->mTransY + (aRect.mY + aRect.mHeight * 0.5f + aSin * aCenterOffsetX) * g->mScaleY;
++            const Rect aSource(aSide * aSourceWingWidth, 0, aSourceWingWidth, theWings->GetHeight());
++            TodBltMatrix(g, theWings, aTransform, g->mClipRect, aColor, g->mDrawMode, aSource);
++        }
++    }
++    DrawHalloweenLanternBody(g, theBody, theX, theY);
++}
++
++Rect Plant::GetHalloweenLanternHitRect()
++{
++    Image* aLanternBody = mApp->mHalloweenLanternBodyImage;
++    Image* aLanternWings = mApp->mHalloweenLanternWingsImage;
++    Rect aRect = aLanternBody ? gHalloweenLanternBodyRect : Rect(12, 6, 56, 65);
++    if (aLanternBody && aLanternWings)
++        aRect = aRect.Union(gHalloweenLanternWingsRect);
++    aRect.Offset(mX, mY);
++    return aRect;
++}
++
++static void DrawTrellisSpriteLayer(Graphics* g, Image* theImage, float theX, float theY, float theSquish = 1.0f)
++{
++    if (!theImage)
++        return;
++    constexpr float aWidth = 96.0f;
++    constexpr float aHeight = 76.0f;
++    g->SetLinearBlend(true);
++    TodDrawImageScaledF(g, theImage, theX - 8.0f * g->mScaleX,
++        theY + aHeight * (1.0f - theSquish) * g->mScaleY,
++        aWidth * g->mScaleX / theImage->GetWidth(),
++        aHeight * g->mScaleY * theSquish / theImage->GetHeight());
++}
++
++void Plant::DrawTrellisLayer(Graphics* g, bool theBack)
++{
++    Image* anImage = theBack ? static_cast<Image*>(mApp->mTrellisBackImage) : static_cast<Image*>(mApp->mTrellisFrontImage);
++    const float aTop = PlantDrawHeightOffset(mBoard, this, mSeedType, mPlantCol, mRow) + mShakeOffsetY;
++    const float aSquish = mSquished ? 0.18f : 1.0f;
++    g->PushState();
++    DrawTrellisSpriteLayer(g, anImage, mShakeOffsetX, aTop, aSquish);
++    if (!theBack && !mSquished && IsOnBoard() && IMAGE_PLANTSHADOW && mBoard->GetUpperPotAt(mPlantCol, mRow))
++    {
++        // The flower pot is drawn separately over the deck. A short contact
++        // shadow on the deck anchors its curved base in the same plane.
++        constexpr float aShadowWidth = 48.0f;
++        constexpr float aShadowHeight = 12.0f;
++        g->PushState();
++        g->SetColorizeImages(true);
++        g->SetColor(Color(255, 255, 255, 155));
++        TodDrawImageScaledF(g, IMAGE_PLANTSHADOW,
++            (mShakeOffsetX + 40.0f - aShadowWidth * 0.5f) * g->mScaleX,
++            (aTop + PLANT_TRELLIS_SHELF_Y - 3.0f) * g->mScaleY,
++            aShadowWidth * g->mScaleX / IMAGE_PLANTSHADOW->GetWidth(),
++            aShadowHeight * g->mScaleY / IMAGE_PLANTSHADOW->GetHeight());
++        g->PopState();
++    }
++    if (mHighlighted && !theBack)
++    {
++        g->SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
++        g->SetColorizeImages(true);
++        g->SetColor(Color(255, 255, 255, 85));
++        DrawTrellisSpriteLayer(g, anImage, mShakeOffsetX, aTop, aSquish);
++    }
++    g->PopState();
++}
++
+ //0x465A90
+ void Plant::Draw(Graphics* g)
+ {
++    if (mSeedType == SEED_TRELLIS && static_cast<Image*>(mApp->mTrellisFrontImage))
++    {
++        if (!IsOnBoard())
++            DrawTrellisLayer(g, true);
++        DrawTrellisLayer(g, false);
++        return;
++    }
++
++    if (mSeedType == SeedType::SEED_HALLOWEEN_LANTERN)
++    {
++        if (Image* aLanternBody = mApp->mHalloweenLanternBodyImage)
++        {
++            constexpr int aWingPeriod = 78;
++            const float aFlap = IsInPlay() ? 0.105f * sin((mBoard->mMainCounter % aWingPeriod) * (2.0f * PI / aWingPeriod)) : 0.0f;
++            g->PushState();
++            g->SetLinearBlend(true);
++            if (mTileLayer != PLANT_TILE_LAYER_LOWER)
++                g->TranslateF(0.0f, GetLayerDrawOffsetY());
++            DrawHalloweenLanternSprite(g, aLanternBody, mApp->mHalloweenLanternWingsImage, 0.0f, 0.0f, aFlap);
++            if (mHighlighted)
++            {
++                g->SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
++                g->SetColorizeImages(true);
++                g->SetColor(Color(255, 255, 255, 95));
++                DrawHalloweenLanternBody(g, aLanternBody, 0.0f, 0.0f);
++            }
++            g->PopState();
++            return;
++        }
++    }
++
+     float aOffsetX = 0.0f;
+-    float aOffsetY = PlantDrawHeightOffset(mBoard, this, mSeedType, mPlantCol, mRow);
++    float aOffsetY = PlantDrawHeightOffset(mBoard, this, mSeedType, mPlantCol, mRow) + GetLayerDrawOffsetY();
+     if (Plant::IsFlying(mSeedType) && mSquished)
+     {
+         aOffsetY += 30.0f;
+@@ -4889,6 +5226,10 @@ void Plant::Draw(Graphics* g)
+             Plant* aPlant = nullptr;
+             while (mBoard->IteratePlants(aPlant))
+             {
++                if (aPlant->mTileLayer != PLANT_TILE_LAYER_LOWER)
++                {
++                    continue;
++                }
+                 if (aPlant->mSeedType == SeedType::SEED_SQUASH &&
+                     (aPlant->mState == PlantState::STATE_SQUASH_RISING || aPlant->mState == PlantState::STATE_SQUASH_FALLING || aPlant->mState == PlantState::STATE_SQUASH_DONE_FALLING))
+                 {
+@@ -4926,6 +5267,7 @@ void Plant::Draw(Graphics* g)
+                 Plant* aPlant = nullptr;
+                 while (mBoard->IteratePlants(aPlant))
+                 {
++                    if (aPlant->mTileLayer != PLANT_TILE_LAYER_LOWER) continue;
+                     if (Plant::IsFlying(aPlant->mSeedType)) continue;
+                     if (aPlant->mSeedType == SeedType::SEED_SQUASH &&
+                         (aPlant->mState == PlantState::STATE_SQUASH_RISING || aPlant->mState == PlantState::STATE_SQUASH_FALLING || aPlant->mState == PlantState::STATE_SQUASH_DONE_FALLING))
+@@ -4990,7 +5332,7 @@ void Plant::Draw(Graphics* g)
+         bool aDrawPumpkinBack = false;
+         Plant* aPumpkin = nullptr;
+ 
+-        if (IsOnBoard())
++        if (IsOnBoard() && mTileLayer == PLANT_TILE_LAYER_LOWER)
+         {
+             aPumpkin = mBoard->GetPumpkinAt(mPlantCol, mRow);
+             if (aPumpkin)
+@@ -5019,13 +5361,16 @@ void Plant::Draw(Graphics* g)
+                 aPumpkin = this;
+             }
+         }
+-        else if (mSeedType == SeedType::SEED_PUMPKINSHELL)
++        else if (mTileLayer == PLANT_TILE_LAYER_LOWER && mSeedType == SeedType::SEED_PUMPKINSHELL)
+         {
+             aDrawPumpkinBack = true;
+             aPumpkin = this;
+         }
+ 
+-        DrawShadow(g, aOffsetX, aOffsetY);
++        if ((mSeedType != SeedType::SEED_HALLOWEEN_LANTERN || !IsOnBoard()) && mTileLayer == PLANT_TILE_LAYER_LOWER)
++        {
++            DrawShadow(g, aOffsetX, aOffsetY);
++        }
+ 
+         if (Plant::IsFlying(mSeedType))
+         {
+@@ -5066,6 +5411,13 @@ void Plant::Draw(Graphics* g)
+             Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
+             if (aBodyReanim)
+             {
++                // Trellis reuses Pumpkin art: draw the rear shell first, then
++                // the normal render group as the visible front platform.
++                if (mSeedType == SeedType::SEED_TRELLIS)
++                {
++                    aBodyReanim->DrawRenderGroup(g, 1);
++                }
++
+                 if (!mApp->Is3DAccelerated() && mSeedType == SeedType::SEED_FLOWERPOT && IsOnBoard() && 
+                     aBodyReanim->mAnimRate == 0.0f && aBodyReanim->IsAnimPlaying("anim_idle"))
+                 {
+@@ -5187,7 +5539,7 @@ void Plant::Draw(Graphics* g)
+     if (IsInPlay() && !mSquished && mApp->mShowHealthBar && !mApp->IsWallnutBowlingLevel() && mPlantHealth != mPlantMaxHealth /* &&
+         (mSeedType == SeedType::SEED_WALLNUT || mSeedType == SeedType::SEED_TALLNUT || mSeedType == SeedType::SEED_PUMPKINSHELL || 
+             mSeedType == SeedType::SEED_GARLIC)*/) {
+-        const int HEALTH_Y = PlantDrawHeightOffset(mBoard, this, mSeedType, mPlantCol, mRow) + 10;
++        const int HEALTH_Y = PlantDrawHeightOffset(mBoard, this, mSeedType, mPlantCol, mRow) + (int)GetLayerDrawOffsetY() + 10;
+         g->SetColor(Color(75, 75, 255));
+         g->FillRect(12, HEALTH_Y, 50, 5);
+ 
+@@ -5203,6 +5555,28 @@ void Plant::Draw(Graphics* g)
+ //0x4660B0
+ void Plant::DrawSeedType(Graphics* g, SeedType theSeedType, SeedType theImitaterType, DrawVariation theDrawVariation, float thePosX, float thePosY, unsigned int theBitVariation)
+ {
++    const SeedType aDisplayedSeed = theSeedType == SEED_IMITATER ? theImitaterType : theSeedType;
++    if (aDisplayedSeed == SEED_TRELLIS)
++    {
++        if (Image* aFront = gLawnApp->mTrellisFrontImage)
++        {
++            g->PushState();
++            DrawTrellisSpriteLayer(g, gLawnApp->mTrellisBackImage, thePosX, thePosY);
++            DrawTrellisSpriteLayer(g, aFront, thePosX, thePosY);
++            g->PopState();
++            return;
++        }
++    }
++
++    if (theSeedType == SeedType::SEED_HALLOWEEN_LANTERN)
++    {
++        if (Image* aLanternBody = gLawnApp->mHalloweenLanternBodyImage)
++        {
++            DrawHalloweenLanternSprite(g, aLanternBody, gLawnApp->mHalloweenLanternWingsImage, thePosX, thePosY);
++            return;
++        }
++    }
++
+     g->PushState();
+     int aCelRow = 0;
+     int aCelCol = 2;
+@@ -5715,7 +6089,8 @@ void Plant::DoSpecial()
+     }
+     case SeedType::SEED_INSTANT_COFFEE:
+     {
+-        Plant* aPlant = mBoard->GetTopPlantAt(mPlantCol, mRow, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
++        Plant* aPlant = IsElevated() ? mBoard->GetUpperPlantAt(mPlantCol, mRow) :
++            mBoard->GetTopPlantAt(mPlantCol, mRow, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
+         if (aPlant && aPlant->mIsAsleep)
+         {
+             aPlant->mWakeUpCounter = 100;
+@@ -5807,6 +6182,8 @@ void Plant::ImitaterMorph()
+ {
+     Die();
+     Plant* aPlant = mBoard->AddPlant(mPlantCol, mRow, mImitaterType, SeedType::SEED_IMITATER);
++    // Preserve the logical layer chosen at planting time (trellis/climbing/upper).
++    aPlant->mTileLayer = mTileLayer;
+     aPlant->mRenderOrder = aPlant->CalcRenderOrder();
+ 
+     if (mImitaterType == SeedType::SEED_FLOWERPOT)
+@@ -5961,6 +6338,9 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
+     case SeedType::SEED_MELONPULT:
+         aProjectileType = ProjectileType::PROJECTILE_MELON;
+         break;
++    case SeedType::SEED_EASTER_EGG_PULT:
++        aProjectileType = PickEasterEgg(Rand(EASTER_EGG_COUNT));
++        break;
+     case SeedType::SEED_WINTERMELON:
+         aProjectileType = ProjectileType::PROJECTILE_WINTERMELON;
+         break;
+@@ -5985,7 +6365,7 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
+     }
+ 
+     mApp->PlayFoley(FoleyType::FOLEY_THROW);
+-    if (mSeedType == SeedType::SEED_SNOWPEA || mSeedType == SeedType::SEED_WINTERMELON)
++    if (mSeedType == SeedType::SEED_SNOWPEA || mSeedType == SeedType::SEED_WINTERMELON || mSeedType == SeedType::SEED_EASTER_EGG_PULT)
+     {
+         mApp->PlayFoley(FoleyType::FOLEY_SNOW_PEA_SPARKLES);
+     }
+@@ -6010,7 +6390,7 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
+         aOriginX = mX + 5;
+         aOriginY = mY - 12;
+     }
+-    else if (mSeedType == SeedType::SEED_MELONPULT || mSeedType == SeedType::SEED_WINTERMELON)
++    else if (mSeedType == SeedType::SEED_MELONPULT || mSeedType == SeedType::SEED_WINTERMELON || mSeedType == SeedType::SEED_EASTER_EGG_PULT)
+     {
+         aOriginX = mX + 25;
+         aOriginY = mY - 46;
+@@ -6129,6 +6509,10 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
+     {
+         aOriginY -= 5;
+     }
++    if (mTileLayer != PLANT_TILE_LAYER_LOWER)
++    {
++        aOriginY += (int)GetLayerDrawOffsetY();
++    }
+     
+     if (mSeedType == SeedType::SEED_SNOWPEA)
+     {
+@@ -6163,6 +6547,7 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
+ 
+     Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, mRenderOrder - 1, theRow, aProjectileType);
+     aProjectile->mDamageRangeFlags = GetDamageRangeFlags(thePlantWeapon);
++    aProjectile->mElevatedSourceRow = IsElevated() ? mRow + 1 : 0;
+ 
+     if (aProjectileType == ProjectileType::PROJECTILE_COBBIG && !FloatApproxEqual(mRad, 0.0f))
+     {
+@@ -6177,13 +6562,18 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
+         }
+     }
+ 
+-    if (mSeedType == SeedType::SEED_CABBAGEPULT || mSeedType == SeedType::SEED_KERNELPULT ||
+-        mSeedType == SeedType::SEED_MELONPULT || mSeedType == SeedType::SEED_WINTERMELON
+-#ifdef _HAS_BLOOM_AND_DOOM_CONTENTS
+-        || mSeedType == SeedType::SEED_ICEBERGLETTUCE
+-#endif
+-        )
++    if (IsLobbedPlant(mSeedType))
+     {
++        aProjectile->mMotionType = ProjectileMotion::MOTION_LOBBED;
++        if (mTileLayer == PLANT_TILE_LAYER_LOWER)
++        {
++            if (Plant* aTrellis = mBoard->GetTrellisAt(mPlantCol, mRow))
++            {
++                aProjectile->ImpactOnTrellis(aTrellis);
++                return;
++            }
++        }
++
+         float aRangeX, aRangeY;
+         if (theTargetZombie)
+         {
+@@ -6218,7 +6608,6 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
+             aRangeX = 40.0f;
+         }
+ 
+-        aProjectile->mMotionType = ProjectileMotion::MOTION_LOBBED;
+         aProjectile->mVelX = aRangeX / 120.0f;
+         aProjectile->mVelY = 0.0f;
+         aProjectile->mVelZ = aRangeY / 120.0f - 7.0f;
+@@ -6290,8 +6679,18 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
+ //0x4675C0
+ Zombie* Plant::FindTargetZombie(int theRow, PlantWeapon thePlantWeapon)
+ {
++    if (IsElevated() && theRow != mRow)
++        return nullptr;
++
+     int aDamageRangeFlags = GetDamageRangeFlags(thePlantWeapon);
+     Rect aAttackRect = GetPlantAttackRect(thePlantWeapon);
++    if (mTileLayer == PLANT_TILE_LAYER_ELEVATED)
++    {
++        // Airborne targets float above the ground row; keep the X range but do
++        // not reject them on the ordinary vertical overlap test.
++        aAttackRect.mY = -BOARD_HEIGHT;
++        aAttackRect.mHeight = BOARD_HEIGHT * 2;
++    }
+     int aHighestWeight = 0;
+     Zombie* aBestZombie = nullptr;
+ 
+@@ -6321,7 +6720,14 @@ Zombie* Plant::FindTargetZombie(int theRow, PlantWeapon thePlantWeapon)
+             }
+         }
+ 
+-        if (mSeedType != SeedType::SEED_CATTAIL 
++        if (mTileLayer == PLANT_TILE_LAYER_ELEVATED)
++        {
++            if (aZombie->mRow != mRow)
++            {
++                continue;
++            }
++        }
++        else if (mSeedType != SeedType::SEED_CATTAIL
+ #ifdef _HAS_BLOOM_AND_DOOM_CONTENTS
+             && mSeedType != SeedType::SEED_BEEHIVE
+ #endif
+@@ -6352,7 +6758,7 @@ Zombie* Plant::FindTargetZombie(int theRow, PlantWeapon thePlantWeapon)
+             continue;
+         }
+ 
+-        if (aZombie->EffectedByDamage(aDamageRangeFlags) 
++        if (aZombie->EffectedByDamage(aDamageRangeFlags)
+ #ifdef _HAS_BLOOM_AND_DOOM_CONTENTS
+             || aZombie->mZombieType == ZombieType::ZOMBIE_DOG  && (mSeedType == SeedType::SEED_YAMPOLINE || IsSpiky()) && aZombie->EffectedByDamage(13) ||
+             aZombie->mZombiePhase == ZombiePhase::PHASE_PROPELLER_FLYING && mSeedType == SeedType::SEED_CACTUS && thePlantWeapon == PlantWeapon::WEAPON_PRIMARY
+@@ -6471,10 +6877,17 @@ int Plant::DistanceToClosestZombie()
+     Zombie* aZombie = nullptr;
+     while (mBoard->IterateZombies(aZombie))
+     {
++        if (mTileLayer == PLANT_TILE_LAYER_ELEVATED && (!aZombie->IsFlying() || aZombie->mRow != mRow))
++            continue;
+         if (aZombie->mRow == mRow && aZombie->EffectedByDamage(aDamageRangeFlags))
+         {
+             Rect aZombieRect = aZombie->GetZombieRect();
+             int aDistance = -GetRectOverlap(aAttackRect, aZombieRect);
++            if (mTileLayer == PLANT_TILE_LAYER_ELEVATED)
++            {
++                aDistance = -min(aAttackRect.mX + aAttackRect.mWidth, aZombieRect.mX + aZombieRect.mWidth) +
++                    max(aAttackRect.mX, aZombieRect.mX);
++            }
+             if (aDistance < aClosestDistance)
+             {
+                 aClosestDistance = max(aDistance, 0);
+@@ -6486,8 +6899,21 @@ int Plant::DistanceToClosestZombie()
+ }
+ 
+ //0x4679B0
+-void Plant::Die()
++void Plant::Die(bool theShoveled)
+ {
++    if (mDead)
++        return;
++
++    if (mSeedType == SeedType::SEED_HALLOWEEN_LANTERN && IsOnBoard())
++    {
++        if (theShoveled)
++        {
++            mDead = true;
++            RemoveEffects();
++        }
++        return;
++    }
++
+     if (IsOnBoard() && !mApp->GetDialog(DIALOG_ALMANAC) && mApp->ChallengeHasScores(mApp->mGameMode) && mApp->IsIZombieLevel()) {
+         mBoard->mChallenge->mChallengePoints += GetCost(mSeedType, mImitaterType);
+     }
+@@ -6504,6 +6930,13 @@ void Plant::Die()
+     mDead = true;
+     RemoveEffects();
+ 
++    // Destroying a support removes the layers above it (climbing vine and the
++    // complete upper pot/resident/pumpkin stack) while lower plants survive.
++    if (IsOnBoard())
++    {
++        mBoard->KillDependentPlants(this);
++    }
++
+     if (!Plant::IsFlying(mSeedType) && IsOnBoard())
+     {
+         GridItem* aLadder = mBoard->GetLadderAt(mPlantCol, mRow);
+@@ -6617,6 +7050,13 @@ int Plant::GetCost(SeedType theSeedType, SeedType theImitaterType)
+ // GOTY @Patoke: 0x46B6C0
+ SexyString Plant::GetNameString(SeedType theSeedType, SeedType theImitaterType)
+ {
++    if (theSeedType == SeedType::SEED_EASTER_EGG_PULT)
++        return _S("Easter Egg Pult");
++    if (theSeedType == SeedType::SEED_HALLOWEEN_LANTERN)
++        return _S("Halloween Lantern");
++    if (theSeedType == SeedType::SEED_TRELLIS)
++        return _S("Trellis");
++
+     const PlantDefinition& aPlantDef = GetPlantDefinition(theSeedType);
+     SexyString aName = StrFormat(_S("[%s]"), aPlantDef.mPlantName);
+     SexyString aTranslatedName = TodStringTranslate(aName);
+@@ -6635,6 +7075,13 @@ SexyString Plant::GetNameString(SeedType theSeedType, SeedType theImitaterType)
+ //0x467DB0
+ SexyString Plant::GetToolTip(SeedType theSeedType)
+ {
++    if (theSeedType == SeedType::SEED_EASTER_EGG_PULT)
++        return _S("Lobs random freeze, butter, blast or hypnosis eggs. Plant on a Melon-pult.");
++    if (theSeedType == SeedType::SEED_HALLOWEEN_LANTERN)
++        return _S("Follows zombies, clears fog and reveals invisible zombies. Plant on a Plantern. Limit one.");
++    if (theSeedType == SeedType::SEED_TRELLIS)
++        return _S("A trellis platform. Plant it on a valid single tile, then place a Flower Pot on top for an upper plant. Upper shooters only hit airborne zombies in their own row.");
++
+     const PlantDefinition& aPlantDef = GetPlantDefinition(theSeedType);
+     SexyString aToolTip = StrFormat(_S("[%s_TOOLTIP]"), aPlantDef.mPlantName);
+     return TodStringTranslate(aToolTip);
+@@ -6718,6 +7165,8 @@ bool Plant::IsUpgrade(SeedType theSeedtype)
+     return
+         theSeedtype == SeedType::SEED_GATLINGPEA ||
+         theSeedtype == SeedType::SEED_WINTERMELON ||
++        theSeedtype == SeedType::SEED_EASTER_EGG_PULT ||
++        theSeedtype == SeedType::SEED_HALLOWEEN_LANTERN ||
+         theSeedtype == SeedType::SEED_TWINSUNFLOWER ||
+         theSeedtype == SeedType::SEED_SPIKEROCK ||
+         theSeedtype == SeedType::SEED_COBCANNON ||
+@@ -6747,6 +7196,9 @@ Rect Plant::GetPlantRect()
+         aRect = Rect(mX + 10, mY, mWidth - 20, mHeight);
+     }
+ 
++    if (mTileLayer == PLANT_TILE_LAYER_ELEVATED)
++        aRect.Offset(0, (int)GetLayerDrawOffsetY());
++
+     return aRect;
+ }
+ 
+@@ -6787,6 +7239,9 @@ Rect Plant::GetPlantAttackRect(PlantWeapon thePlantWeapon)
+     default:                            aRect = Rect(mX + 60,       mY,             BOARD_WIDTH,        mHeight);               break;
+     }
+ 
++    if (mTileLayer == PLANT_TILE_LAYER_ELEVATED)
++        aRect.Offset(0, (int)GetLayerDrawOffsetY());
++
+     return aRect;
+ }
+ 
+@@ -6936,4 +7391,93 @@ void Plant::ApplyBurn()
+     mApp->RemoveReanimation(mSleepingReanimID);
+ 
+     UpdateReanimColor();
+-}
+\ No newline at end of file
++}
++
++SeedType Plant::GetEffectiveSeedType() const
++{
++    if (mSeedType == SeedType::SEED_IMITATER && mImitaterType != SeedType::SEED_NONE)
++        return mImitaterType;
++    return mSeedType;
++}
++
++bool Plant::IsTrellis() const
++{
++    return GetEffectiveSeedType() == SeedType::SEED_TRELLIS;
++}
++
++bool Plant::IsElevated() const
++{
++    return mTileLayer == PLANT_TILE_LAYER_ELEVATED;
++}
++
++float Plant::LayerDrawOffsetY(PlantTileLayer theLayer)
++{
++    switch (theLayer)
++    {
++    case PLANT_TILE_LAYER_CLIMBING: return (float)PLANT_TRELLIS_CLIMBING_OFFSET_Y;
++    case PLANT_TILE_LAYER_ELEVATED: return (float)PLANT_TRELLIS_ELEVATED_OFFSET_Y;
++    default:                        return 0.0f;
++    }
++}
++
++float Plant::GetLayerDrawOffsetY() const
++{
++    return LayerDrawOffsetY(mTileLayer);
++}
++
++// Future climbing species register here (append before the SEED_NONE sentinel)
++// and then use the normal AddPlant path with PLANT_TILE_LAYER_CLIMBING. No
++// existing plant is classified as a vine, so this table stays empty for now.
++static const SeedType gVineSeedTypes[] =
++{
++    SeedType::SEED_NONE
++};
++
++bool Plant::IsVine(SeedType theSeedType)
++{
++    for (int i = 0; gVineSeedTypes[i] != SeedType::SEED_NONE; i++)
++    {
++        if (gVineSeedTypes[i] == theSeedType)
++            return true;
++    }
++    return false;
++}
++
++bool Plant::CanBeElevated(SeedType theSeedType)
++{
++    // These offensive effects reach the ground through melee, row/area damage,
++    // explosions, or a second grid column. They are intentionally rejected on
++    // the upper layer until the airborne-only rule is implemented for them.
++    switch (theSeedType)
++    {
++    case SeedType::SEED_CHERRYBOMB:
++    case SeedType::SEED_JALAPENO:
++    case SeedType::SEED_DOOMSHROOM:
++    case SeedType::SEED_ICESHROOM:
++    case SeedType::SEED_SQUASH:
++    case SeedType::SEED_POTATOMINE:
++    case SeedType::SEED_CHOMPER:
++    case SeedType::SEED_TANGLEKELP:
++    case SeedType::SEED_SPIKEWEED:
++    case SeedType::SEED_SPIKEROCK:
++    case SeedType::SEED_HYPNOSHROOM:
++    case SeedType::SEED_EXPLODE_O_NUT:
++    case SeedType::SEED_COBCANNON:
++    case SeedType::SEED_LILYPAD:
++    case SeedType::SEED_CATTAIL:
++    case SeedType::SEED_HALLOWEEN_LANTERN:
++    case SeedType::SEED_GRAVEBUSTER:
++    case SeedType::SEED_FLOWERPOT:
++    case SeedType::SEED_PUMPKINSHELL:
++    case SeedType::SEED_TRELLIS:
++#ifdef _HAS_BLOOM_AND_DOOM_CONTENTS
++    case SeedType::SEED_CHERRYHOVERBOMB:
++    case SeedType::SEED_NUKECUMBER:
++    case SeedType::SEED_TIMESTOPPER:
++    case SeedType::SEED_YAMPOLINE:
++#endif
++        return false;
++    default:
++        return !IsVine(theSeedType);
++    }
++}
+diff --git a/Lawn/Plant.h b/Lawn/Plant.h
+index 04c7b492956374edb2621616ff7ab9c22a6964cd..787268f6f20c361c8f215032c2bb39daf31d98f0 100644
+--- a/Lawn/Plant.h
++++ b/Lawn/Plant.h
+@@ -103,6 +103,27 @@ enum PLANT_ORDER
+     PLANT_ORDER_CHERRYBOMB
+ };
+ 
++// Logical tile layers for the trellis stack. Lower is the original, persisted
++// layer (0) so every save and every existing plant keeps its old meaning.
++enum PlantTileLayer
++{
++    PLANT_TILE_LAYER_LOWER = 0,
++    PLANT_TILE_LAYER_TRELLIS,
++    PLANT_TILE_LAYER_CLIMBING,
++    PLANT_TILE_LAYER_ELEVATED,
++    PLANT_TILE_LAYER_AUTO = -1
++};
++
++// Shared height offsets keep the top of the trellis, its occupants, and
++// their click targets aligned without moving the planting cell.
++enum
++{
++    PLANT_TRELLIS_CLIMBING_OFFSET_Y = -28,
++    PLANT_TRELLIS_ELEVATED_OFFSET_Y = -71,
++    PLANT_TRELLIS_SHELF_Y = 25,
++    PLANT_TRELLIS_UPPER_CLICK_ZONE = 40
++};
++
+ enum MagnetItemType
+ {
+     MAGNET_ITEM_NONE,
+@@ -147,6 +168,7 @@ class Coin;
+ class Zombie;
+ class Reanimation;
+ class TodParticleSystem;
++class Projectile;
+ 
+ class Plant : public GameObject
+ {
+@@ -205,19 +227,23 @@ public:
+     ReanimationID           mSpecialReanimID;
+     int                     mLastStandFlagPlaced;
+     float                   mRad;
++    PlantTileLayer          mTileLayer;                     // Persisted logical layer (memset => LOWER)
+ 
+ public:
+     Plant();
+ 
+-    void                    PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, SeedType theImitaterType);
++    void                    PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, SeedType theImitaterType, PlantTileLayer theTileLayer = PLANT_TILE_LAYER_LOWER);
+     void                    Update();
+     void                    Animate();
+     void                    Draw(Graphics* g);
++    void                    DrawTrellisLayer(Graphics* g, bool theBack);
+     void                    MouseDown(int x, int y, int theClickCount);
+     void                    DoSpecial();
+     void                    Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon = PlantWeapon::WEAPON_PRIMARY);
+     Zombie*                 FindTargetZombie(int theRow, PlantWeapon thePlantWeapon = PlantWeapon::WEAPON_PRIMARY);
+-    void                    Die();
++    void                    Die(bool theShoveled = false);
++    void                    UpdateHalloweenLantern();
++    Rect                    GetHalloweenLanternHitRect();
+     void                    UpdateProductionPlant();
+     void                    UpdateShooter();
+     bool                    FindTargetAndFire(int theRow, PlantWeapon thePlantWeapon = PlantWeapon::WEAPON_PRIMARY);
+@@ -315,9 +341,17 @@ public:
+     void                    UpdatePowered();
+     void                    DrawPumkin(Graphics* g, DrawVariation theDrawVariation, unsigned int theDrawBitVariation);
+     void                    ApplyBurn();
++    SeedType                GetEffectiveSeedType() const;
++    bool                    IsTrellis() const;
++    bool                    IsElevated() const;
++    float                   GetLayerDrawOffsetY() const;
++    static float            LayerDrawOffsetY(PlantTileLayer theLayer);
++    static bool             IsVine(SeedType theSeedType);
++    static bool             CanBeElevated(SeedType theSeedType);
+ };
+ 
+-float                       PlantDrawHeightOffset(Board* theBoard, Plant* thePlant, SeedType theSeedType, int theCol, int theRow, bool neverFloat = false);
++float                       PlantDrawHeightOffset(Board* theBoard, Plant* thePlant, SeedType theSeedType, int theCol, int theRow,
++    bool neverFloat = false, PlantTileLayer theTileLayer = PLANT_TILE_LAYER_LOWER);
+ float                       PlantFlowerPotHeightOffset(SeedType theSeedType, float theFlowerPotScale);
+ 
+ class PlantDefinition
+diff --git a/Lawn/Projectile.cpp b/Lawn/Projectile.cpp
+index 8221cd67e3075288fb7f4aa1c619a383ddf3ac7e..c77c2b261337c669539b61483a1df2885a882072 100644
+--- a/Lawn/Projectile.cpp
++++ b/Lawn/Projectile.cpp
+@@ -3,6 +3,7 @@
+ #include "Zombie.h"
+ #include "Cutscene.h"
+ #include "Projectile.h"
++#include "EasterEggPult.h"
+ #include "../LawnApp.h"
+ #include "../Resources.h"
+ #include "../GameConstants.h"
+@@ -35,12 +36,17 @@ ProjectileDefinition gProjectileDefinition[] = {  //0x69F1C0
+ #endif
+ #ifdef _HAS_BLOOM_AND_DOOM_CONTENTS
+ 	{ ProjectileType::PROJECTILE_LETTUCE,       10, 40  },
+-	{ ProjectileType::PROJECTILE_BEE,			3,  20  }
++	{ ProjectileType::PROJECTILE_BEE,           3,  20  },
+ #endif
++	{ ProjectileType::PROJECTILE_EASTER_ICE,    0,  80  },
++	{ ProjectileType::PROJECTILE_EASTER_BUTTER, 0,  80  },
++	{ ProjectileType::PROJECTILE_EASTER_BLAST,  0,  0   }, // Damage is handled by Zombie::ApplyBurn.
++	{ ProjectileType::PROJECTILE_EASTER_HYPNO,  0,  80  },
+ };
+ 
+ Projectile::Projectile()
+ {
++	mElevatedSourceRow = 0;
+ }
+ 
+ Projectile::~Projectile()
+@@ -95,6 +101,7 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
+ 	mFilterEffect = FilterEffect::FILTER_EFFECT_NONE;
+ 	memset(mPiercedZombies, 0, sizeof(mPiercedZombies));
+ 	mNumPierced = 0;
++	mElevatedSourceRow = 0;
+ 
+ 	if (mProjectileType == ProjectileType::PROJECTILE_CABBAGE || mProjectileType == ProjectileType::PROJECTILE_BUTTER)
+ 	{
+@@ -106,7 +113,7 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
+ 		mRotation = -2 * PI / 5;  // DEG_TO_RAD(-72.0f);
+ 		mRotationSpeed = RandRangeFloat(-0.08f, -0.02f);
+ 	}
+-	else if (mProjectileType == ProjectileType::PROJECTILE_WINTERMELON)
++	else if (mProjectileType == ProjectileType::PROJECTILE_WINTERMELON || IsEasterEgg(mProjectileType))
+ 	{
+ 		mRotation = -2 * PI / 5;  // DEG_TO_RAD(-72.0f);
+ 		mRotationSpeed = RandRangeFloat(-0.08f, -0.02f);
+@@ -116,10 +123,19 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
+ 			aTrail->mFilterEffect = mFilterEffect;
+ 			AttachTrail(mAttachmentID, aTrail, 20.0f, 20.0f);
+ 		}*/
+-		TodParticleSystem* aParticle = mApp->AddTodParticle(mPosX + 8.0f, mPosY + 13.0f, 400000, ParticleEffect::PARTICLE_SNOWPEA_TRAIL);
++		const bool anIsEasterEgg = IsEasterEgg(mProjectileType);
++		const ParticleEffect aTrailEffect = anIsEasterEgg ? ParticleEffect::PARTICLE_EASTER_EGG_STAR_TRAIL : ParticleEffect::PARTICLE_SNOWPEA_TRAIL;
++		TodParticleSystem* aParticle = mApp->AddTodParticle(mPosX + 8.0f, mPosY + 13.0f, 400000, aTrailEffect);
+ 		AttachParticle(mAttachmentID, aParticle, 18.0f, 23.0f);
+ 		if (aParticle)
++		{
+ 			aParticle->OverrideFilterEffect(nullptr, mFilterEffect);
++			if (anIsEasterEgg)
++			{
++				aParticle->OverrideColor(nullptr, Color(255, 229, 132));
++				aParticle->OverrideScale(nullptr, 0.26f);
++			}
++		}
+ 	}
+ 	else if (mProjectileType == ProjectileType::PROJECTILE_KERNEL)
+ 	{
+@@ -245,6 +261,10 @@ Plant* Projectile::FindCollisionTargetPlant()
+ 	{
+ 		if (aPlant->mRow != mRow || aPlant->mBurnedCounter != -1)
+ 			continue;
++		// Zombie projectiles hit ground layers only; upper residents are not
++		// reachable from the lawn unless their support is destroyed.
++		if (aPlant->mTileLayer == PLANT_TILE_LAYER_ELEVATED || aPlant->mTileLayer == PLANT_TILE_LAYER_CLIMBING)
++			continue;
+ 
+ 		if (mProjectileType == ProjectileType::PROJECTILE_ZOMBIE_PEA)
+ 		{
+@@ -335,6 +355,12 @@ bool Projectile::PeaAboutToHitTorchwood()
+ 	return false;
+ }
+ 
++bool Projectile::AllowsTrellisTarget(Zombie* theZombie) const
++{
++	return !mElevatedSourceRow || (theZombie->mRow + 1 == mElevatedSourceRow &&
++		(theZombie->IsFlying() || mMotionType == ProjectileMotion::MOTION_LOBBED));
++}
++
+ //0x46CD40
+ Zombie* Projectile::FindCollisionTarget()
+ {
+@@ -350,6 +376,9 @@ Zombie* Projectile::FindCollisionTarget()
+ 	{
+ 		bool isEffected = aZombie->EffectedByDamage((unsigned int)mDamageRangeFlags);
+ 
++		if (!AllowsTrellisTarget(aZombie))
++			continue;
++
+ 		if (mProjectileType == ProjectileType::PROJECTILE_ZOMBIE_PEA && aZombie->mMindControlled) {
+ 			isEffected = aZombie->EffectedByDamage(129);
+ 		}
+@@ -391,7 +420,16 @@ Zombie* Projectile::FindCollisionTarget()
+ 			}
+ 
+ 			Rect aZombieRect = aZombie->GetZombieRect();
+-			if (GetRectOverlap(aProjectileRect, aZombieRect) > 0)
++			int anOverlap = GetRectOverlap(aProjectileRect, aZombieRect);
++			if (mElevatedSourceRow && aZombie->IsFlying())
++			{
++				// Airborne zombies hover at their own altitude; row + flying
++				// checks above are the authoritative gate, so use horizontal
++				// overlap only.
++				anOverlap = min(aProjectileRect.mX + aProjectileRect.mWidth, aZombieRect.mX + aZombieRect.mWidth) -
++					max(aProjectileRect.mX, aZombieRect.mX);
++			}
++			if (anOverlap > 0)
+ 			{
+ 				if (aBestZombie == nullptr || aZombie->mX < aMinX)
+ 				{
+@@ -429,11 +467,15 @@ void Projectile::CheckForCollision()
+ 		)
+ 	{
+ 		Zombie* aZombie = mBoard->ZombieTryToGet(mTargetZombieID);
+-		if (aZombie && aZombie->EffectedByDamage((unsigned int)mDamageRangeFlags))
++		if (aZombie && AllowsTrellisTarget(aZombie) &&
++			aZombie->EffectedByDamage((unsigned int)mDamageRangeFlags))
+ 		{
+ 			Rect aProjectileRect = GetProjectileRect();
+ 			Rect aZombieRect = aZombie->GetZombieRect();
+-			if (GetRectOverlap(aProjectileRect, aZombieRect) >= 0 && mPosY > aZombieRect.mY&& mPosY < aZombieRect.mY + aZombieRect.mHeight)
++			bool aHit = mElevatedSourceRow
++				? (min(aProjectileRect.mX + aProjectileRect.mWidth, aZombieRect.mX + aZombieRect.mWidth) > max(aProjectileRect.mX, aZombieRect.mX))
++				: (GetRectOverlap(aProjectileRect, aZombieRect) >= 0 && mPosY > aZombieRect.mY&& mPosY < aZombieRect.mY + aZombieRect.mHeight);
++			if (aHit)
+ 			{
+ 				DoImpact(aZombie);
+ 			}
+@@ -447,7 +489,7 @@ void Projectile::CheckForCollision()
+ 		return;
+ 	}
+ 
+-	if ((mProjectileType == ProjectileType::PROJECTILE_PEA || mProjectileType == ProjectileType::PROJECTILE_STAR) && mShadowY - mPosY > 90.0f)
++	if ((mProjectileType == ProjectileType::PROJECTILE_PEA || mProjectileType == ProjectileType::PROJECTILE_STAR) && !mElevatedSourceRow && mShadowY - mPosY > 90.0f)
+ 	{
+ 		return;
+ 	}
+@@ -484,7 +526,7 @@ void Projectile::CheckForCollision()
+ 	Zombie* aZombie = FindCollisionTarget();
+ 	if (aZombie)
+ 	{
+-		if (aZombie->mOnHighGround && CantHitHighGround())
++		if (aZombie->mOnHighGround && CantHitHighGround() && !mElevatedSourceRow)
+ 		{
+ 			return;
+ 		}
+@@ -564,7 +606,7 @@ bool Projectile::IsSplashDamage(Zombie* theZombie)
+ 	return 
+ 		mProjectileType == ProjectileType::PROJECTILE_MELON || 
+ 		mProjectileType == ProjectileType::PROJECTILE_WINTERMELON || 
+-		mProjectileType == ProjectileType::PROJECTILE_FIREBALL
++		mProjectileType == ProjectileType::PROJECTILE_FIREBALL || IsEasterEgg(mProjectileType)
+ #ifdef _SPLASH_SNOWPEA
+ 		|| mProjectileType == ProjectileType::PROJECTILE_SNOWPEA
+ #endif
+@@ -601,6 +643,7 @@ unsigned int Projectile::GetDamageFlags(Zombie* theZombie)
+ 	}
+ 
+ 
++	// The ice egg freezes through HitIceTrap. Egg projectiles never apply the winter melon chill.
+ 	if (mProjectileType == ProjectileType::PROJECTILE_SNOWPEA || mProjectileType == ProjectileType::PROJECTILE_WINTERMELON
+ #ifdef _HAS_BLOOM_AND_DOOM_CONTENTS
+ 		|| mProjectileType == ProjectileType::PROJECTILE_LETTUCE
+@@ -618,7 +661,18 @@ bool Projectile::IsZombieHitBySplash(Zombie* theZombie)
+ {
+ 	int aDamageFlags = mDamageRangeFlags;
+ 
++	if (!AllowsTrellisTarget(theZombie))
++		return false;
++
+ 	Rect aProjectileRect = GetProjectileRect();
++	if (mProjectileType == ProjectileType::PROJECTILE_EASTER_BLAST)
++	{
++		const int aRowDistance = theZombie->mZombieType == ZombieType::ZOMBIE_BOSS ? 0 : theZombie->mRow - mRow;
++		return aRowDistance >= -1 && aRowDistance <= 1 &&
++			theZombie->EffectedByDamage(mElevatedSourceRow ? mDamageRangeFlags : 127) &&
++			GetCircleRectOverlap(aProjectileRect.mX + aProjectileRect.mWidth / 2,
++				aProjectileRect.mY + aProjectileRect.mHeight / 2, 115, theZombie->GetZombieRect());
++	}
+ 	if (mProjectileType == ProjectileType::PROJECTILE_FIREBALL
+ #ifdef _SPLASH_SNOWPEA 
+ 		|| mProjectileType == ProjectileType::PROJECTILE_SNOWPEA
+@@ -670,7 +724,10 @@ bool Projectile::IsZombieHitBySplash(Zombie* theZombie)
+ 		return false;
+ 	}
+ 
+-	return theZombie->EffectedByDamage((unsigned int)aDamageFlags) && GetRectOverlap(aProjectileRect, aZombieRect) >= 0;
++	bool anOverlaps = mElevatedSourceRow && theZombie->IsFlying()
++		? (min(aProjectileRect.mX + aProjectileRect.mWidth, aZombieRect.mX + aZombieRect.mWidth) >= max(aProjectileRect.mX, aZombieRect.mX))
++		: (GetRectOverlap(aProjectileRect, aZombieRect) >= 0);
++	return theZombie->EffectedByDamage((unsigned int)aDamageFlags) && anOverlaps;
+ }
+ 
+ //0x46D390
+@@ -723,6 +780,14 @@ void Projectile::DoSplashDamage(Zombie* theZombie)
+ 				}
+ 			}
+ 
++			if (!aZombie->IsDeadOrDying())
++			{
++				if (mProjectileType == ProjectileType::PROJECTILE_EASTER_ICE)
++					aZombie->HitIceTrap(true);
++				else if (mProjectileType == ProjectileType::PROJECTILE_EASTER_BUTTER)
++					aZombie->ApplyButter();
++			}
++
+ 			if (TestBit(aDamageFlags, (int)DamageFlags::DAMAGE_HITS_SHIELD_AND_BODY) && mMotionType == ProjectileMotion::MOTION_LOBBED)
+ 			{
+ 				aZombie->mHelmetRecoilCounter = 12;
+@@ -783,7 +848,7 @@ void Projectile::UpdateLobMotion()
+ 		{
+ 			aMinCollisionZ = 60.0f;
+ 		}
+-		else if (mProjectileType == ProjectileType::PROJECTILE_MELON || mProjectileType == ProjectileType::PROJECTILE_WINTERMELON)
++		else if (mProjectileType == ProjectileType::PROJECTILE_MELON || mProjectileType == ProjectileType::PROJECTILE_WINTERMELON || IsEasterEgg(mProjectileType))
+ 		{
+ 			aMinCollisionZ = -35.0f;
+ 		}
+@@ -835,6 +900,11 @@ void Projectile::UpdateLobMotion()
+ 	{
+ 		aGroundZ = -40.0f;
+ 	}
++	else if (mElevatedSourceRow)
++	{
++		// Z is relative to the raised throw origin. Let the shot descend to the lawn.
++		aGroundZ -= PLANT_TRELLIS_ELEVATED_OFFSET_Y;
++	}
+ 	int aGridX = mBoard->PixelToGridXKeepOnBoard(mX, mY);
+ 	bool isHighGround = false;
+ 	if (mBoard->mGridSquareType[aGridX][mRow] == GridSquareType::GRIDSQUARE_HIGH_GROUND)
+@@ -1038,7 +1108,8 @@ void Projectile::UpdateNormalMotion()
+ 	}
+ 
+ 	CheckForCollision();
+-	CheckForHighGround();
++	if (!mElevatedSourceRow)
++		CheckForHighGround();
+ }
+ 
+ //0x46DC70
+@@ -1091,18 +1162,25 @@ void Projectile::PlayImpactSound(Zombie* theZombie)
+ 		aPlayHelmSound = false;
+ 		aPlaySplatSound = false;
+ 	}
+-	else if (mProjectileType == ProjectileType::PROJECTILE_BUTTER)
++	else if (mProjectileType == ProjectileType::PROJECTILE_BUTTER || mProjectileType == ProjectileType::PROJECTILE_EASTER_BUTTER)
+ 	{
+ 		mApp->PlayFoley(FoleyType::FOLEY_BUTTER);
+ 		aPlaySplatSound = false;
+ 	}
++	else if (mProjectileType == ProjectileType::PROJECTILE_EASTER_BLAST)
++	{
++		mApp->PlayFoley(FoleyType::FOLEY_CHERRYBOMB);
++		mApp->PlayFoley(FoleyType::FOLEY_JUICY);
++		aPlayHelmSound = false;
++		aPlaySplatSound = false;
++	}
+ 	else if (mProjectileType == ProjectileType::PROJECTILE_FIREBALL && IsSplashDamage(theZombie))
+ 	{
+ 		mApp->PlayFoley(FoleyType::FOLEY_IGNITE);
+ 		aPlayHelmSound = false;
+ 		aPlaySplatSound = false;
+ 	}
+-	else if (mProjectileType == ProjectileType::PROJECTILE_MELON || mProjectileType == ProjectileType::PROJECTILE_WINTERMELON)
++	else if (mProjectileType == ProjectileType::PROJECTILE_MELON || mProjectileType == ProjectileType::PROJECTILE_WINTERMELON || IsEasterEgg(mProjectileType))
+ 	{
+ 		mApp->PlayFoley(FoleyType::FOLEY_MELONIMPACT);
+ 		aPlaySplatSound = false;
+@@ -1127,8 +1205,21 @@ void Projectile::PlayImpactSound(Zombie* theZombie)
+ 	}
+ }
+ 
++void Projectile::ImpactOnTrellis(Plant* theTrellis)
++{
++	mPosX = theTrellis->mX + 40.0f;
++	mPosY = theTrellis->mY + PlantDrawHeightOffset(mBoard, theTrellis, SEED_TRELLIS, theTrellis->mPlantCol, theTrellis->mRow) +
++		PLANT_TRELLIS_SHELF_Y;
++	mPosZ = 0.0f;
++	mVelX = mVelY = mVelZ = 0.0f;
++	mX = (int)mPosX;
++	mY = (int)mPosY;
++	mRenderOrder = theTrellis->mRenderOrder + 1;
++	DoImpact(nullptr, true);
++}
++
+ //0x46E000
+-void Projectile::DoImpact(Zombie* theZombie)
++void Projectile::DoImpact(Zombie* theZombie, bool theHitTrellis)
+ {
+ 	ProjectileDefinition aProjDef = GetProjectileDef();
+ #ifdef _PIERCING_CACTUS
+@@ -1183,7 +1274,29 @@ void Projectile::DoImpact(Zombie* theZombie)
+ 		mBoard->mLightSourceV.push_back(std::make_pair(50, lightRect));
+ 	}*/
+ 
+-	if (IsSplashDamage(theZombie))
++	if (!theHitTrellis && mProjectileType == ProjectileType::PROJECTILE_EASTER_BLAST)
++	{
++		Zombie* aZombie = nullptr;
++		while (mBoard->IterateZombies(aZombie))
++		{
++			if (IsZombieHitBySplash(aZombie))
++			{
++				aZombie->ApplyBurn();
++			}
++		}
++	}
++	else if (mProjectileType == ProjectileType::PROJECTILE_EASTER_HYPNO && theZombie &&
++		theZombie->mHasHead && !theZombie->IsDeadOrDying() && !theZombie->mMindControlled &&
++		theZombie->mZombieType != ZombieType::ZOMBIE_BOSS &&
++		theZombie->mZombieType != ZombieType::ZOMBIE_CATAPULT &&
++		theZombie->mZombieType != ZombieType::ZOMBIE_ZAMBONI &&
++		theZombie->mZombieType != ZombieType::ZOMBIE_BUNGEE &&
++		!theZombie->IsBobsledTeamWithSled() && !theZombie->IsFlying() && !theZombie->IsTangleKelpTarget())
++	{
++		theZombie->StopEating();
++		theZombie->ApplyHypnosis();
++	}
++	else if (!theHitTrellis && IsSplashDamage(theZombie))
+ 	{
+ 		if (mProjectileType == ProjectileType::PROJECTILE_FIREBALL && theZombie)
+ 		{
+@@ -1200,18 +1313,33 @@ void Projectile::DoImpact(Zombie* theZombie)
+ 
+ 	float aLastPosX = mPosX - mVelX;
+ 	float aLastPosY = mPosY + mPosZ - mVelY - mVelZ;
++	const float aLobSplatX = theHitTrellis ? mPosX : aLastPosX + 30.0f;
++	const float aLobSplatY = theHitTrellis ? mPosY : aLastPosY + 30.0f;
+ 	ParticleEffect aEffect = ParticleEffect::PARTICLE_NONE;
+ 	float aSplatPosX = mPosX + 12.0f;
+ 	float aSplatPosY = mPosY + 12.0f;
+ 	if (mProjectileType == ProjectileType::PROJECTILE_MELON)
+ 	{
+-		TodParticleSystem* aParticle = mApp->AddTodParticle(aLastPosX + 30.0f, aLastPosY + 30.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_MELONSPLASH);
+-		aParticle->OverrideFilterEffect(nullptr, mFilterEffect);
++		TodParticleSystem* aParticle = mApp->AddTodParticle(aLobSplatX, aLobSplatY, mRenderOrder + 1, ParticleEffect::PARTICLE_MELONSPLASH);
++		if (aParticle)
++			aParticle->OverrideFilterEffect(nullptr, mFilterEffect);
+ 	}
+-	else if (mProjectileType == ProjectileType::PROJECTILE_WINTERMELON)
++	else if (mProjectileType == ProjectileType::PROJECTILE_EASTER_BLAST)
+ 	{
+-		TodParticleSystem* aParticle = mApp->AddTodParticle(aLastPosX + 30.0f, aLastPosY + 30.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_WINTERMELON);
+-		aParticle->OverrideFilterEffect(nullptr, mFilterEffect);
++		const Rect aRect = GetProjectileRect();
++		mApp->AddTodParticle(theHitTrellis ? mPosX : aRect.mX + aRect.mWidth / 2,
++			theHitTrellis ? mPosY : aRect.mY + aRect.mHeight / 2,
++			(int)RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_POWIE);
++		mBoard->ShakeBoard(3, -4);
++	}
++	else if (mProjectileType == ProjectileType::PROJECTILE_WINTERMELON || IsEasterEgg(mProjectileType))
++	{
++		const ParticleEffect anImpact = IsEasterEgg(mProjectileType)
++			? ParticleEffect::PARTICLE_EASTER_EGG_CHOCOLATE_IMPACT
++			: ParticleEffect::PARTICLE_WINTERMELON;
++		TodParticleSystem* aParticle = mApp->AddTodParticle(aLobSplatX, aLobSplatY, mRenderOrder + 1, anImpact);
++		if (aParticle)
++			aParticle->OverrideFilterEffect(nullptr, mFilterEffect);
+ 	}
+ 	else if (mProjectileType == ProjectileType::PROJECTILE_COBBIG)
+ 	{
+@@ -1333,7 +1461,12 @@ void Projectile::DoImpact(Zombie* theZombie)
+ 		}
+ 		else
+ 		{
+-			if (mMotionType == MOTION_LOBBED) {
++			if (theHitTrellis)
++			{
++				aSplatPosX = mPosX;
++				aSplatPosY = mPosY;
++			}
++			else if (mMotionType == MOTION_LOBBED) {
+ 				aSplatPosX = aLastPosX;
+ 			}
+ 
+@@ -1400,7 +1533,7 @@ void Projectile::Update()
+ 		mProjectileType == ProjectileType::PROJECTILE_SNOWPEA || 
+ 		mProjectileType == ProjectileType::PROJECTILE_CABBAGE || 
+ 		mProjectileType == ProjectileType::PROJECTILE_MELON || 
+-		mProjectileType == ProjectileType::PROJECTILE_WINTERMELON || 
++		mProjectileType == ProjectileType::PROJECTILE_WINTERMELON || IsEasterEgg(mProjectileType) ||
+ 		mProjectileType == ProjectileType::PROJECTILE_KERNEL || 
+ 		mProjectileType == ProjectileType::PROJECTILE_BUTTER || 
+ 		mProjectileType == ProjectileType::PROJECTILE_COBBIG || 
+@@ -1520,9 +1653,9 @@ void Projectile::Draw(Graphics* g)
+ 		aImage = IMAGE_REANIM_MELONPULT_MELON;
+ 		aScaleX = aScaleY = 1.0f;
+ 	}
+-	else if (mProjectileType == ProjectileType::PROJECTILE_WINTERMELON)
++	else if (mProjectileType == ProjectileType::PROJECTILE_WINTERMELON || IsEasterEgg(mProjectileType))
+ 	{
+-		aImage = IMAGE_REANIM_WINTERMELON_PROJECTILE;
++		aImage = mApp->GetEasterEggImage(mProjectileType);
+ 		aScaleX = aScaleY = 1.0f;
+ 	}
+ 	else
+@@ -1671,6 +1804,10 @@ void Projectile::DrawShadow(Graphics* g)
+ 	case ProjectileType::PROJECTILE_BUTTER:
+ 	case ProjectileType::PROJECTILE_MELON:
+ 	case ProjectileType::PROJECTILE_WINTERMELON:
++	case ProjectileType::PROJECTILE_EASTER_ICE:
++	case ProjectileType::PROJECTILE_EASTER_BUTTER:
++	case ProjectileType::PROJECTILE_EASTER_BLAST:
++	case ProjectileType::PROJECTILE_EASTER_HYPNO:
+ #ifdef _HAS_BLOOM_AND_DOOM_CONTENTS
+ 	case ProjectileType::PROJECTILE_LETTUCE:
+ #endif
+@@ -1735,7 +1872,7 @@ void Projectile::Die()
+ {
+ 	mDead = true;
+ 
+-	if (mProjectileType == ProjectileType::PROJECTILE_PUFF || mProjectileType == ProjectileType::PROJECTILE_SNOWPEA)
++	if (mProjectileType == ProjectileType::PROJECTILE_PUFF || mProjectileType == ProjectileType::PROJECTILE_SNOWPEA || IsEasterEgg(mProjectileType))
+ 	{
+ 		AttachmentCrossFade(mAttachmentID, "FadeOut");
+ 		AttachmentDetach(mAttachmentID);
+@@ -1763,7 +1900,7 @@ Rect Projectile::GetProjectileRect()
+ 	{
+ 		return Rect(mX + mWidth / 2 - 115, mY + mHeight / 2 - 115, 230, 230);
+ 	}
+-	else if (mProjectileType == ProjectileType::PROJECTILE_MELON || mProjectileType == ProjectileType::PROJECTILE_WINTERMELON)
++	else if (mProjectileType == ProjectileType::PROJECTILE_MELON || mProjectileType == ProjectileType::PROJECTILE_WINTERMELON || IsEasterEgg(mProjectileType))
+ 	{
+ 		return Rect(mX + 20, mY, 60, mHeight);
+ 	}
+diff --git a/Lawn/Projectile.h b/Lawn/Projectile.h
+index 69bf9c404ca46187fe45043d9d34b6a15011956d..6133addd903e747d5fbd0887f99dff01ba656a0e 100644
+--- a/Lawn/Projectile.h
++++ b/Lawn/Projectile.h
+@@ -62,6 +62,9 @@ public:
+     float                   mRad;
+     unsigned int            mPiercedZombies[2];
+     int                     mNumPierced;
++    // Persisted with the rest of the projectile. Elevated shots may only hit
++    // airborne zombies in their own row, even after the source plant is gone.
++    int                     mElevatedSourceRow;      // 0 for ground, otherwise the source row plus 1
+ 
+ public:
+     Projectile();
+@@ -72,10 +75,12 @@ public:
+     void                    Draw(Graphics* g);
+     void                    DrawShadow(Graphics* g);
+     void                    Die();
+-    void                    DoImpact(Zombie* theZombie);
++    void                    DoImpact(Zombie* theZombie, bool theHitTrellis = false);
++    void                    ImpactOnTrellis(Plant* theTrellis);
+     void                    UpdateMotion();
+     void                    CheckForCollision();
+     Zombie*                 FindCollisionTarget();
++    bool                    AllowsTrellisTarget(Zombie* theZombie) const;
+     void                    UpdateLobMotion();
+     void                    CheckForHighGround();
+     bool                    CantHitHighGround();
+diff --git a/Lawn/SeedPacket.cpp b/Lawn/SeedPacket.cpp
+index 44a6c1d79fc3db5e0e3544a6fec1bf7cf033d9c3..5dd22738d522e7d51246488ea152eeafb6380e10 100644
+--- a/Lawn/SeedPacket.cpp
++++ b/Lawn/SeedPacket.cpp
+@@ -245,7 +245,7 @@ void SeedPacketDrawSeed(Graphics* g, float x, float y, SeedType theSeedType, See
+ 	{
+ 		TodDrawImageCelScaledF(g, aImage, x, y, 10, 0, g->mScaleX, g->mScaleY);
+ 	}
+-	else if (aSeedType == SeedType::SEED_WINTERMELON && g->mScaleX <= 1.0f)
++	else if ((aSeedType == SeedType::SEED_WINTERMELON || aSeedType == SeedType::SEED_EASTER_EGG_PULT) && g->mScaleX <= 1.0f)
+ 	{
+ 		TodDrawImageCelScaledF(g, aImage, x, y, 11, 0, g->mScaleX, g->mScaleY);
+ 	}
+@@ -363,6 +363,16 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
+ 		aOffsetY = 12.0f;
+ 		break;
+ 
++	case SeedType::SEED_TRELLIS:
++		aScale = 0.4f;
++		aOffsetX = 8.0f;
++		if (static_cast<Image*>(gLawnApp->mTrellisFrontImage))
++		{
++			aScale = 0.40f;
++			aOffsetY = 8.0f;
++		}
++		break;
++
+ 	case SeedType::SEED_PUMPKINSHELL:
+ 	case SeedType::SEED_CHOMPER:
+ 	case SeedType::SEED_HYPNOSHROOM:
+@@ -376,6 +386,12 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
+ 	case SeedType::SEED_DOOMSHROOM:
+ 	case SeedType::SEED_SQUASH:
+ 	case SeedType::SEED_SPIKEWEED:
++	case SeedType::SEED_HALLOWEEN_LANTERN:
++		aScale = 0.33f;
++		aOffsetX = 10.0f;
++		aOffsetY = 10.0f;
++		break;
++
+ 	case SeedType::SEED_PLANTERN:
+ 	case SeedType::SEED_TORCHWOOD:
+ 	case SeedType::SEED_TANGLEKELP:
+@@ -421,6 +437,7 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
+ 
+ 	case SeedType::SEED_MELONPULT:
+ 	case SeedType::SEED_WINTERMELON:
++	case SeedType::SEED_EASTER_EGG_PULT:
+ 		aScale = 0.35f;
+ 		aOffsetX = 18.0f;
+ 		aOffsetY = 19.0f;
+@@ -846,7 +863,13 @@ void SeedPacket::MouseDown(int x, int y, int theClickCount)
+ 			{
+ 				mBoard->DisplayAdvice(_S("[ADVICE_PLANT_NEEDS_REPEATER]"), MessageStyle::MESSAGE_STYLE_HINT_LONG, AdviceType::ADVICE_PLANT_NEEDS_REPEATER);
+ 			}
+-			else if (aUseSeedType == SeedType::SEED_WINTERMELON)
++			else if (aUseSeedType == SeedType::SEED_HALLOWEEN_LANTERN)
++			{
++				const SexyString aHint = mBoard->GetHalloweenLantern() ? _S("Only one Halloween Lantern at a time.") :
++					_S("Plant the Halloween Lantern on a Plantern.");
++				mBoard->DisplayAdvice(aHint, MessageStyle::MESSAGE_STYLE_HINT_LONG, AdviceType::ADVICE_NONE);
++			}
++			else if (aUseSeedType == SeedType::SEED_WINTERMELON || aUseSeedType == SeedType::SEED_EASTER_EGG_PULT)
+ 			{
+ 				mBoard->DisplayAdvice(_S("[ADVICE_PLANT_NEEDS_MELONPULT]"), MessageStyle::MESSAGE_STYLE_HINT_LONG, AdviceType::ADVICE_PLANT_NEEDS_MELONPULT);
+ 			}
+diff --git a/Lawn/System/ReanimationLawn.cpp b/Lawn/System/ReanimationLawn.cpp
+index 62880723c7cf8f9866985755ad9a1845a110a194..7be6b4a2b2e6d5588bc6939f77487a8117666470 100644
+--- a/Lawn/System/ReanimationLawn.cpp
++++ b/Lawn/System/ReanimationLawn.cpp
+@@ -272,12 +272,12 @@ void ReanimatorCache::GetPlantImageSize(SeedType theSeedType, int& theOffsetX, i
+ 		theOffsetY = -40;
+ 		theHeight += 40;
+ 	}
+-	else if (theSeedType == SeedType::SEED_MELONPULT || theSeedType == SeedType::SEED_WINTERMELON)
++	else if (theSeedType == SeedType::SEED_MELONPULT || theSeedType == SeedType::SEED_WINTERMELON || theSeedType == SeedType::SEED_EASTER_EGG_PULT)
+ 	{
+ 		theOffsetX = -40;
+ 		theWidth += 40;
+ 
+-		if (theSeedType == SeedType::SEED_WINTERMELON) {
++		if (theSeedType == SeedType::SEED_WINTERMELON || theSeedType == SeedType::SEED_EASTER_EGG_PULT) {
+ 			theOffsetY -= 10;
+ 			theHeight += 10;
+ 		}
+diff --git a/Lawn/System/SaveGame.cpp b/Lawn/System/SaveGame.cpp
+index ce65675bcde1dc22f2e1c90d70a63027ca8e6586..ff452897e89d3620484bd486099b0e033f350184 100644
+--- a/Lawn/System/SaveGame.cpp
++++ b/Lawn/System/SaveGame.cpp
+@@ -17,6 +17,7 @@
+ #include "../../GameConstants.h"
+ 
+ #include <memory>
++#include <vector>
+ 
+ #ifdef _GOTY
+ static const char* FILE_COMPILE_TIME_STRING = "Dec 10 201014:56:46";
+@@ -28,7 +29,9 @@ static const char* FILE_COMPILE_TIME_STRING = "Feb 16 200923:03:38";
+ // "Jul  2 201011:47:03"; // OLD GOTY
+ // "Dec 10 201014:56:46"; // GOTY Steam
+ static const unsigned int SAVE_FILE_MAGIC_NUMBER = 0xFEEDDEAD;
+-static const unsigned int SAVE_FILE_VERSION = 2U;
++// Version 3 adds the trellis layer fields and retains a reader for version 2.
++static const unsigned int SAVE_FILE_VERSION = 3U;
++static const unsigned int SAVE_FILE_VERSION_BEFORE_TRELLIS = 2U;
+ static unsigned int SAVE_FILE_DATE = crc32(0, (Bytef*)FILE_COMPILE_TIME_STRING, strlen(FILE_COMPILE_TIME_STRING));  //[0x6AA7EC]
+ #ifdef _GOTY
+ static unsigned int SAVE_FILE_DATE2 = crc32(0, (Bytef*)FILE_COMPILE_TIME_STRING2, strlen(FILE_COMPILE_TIME_STRING2));
+@@ -366,12 +369,82 @@ void SyncTrail(Board* theBoard, Trail* theTrail, SaveGameContext& theContext)
+ 	}
+ }
+ 
+-template <typename T> inline static void SyncDataArray(SaveGameContext& theContext, DataArray<T>& theDataArray)
++template <typename T> static void SyncDataArray(SaveGameContext& theContext, DataArray<T>& theDataArray, size_t theLegacyItemSize = sizeof(T))
+ {
+ 	theContext.SyncUint(theDataArray.mFreeListHead);
+ 	theContext.SyncUint(theDataArray.mMaxUsedCount);
+ 	theContext.SyncUint(theDataArray.mSize);
+-	theContext.SyncBytes(theDataArray.mBlock, theDataArray.mMaxUsedCount * sizeof(DataArray<T>::DataArrayItem));
++	const unsigned int aCount = theDataArray.mMaxUsedCount;
++	if (theContext.mReading && (aCount > theDataArray.mMaxSize || theDataArray.mSize > aCount))
++	{
++		theContext.mFailed = true;
++		theDataArray.mSize = 0;
++		theDataArray.mMaxUsedCount = 0;
++		return;
++	}
++
++	using Item = typename DataArray<T>::DataArrayItem;
++	if (!theContext.mReading || theContext.mBuildVersion != SAVE_FILE_VERSION_BEFORE_TRELLIS || theLegacyItemSize == sizeof(T))
++	{
++		theContext.SyncBytes(theDataArray.mBlock, aCount * sizeof(Item));
++		return;
++	}
++
++	// The old object ended before the newly appended fields. Its ID followed
++	// the old object immediately, so copy it separately to the new position.
++	const size_t aLegacyStride = theLegacyItemSize + sizeof(unsigned int);
++	std::vector<unsigned char> aLegacyBytes(aCount * aLegacyStride + 1);
++	theContext.SyncBytes(aLegacyBytes.data(), aCount * aLegacyStride);
++	memset(theDataArray.mBlock, 0, aCount * sizeof(Item));
++	if (theContext.mFailed)
++	{
++		theDataArray.mSize = 0;
++		theDataArray.mMaxUsedCount = 0;
++		return;
++	}
++	for (unsigned int i = 0; i < aCount; i++)
++	{
++		const unsigned char* aLegacyItem = aLegacyBytes.data() + i * aLegacyStride;
++		Item& anItem = theDataArray.mBlock[i];
++		memcpy(&anItem.mItem, aLegacyItem, theLegacyItemSize);
++		memcpy(&anItem.mID, aLegacyItem + theLegacyItemSize, sizeof(anItem.mID));
++	}
++}
++
++static void UpdateVersion2SeedIDs(Board* theBoard)
++{
++	// The new seed occupies the old first special-packet ID. Earlier plant
++	// IDs keep their values, while all saved special packets move up by one.
++	const auto update = [](SeedType& theSeed)
++	{
++		if (theSeed >= SEED_TRELLIS && theSeed < SEED_ZOMBIE_IMP)
++			theSeed = static_cast<SeedType>(theSeed + 1);
++	};
++
++	update(theBoard->mCursorObject->mType);
++	update(theBoard->mCursorObject->mImitaterType);
++	for (SeedPacket& aPacket : theBoard->mSeedBank->mSeedPackets)
++	{
++		update(aPacket.mPacketType);
++		update(aPacket.mImitaterType);
++		update(aPacket.mSlotMachiningNextSeed);
++	}
++	update(theBoard->mChallenge->mLastConveyorSeedType);
++
++	Plant* aPlant = nullptr;
++	while (theBoard->mPlants.IterateNext(aPlant))
++	{
++		update(aPlant->mSeedType);
++		update(aPlant->mImitaterType);
++		update(aPlant->mDuplicatorSeedType);
++		update(aPlant->mDuplicatorImitaterType);
++	}
++	Coin* aCoin = nullptr;
++	while (theBoard->mCoins.IterateNext(aCoin))
++		update(aCoin->mUsableSeedType);
++	GridItem* aGridItem = nullptr;
++	while (theBoard->mGridItems.IterateNext(aGridItem))
++		update(aGridItem->mSeedType);
+ }
+ 
+ //0x4819D0
+@@ -380,8 +453,8 @@ void SyncBoard(SaveGameContext& theContext, Board* theBoard)
+ 	theContext.SyncBytes(&theBoard->mPaused, sizeof(Board) - offsetof(Board, mPaused));
+ 
+ 	SyncDataArray(theContext, theBoard->mZombies);													//0x482190
+-	SyncDataArray(theContext, theBoard->mPlants);													//0x482280
+-	SyncDataArray(theContext, theBoard->mProjectiles);												//0x482370
++	SyncDataArray(theContext, theBoard->mPlants, offsetof(Plant, mTileLayer));						//0x482280
++	SyncDataArray(theContext, theBoard->mProjectiles, offsetof(Projectile, mElevatedSourceRow));	//0x482370
+ 	SyncDataArray(theContext, theBoard->mCoins);													//0x482460
+ 	SyncDataArray(theContext, theBoard->mLawnMowers);												//0x482550
+ 	SyncDataArray(theContext, theBoard->mGridItems);												//0x482650
+@@ -415,7 +488,15 @@ void SyncBoard(SaveGameContext& theContext, Board* theBoard)
+ 	}
+ 
+ 	theContext.SyncBytes(theBoard->mCursorObject, sizeof(CursorObject));
+-	theContext.SyncBytes(theBoard->mCursorPreview, sizeof(CursorPreview));
++	if (theContext.mReading && theContext.mBuildVersion == SAVE_FILE_VERSION_BEFORE_TRELLIS)
++	{
++		theContext.SyncBytes(theBoard->mCursorPreview, offsetof(CursorPreview, mTileLayer));
++		theBoard->mCursorPreview->mTileLayer = PLANT_TILE_LAYER_LOWER;
++	}
++	else
++	{
++		theContext.SyncBytes(theBoard->mCursorPreview, sizeof(CursorPreview));
++	}
+ 	theContext.SyncBytes(theBoard->mAdvice, sizeof(MessageWidget));
+ 	theContext.SyncBytes(theBoard->mSeedBank, sizeof(SeedBank));
+ 	theContext.SyncBytes(theBoard->mChallenge, sizeof(Challenge));
+@@ -448,6 +529,20 @@ void FixBoardAfterLoad(Board* theBoard)
+ 		{
+ 			aPlant->mApp = theBoard->mApp;
+ 			aPlant->mBoard = theBoard;
++			if (aPlant->mSeedType == SEED_EASTER_EGG_PULT)
++			{
++				// Older saves stored the stock Winter Melon definition for these same tracks.
++				for (ReanimationID anId : { aPlant->mBodyReanimID, aPlant->mBlinkReanimID })
++				{
++					Reanimation* aReanim = theBoard->mApp->ReanimationTryToGet(anId);
++					if (aReanim && aReanim->mReanimationType == REANIM_WINTER_MELON)
++					{
++						ReanimatorEnsureDefinitionLoaded(REANIM_EASTER_EGG_PULT, false);
++						aReanim->mReanimationType = REANIM_EASTER_EGG_PULT;
++						aReanim->mDefinition = &gReanimatorDefArray[REANIM_EASTER_EGG_PULT];
++					}
++				}
++			}
+ 		}
+ 	}
+ 	{
+@@ -507,6 +602,10 @@ void FixBoardAfterLoad(Board* theBoard)
+ 	theBoard->mChallenge->mBoard = theBoard;
+ 	theBoard->mApp->mMusic->mApp = theBoard->mApp;
+ 	theBoard->mApp->mMusic->mMusicInterface = theBoard->mApp->mMusicInterface;
++
++	// Drop any layered object whose persisted support is null/dead (for
++	// example a save interrupted between a trellis death and its cascade).
++	theBoard->ValidateTrellisLayers();
+ }
+ 
+ //0x481FE0
+@@ -522,21 +621,26 @@ bool LawnLoadGame(Board* theBoard, const SexyString& theFilePath)
+ 
+ 	SaveFileHeader aHeader;
+ 	aContext.SyncBytes(&aHeader, sizeof(aHeader));
+-	if (aHeader.mMagicNumber != SAVE_FILE_MAGIC_NUMBER || aHeader.mBuildVersion != SAVE_FILE_VERSION || aHeader.mBuildDate != SAVE_FILE_DATE
++	if (aContext.mFailed || aHeader.mMagicNumber != SAVE_FILE_MAGIC_NUMBER ||
++		(aHeader.mBuildVersion != SAVE_FILE_VERSION && aHeader.mBuildVersion != SAVE_FILE_VERSION_BEFORE_TRELLIS) ||
++		(aHeader.mBuildDate != SAVE_FILE_DATE
+ #ifdef GOTY
+ 		&& aHeader.mBuildDate != SAVE_FILE_DATE2
+ #endif
+-		)
++		))
+ 	{
+ 		return false;
+ 	}
+ 
++	aContext.mBuildVersion = aHeader.mBuildVersion;
+ 	SyncBoard(aContext, theBoard);
+ 	if (aContext.mFailed)
+ 	{
+ 		return false;
+ 	}
+ 
++	if (aContext.mBuildVersion == SAVE_FILE_VERSION_BEFORE_TRELLIS)
++		UpdateVersion2SeedIDs(theBoard);
+ 	TodTrace("Loaded save game");
+ 	FixBoardAfterLoad(theBoard);
+ 	theBoard->mApp->mGameScene = GameScenes::SCENE_PLAYING;
+@@ -549,6 +653,7 @@ bool LawnSaveGame(Board* theBoard, const SexyString& theFilePath)
+ 	SaveGameContext aContext;
+ 	aContext.mFailed = false;
+ 	aContext.mReading = false;
++	aContext.mBuildVersion = SAVE_FILE_VERSION;
+ 
+ 	SaveFileHeader aHeader;
+ 	aHeader.mMagicNumber = SAVE_FILE_MAGIC_NUMBER;
+@@ -558,4 +663,4 @@ bool LawnSaveGame(Board* theBoard, const SexyString& theFilePath)
+ 	aContext.SyncBytes(&aHeader, sizeof(aHeader));
+ 	SyncBoard(aContext, theBoard);
+ 	return gSexyAppBase->WriteBufferToFile(theFilePath, &aContext.mBuffer);
+-}
+\ No newline at end of file
++}
+diff --git a/Lawn/System/SaveGame.h b/Lawn/System/SaveGame.h
+index bda6babb347931d3653543fa78e3be8bdace8c1f..3d1d65d1d256c37d06b2488e22220909027a947f 100644
+--- a/Lawn/System/SaveGame.h
++++ b/Lawn/System/SaveGame.h
+@@ -33,6 +33,7 @@ public:
+     Buffer          mBuffer;            //+0x0
+     bool            mFailed;            //+0x20
+     bool            mReading;           //+0x21
++    unsigned int    mBuildVersion;
+ 
+ public:
+     inline int      ByteLeftToRead() { return (mBuffer.mDataBitSize - mBuffer.mReadBitPos + 7) / 8; }
+diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
+index 72f17b92d2da5cb398eec0b98c1a5dc24f5cc79b..8c39151684829ed7ef3b9d14901d8051fae094a4 100644
+--- a/Lawn/Widget/AlmanacDialog.cpp
++++ b/Lawn/Widget/AlmanacDialog.cpp
+@@ -400,7 +400,9 @@ void AlmanacDialog::DrawPlants(Graphics* g)
+ 	g->DrawImage(Sexy::IMAGE_ALMANAC_PLANTCARD, 459, 86);
+ 	PlantDefinition& aPlantDef = GetPlantDefinition(mSelectedSeed);
+ 	SexyString aName = Plant::GetNameString(mSelectedSeed, SEED_NONE);
+-	SexyString aDescriptionName = StrFormat(_S("[%s_DESCRIPTION]"), aPlantDef.mPlantName);
++	SexyString aDescriptionName = mSelectedSeed == SEED_EASTER_EGG_PULT || mSelectedSeed == SEED_HALLOWEEN_LANTERN || mSelectedSeed == SEED_TRELLIS
++		? Plant::GetToolTip(mSelectedSeed)
++		: StrFormat(_S("[%s_DESCRIPTION]"), aPlantDef.mPlantName);
+ 	TodDrawString(g, aName, 617, 288, Sexy::FONT_DWARVENTODCRAFT18YELLOW, Color::White, DS_ALIGN_CENTER);
+ 	TodDrawStringWrapped(g, aDescriptionName, Rect(485, 309, 258, 230), Sexy::FONT_BRIANNETOD12, Color(40, 50, 90), DS_ALIGN_LEFT);
+ 
+@@ -676,7 +678,13 @@ void AlmanacDialog::Draw(Graphics* g)
+ 
+ void AlmanacDialog::GetSeedPosition(SeedType theSeedType, int& x, int& y)
+ {
+-	if (theSeedType == SeedType::SEED_IMITATER)
++	if (theSeedType == SEED_EASTER_EGG_PULT)
++		x = 70, y = 23;
++	else if (theSeedType == SEED_HALLOWEEN_LANTERN)
++		x = 120, y = 23;
++	else if (theSeedType == SEED_TRELLIS)
++		x = 170, y = 23;
++	else if (theSeedType == SeedType::SEED_IMITATER)
+ 		x = 20, y = 23;
+ 	else
+ 	{
+@@ -874,4 +882,4 @@ void AlmanacDialog::AddedToManager(WidgetManager* theWidgetManager)
+ 
+ void AlmanacDialog::OrderInManagerChanged()
+ {
+-}
+\ No newline at end of file
++}
+diff --git a/Lawn/Widget/GameSelector.cpp b/Lawn/Widget/GameSelector.cpp
+index fe6573e2edc4dc4f9dd010a5080ff67c39a226fc..3fb2056a7b8b01651c278268218256b38613f104 100644
+--- a/Lawn/Widget/GameSelector.cpp
++++ b/Lawn/Widget/GameSelector.cpp
+@@ -1739,6 +1739,21 @@ void GameSelector::OrderInManagerChanged()
+ //0x44BE60
+ void GameSelector::KeyDown(KeyCode theKey)
+ {
++	if ((theKey == KEYCODE_F7 || theKey == KEYCODE_F8 || theKey == KEYCODE_F9) &&
++		IsEasterEggTestEnabled() && mApp->mPlayerInfo)
++	{
++		LawnApp* anApp = mApp;
++		anApp->KillGameSelector();
++		if (theKey == KEYCODE_F8)
++			anApp->PreNewGame(GAMEMODE_CHALLENGE_INVISIGHOUL, false);
++		else if (theKey == KEYCODE_F9)
++			anApp->PreNewGame(HALLOWEEN_LANTERN_FOG_TEST_MODE, false);
++		else if (IsEasterEggEndlessTestEnabled())
++			anApp->PreNewGame(EASTER_EGG_ENDLESS_MODE, false);
++		else
++			anApp->PreNewGame(GameMode::GAMEMODE_ADVENTURE, false, EASTER_EGG_TEST_LEVEL);
++		return;
++	}
+ 	if (mApp->mKonamiCheck->Check(theKey))
+ 	{
+ 		mApp->mTodCheatKeys = !mApp->mTodCheatKeys;
+diff --git a/Lawn/Widget/SeedChooserScreen.cpp b/Lawn/Widget/SeedChooserScreen.cpp
+index 95857a3e0cdabbee3469809581e8036427629313..466393cb6c3e228c24434896d1cdf10b9547ff41 100644
+--- a/Lawn/Widget/SeedChooserScreen.cpp
++++ b/Lawn/Widget/SeedChooserScreen.cpp
+@@ -130,7 +130,10 @@ SeedChooserScreen::SeedChooserScreen()
+ 	mImitaterButton->mParentWidget = this;
+ 
+ 	mScrollbar = new ScrollbarWidget(mApp, ScrollbarMode::VERTICAL);
+-	mScrollbar->mScrollRange = 70 * max(0, ceil((mApp->GetSeedsAvailable() - 49) / 8.0f));
++	const int aExtraCards = max(0, mApp->GetSeedsAvailable() - 49) +
++		mApp->SeedTypeAvailable(SEED_EASTER_EGG_PULT) + mApp->SeedTypeAvailable(SEED_HALLOWEEN_LANTERN) +
++		mApp->SeedTypeAvailable(SEED_TRELLIS);
++	mScrollbar->mScrollRange = 70 * ((aExtraCards + 7) / 8);
+ 	mScrollbar->Resize(445, 123, 8, 420);
+ 	int offsetY = Has7Rows() || mAllowBetaSeedpackets ? 0 : 40;
+ 	int startY = 123 + offsetY;
+@@ -317,6 +320,10 @@ void SeedChooserScreen::CrazyDavePickSeeds()
+ //0x484220
+ bool SeedChooserScreen::Has7Rows()
+ {
++	if (mApp->SeedTypeAvailable(SEED_EASTER_EGG_PULT) || mApp->SeedTypeAvailable(SEED_HALLOWEEN_LANTERN) ||
++		mApp->SeedTypeAvailable(SEED_TRELLIS))
++		return true;
++
+ 	for (SeedType aSeedType = SEED_GATLINGPEA; aSeedType <= SEED_COBCANNON; aSeedType = (SeedType)(aSeedType + 1))
+ 	{
+ 		if (aSeedType != SEED_SPIKEROCK && mApp->SeedTypeAvailable(aSeedType))
+@@ -338,7 +345,17 @@ void SeedChooserScreen::GetSeedPositionInChooser(int theIndex, int& x, int& y)
+ 	}
+ 	else
+ 	{
+-		if (theIndex > SeedType::SEED_IMITATER) theIndex--;
++		const bool anEggPultAvailable = mApp->SeedTypeAvailable(SEED_EASTER_EGG_PULT);
++		const bool aLanternAvailable = mApp->SeedTypeAvailable(SEED_HALLOWEEN_LANTERN);
++		const bool aTrellisAvailable = mApp->SeedTypeAvailable(SEED_TRELLIS);
++		if (theIndex == SEED_EASTER_EGG_PULT)
++			theIndex = SEED_IMITATER;
++		else if (theIndex == SEED_HALLOWEEN_LANTERN)
++			theIndex = SEED_IMITATER + anEggPultAvailable;
++		else if (theIndex == SEED_TRELLIS)
++			theIndex = SEED_IMITATER + anEggPultAvailable + aLanternAvailable;
++		else if (theIndex > SEED_IMITATER)
++			theIndex += anEggPultAvailable + aLanternAvailable + aTrellisAvailable - 1;
+ 
+ 		int aRow = theIndex / 8;
+ 		int aCol = theIndex % 8;
+@@ -418,7 +435,7 @@ void SeedChooserScreen::Draw(Graphics* g)
+ 	int aNumSeeds = Has7Rows() ? 49 : 41;
+ 	if (mAllowBetaSeedpackets) 
+ 	{
+-		aNumSeeds += NUM_SEEDS_IN_CHOOSER - SEED_IMITATER;
++		aNumSeeds += SEED_EXPLODE_O_NUT - SEED_IMITATER;
+ 		if (!Has7Rows())	aNumSeeds += 8;
+ 	}
+ 	for (SeedType aSeedShadow = SEED_PEASHOOTER; aSeedShadow < aNumSeeds - 1; aSeedShadow = (SeedType)(aSeedShadow + 1))
+@@ -788,8 +805,11 @@ void SeedChooserScreen::OnStartButton()
+ 			return;
+ 		}
+ 	}
+-	if (!PickedPlantType(SEED_SUNFLOWER) && !PickedPlantType(SEED_TWINSUNFLOWER) && !PickedPlantType(SEED_SUNSHROOM) &&
+-		!mBoard->mCutScene->IsSurvivalRepick() && !mApp->IsLastStand())
++	const bool aTestLawn = IsEasterEggTestEnabled() && mApp->IsAdventureMode() && mBoard->mLevel == EASTER_EGG_TEST_LEVEL;
++	const bool aTestEndless = IsEasterEggEndlessTestEnabled() && mApp->mGameMode == EASTER_EGG_ENDLESS_MODE;
++	const bool aTestFog = IsEasterEggTestEnabled() && mApp->mGameMode == HALLOWEEN_LANTERN_FOG_TEST_MODE;
++	if (!aTestLawn && !aTestEndless && !aTestFog && !PickedPlantType(SEED_SUNFLOWER) && !PickedPlantType(SEED_TWINSUNFLOWER) &&
++		!PickedPlantType(SEED_SUNSHROOM) && !mBoard->mCutScene->IsSurvivalRepick() && !mApp->IsLastStand())
+ 	{
+ 		if (mApp->IsFirstTimeAdventureMode() && mBoard->mLevel == 11)
+ 		{
+@@ -854,7 +874,9 @@ void SeedChooserScreen::OnStartButton()
+ 	}
+ 
+ 	if (!CheckSeedUpgrade(SEED_GATLINGPEA, SEED_REPEATER) || 
+-		!CheckSeedUpgrade(SEED_WINTERMELON, SEED_MELONPULT) || 
++		!CheckSeedUpgrade(SEED_WINTERMELON, SEED_MELONPULT) ||
++		!CheckSeedUpgrade(SEED_EASTER_EGG_PULT, SEED_MELONPULT) ||
++		!CheckSeedUpgrade(SEED_HALLOWEEN_LANTERN, SEED_PLANTERN) ||
+ 		!CheckSeedUpgrade(SEED_TWINSUNFLOWER, SEED_SUNFLOWER) || 
+ 		!CheckSeedUpgrade(SEED_SPIKEROCK, SEED_SPIKEWEED) || 
+ 		!CheckSeedUpgrade(SEED_COBCANNON, SEED_KERNELPULT) || 
+@@ -925,12 +947,13 @@ void SeedChooserScreen::ButtonDepress(int theId)
+ 		UpdateCursor();
+ 		mApp->DoNewOptions(false);
+ 	}
+-	else if (mApp->GetSeedsAvailable() >= mBoard->mSeedBank->mNumPackets)
++	else if (theId == SeedChooserScreen::SeedChooserScreen_Start && !mStartButton->mDisabled)
+ 	{
+-		if (theId == SeedChooserScreen::SeedChooserScreen_Start)
+-			OnStartButton();
+-		else if (theId == SeedChooserScreen::SeedChooserScreen_Random)
+-			PickRandomSeeds();
++		OnStartButton();
++	}
++	else if (theId == SeedChooserScreen::SeedChooserScreen_Random && mApp->GetSeedsAvailable() >= mBoard->mSeedBank->mNumPackets)
++	{
++		PickRandomSeeds();
+ 	}
+ }
+ 
+diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
+index 7a332d12b01cd967b3f2139afc533406fbd3bff3..9d6806336d8a01f71f8adb60d788a456bdb4c702 100644
+--- a/Lawn/Zombie.cpp
++++ b/Lawn/Zombie.cpp
+@@ -5568,16 +5568,8 @@ void Zombie::AnimateChewSound()
+     {
+         if (aPlant->mSeedType == SeedType::SEED_HYPNOSHROOM && !aPlant->mIsAsleep)
+         {
+-            mApp->PlayFoley(FoleyType::FOLEY_FLOOP);
+             aPlant->Die();
+-
+-            StartMindControlled();
+-            mApp->AddTodParticle(mPosX + 60.0f, mPosY + 40.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_MIND_CONTROL);
+-            TrySpawnLevelAward();
+-
+-            mVelX = 0.17f;
+-            mAnimTicksPerFrame = 18;
+-            UpdateAnimSpeed();
++            ApplyHypnosis();
+         }
+         else if (aPlant->mSeedType == SeedType::SEED_GARLIC)
+         {
+@@ -7301,7 +7293,7 @@ void Zombie::Draw(Graphics* g)
+     {
+         DrawIceTrap(g, aDrawPos, false);
+     }
+-    if (mApp->mGameMode != GameMode::GAMEMODE_CHALLENGE_INVISIGHOUL || mFromWave == Zombie::ZOMBIE_WAVE_UI)
++    if (!IsNaturallyInvisible() || (IsOnBoard() && mBoard->HalloweenLanternReveals(this)))
+     {
+         if (mBodyReanimID != ReanimationID::REANIMATIONID_NULL)
+         {
+@@ -7448,6 +7440,11 @@ bool Zombie::CanTargetPlant(Plant* thePlant, ZombieAttackType theAttackType)
+     if (thePlant->mBurnedCounter != -1)
+         return false;
+ 
++    // Ground chewers can reach the trellis itself but never the upper/climbing
++    // layers; those are removed through support destruction instead.
++    if (thePlant->mTileLayer == PLANT_TILE_LAYER_ELEVATED || thePlant->mTileLayer == PLANT_TILE_LAYER_CLIMBING)
++        return false;
++
+ #ifdef _HAS_BLOOM_AND_DOOM_CONTENTS
+     if (thePlant->mSeedType == SeedType::SEED_STINGER)
+         return false;
+@@ -7607,6 +7604,13 @@ void Zombie::SquishAllInSquare(int theX, int theY, ZombieAttackType theAttackTyp
+     {
+         if (aPlant->mRow == theY && aPlant->mPlantCol == theX && !aPlant->mSquished)
+         {
++            if (aPlant->mTileLayer == PLANT_TILE_LAYER_ELEVATED || aPlant->mTileLayer == PLANT_TILE_LAYER_CLIMBING)
++            {
++                // Smash/vehicle attacks collapse the support; the cascade in
++                // Plant::Die removes the dependent upper layers.
++                continue;
++            }
++
+             if (theAttackType == ZombieAttackType::ATTACKTYPE_DRIVE_OVER && aPlant->IsSpiky())
+             {
+                 continue;
+@@ -8312,6 +8316,17 @@ void Zombie::StartMindControlled()
+     }
+ }
+ 
++void Zombie::ApplyHypnosis()
++{
++    mApp->PlayFoley(FoleyType::FOLEY_FLOOP);
++    StartMindControlled();
++    mApp->AddTodParticle(mPosX + 60.0f, mPosY + 40.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_MIND_CONTROL);
++    TrySpawnLevelAward();
++    mVelX = 0.17f;
++    mAnimTicksPerFrame = 18;
++    UpdateAnimSpeed();
++}
++
+ //0x52FB40
+ void Zombie::EatPlant(Plant* thePlant)
+ {
+@@ -10132,15 +10147,17 @@ void Zombie::RemoveIceTrap()
+ }
+ 
+ //0x5323C0
+-void Zombie::HitIceTrap()
++void Zombie::HitIceTrap(bool theFreezeOnly)
+ {
++    const int aPreviousFreeze = mIceTrapCounter;
+     bool cold = false;
+     if (mChilledCounter > 0 || mIceTrapCounter != 0)
+     {
+         cold = true;
+     }
+ 
+-    ApplyChill(true);
++    if (!theFreezeOnly)
++        ApplyChill(true);
+     if (!CanBeFrozen())
+         return;
+     
+@@ -10157,6 +10174,13 @@ void Zombie::HitIceTrap()
+         mIceTrapCounter = RandRangeInt(400, 600);
+     }
+ 
++    if (theFreezeOnly)
++    {
++        mIceTrapCounter = max(aPreviousFreeze, mIceTrapCounter);
++        if (aPreviousFreeze == 0)
++            mApp->PlayFoley(FoleyType::FOLEY_FROZEN);
++    }
++
+     StopZombieSound();
+     if (mZombieType == ZombieType::ZOMBIE_BALLOON)
+     {
+@@ -10167,7 +10191,8 @@ void Zombie::HitIceTrap()
+         mBoard->RemoveParticleByType(ParticleEffect::PARTICLE_ZOMBIE_BOSS_FIREBALL);
+     }
+ 
+-    TakeDamage(20, 1U);
++    if (!theFreezeOnly)
++        TakeDamage(20, 1U);
+     UpdateAnimSpeed();
+ }
+ 
+@@ -11259,7 +11284,12 @@ bool Zombie::HasShadow()
+     if (Zombie::IsOnBoard() && mApp->mGameMode == GAMEMODE_CHALLENGE_ZOMBIQUARIUM) // Originally: || (I think they mistook && with ||
+         return false;
+ 
+-    return mApp->mGameMode != GameMode::GAMEMODE_CHALLENGE_INVISIGHOUL || mFromWave == Zombie::ZOMBIE_WAVE_UI;
++    return !IsNaturallyInvisible() || (IsOnBoard() && mBoard->HalloweenLanternReveals(this));
++}
++
++bool Zombie::IsNaturallyInvisible() const
++{
++    return mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_INVISIGHOUL && mFromWave != Zombie::ZOMBIE_WAVE_UI;
+ }
+ 
+ //0x534040
+diff --git a/Lawn/Zombie.h b/Lawn/Zombie.h
+index b33be2d0f164b6d7fa24b90a172a552fd9f9f5ff..beee8d74bd31ff3ac5b1a97bee2a31685ae38272 100644
+--- a/Lawn/Zombie.h
++++ b/Lawn/Zombie.h
+@@ -200,6 +200,7 @@ public:
+     void                            DieNoLoot();
+     /*inline*/ void                 DieWithLoot();
+     void                            Draw(Graphics* g);
++    bool                            IsNaturallyInvisible() const;
+     void                            DrawZombie(Graphics* g, const ZombieDrawPosition& theDrawPos);
+     void                            DrawZombieWithParts(Graphics* g, const ZombieDrawPosition& theDrawPos);
+     void                            DrawZombiePart(Graphics* g, Image* theImage, int theFrame, int theRow, const ZombieDrawPosition& theDrawPos);
+@@ -262,7 +263,7 @@ public:
+     void                            BungeeLiftTarget();
+     void                            UpdateYuckyFace();
+     void                            DrawIceTrap(Graphics* g, const ZombieDrawPosition& theDrawPos, bool theFront);
+-    void                            HitIceTrap();
++    void                            HitIceTrap(bool theFreezeOnly = false);
+     int                             GetHelmDamageIndex();
+     int                             GetShieldDamageIndex();
+     void                            DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int theBaseRenderGroup);
+@@ -292,6 +293,7 @@ public:
+     /*inline*/ void                 ReanimShowTrack(const char* theTrackName, int theRenderGroup);
+     /*inline*/ void                 PlayZombieAppearSound();
+     void                            StartMindControlled();
++    void                            ApplyHypnosis();
+     bool                            IsFlying();
+     void                            DropHead(unsigned int theDamageFlags);
+     bool                            CanTargetPlant(Plant* thePlant, ZombieAttackType theAttackType);
+diff --git a/LawnApp.cpp b/LawnApp.cpp
+index c7fd21a1ef1d88f4c4318c83e462b745b718cca1..db36fc442752985438c13d7165e8d536241f3975 100644
+--- a/LawnApp.cpp
++++ b/LawnApp.cpp
+@@ -1,6 +1,7 @@
+ #include <time.h>
+ #include "LawnApp.h"
+ #include "Lawn/Board.h"
++#include "Lawn/LawnCommon.h"
+ #include "Lawn/Plant.h"
+ #include "Lawn/Zombie.h"
+ #include "Lawn/Cutscene.h"
+@@ -19,6 +20,7 @@
+ #include "Lawn/System/PopDRMComm.h"
+ #include "Lawn/Widget/GameButton.h"
+ #include "Sexy.TodLib/Reanimator.h"
++#include "Sexy.TodLib/ReanimAtlas.h"
+ #include "Lawn/Widget/UserDialog.h"
+ #include "Lawn/System/TypingCheck.h"
+ #include "Sexy.TodLib/TodParticle.h"
+@@ -2119,6 +2121,60 @@ SDL_Cursor* CreateCursorFromRaw(const unsigned char* src, int w, int h, int hotX
+ 	return cursor;
+ }
+ 
++static void UnlockEndlessTestProfile(LawnApp& theApp, PlayerInfo& theProfile)
++{
++	theProfile.mFinishedAdventure = 1;
++	theProfile.mHasUnlockedMinigames = 1;
++	theProfile.mHasUnlockedPuzzleMode = 1;
++	theProfile.mHasUnlockedSurvivalMode = 1;
++	theProfile.AddCoins(99999);
++
++	for (int i = STORE_ITEM_PLANT_GATLINGPEA; i <= STORE_ITEM_FIRSTAID; i++)
++		theProfile.mPurchases[i] = 1;
++
++	theProfile.mPurchases[STORE_ITEM_PACKET_UPGRADE] = 4;
++	theProfile.mPurchases[STORE_ITEM_BONUS_LAWN_MOWER] = 2;
++	theProfile.mPurchases[STORE_ITEM_RAKE] = 3;
++	theProfile.mPurchases[STORE_ITEM_STINKY_THE_SNAIL] = 2; // Purchased and asleep.
++	theProfile.mPurchases[STORE_ITEM_FERTILIZER] = PURCHASE_COUNT_OFFSET + 20;
++	theProfile.mPurchases[STORE_ITEM_BUG_SPRAY] = PURCHASE_COUNT_OFFSET + 20;
++	theProfile.mPurchases[STORE_ITEM_CHOCOLATE] = PURCHASE_COUNT_OFFSET + 10;
++	theProfile.mPurchases[STORE_ITEM_TREE_FOOD] = PURCHASE_COUNT_OFFSET + 10;
++	theProfile.mHasSeenStinky = 1;
++
++	const DrawVariation aMarigoldColors[] = { VARIATION_MARIGOLD_WHITE, VARIATION_MARIGOLD_ORANGE, VARIATION_MARIGOLD_YELLOW };
++	for (int i = 0; i < 3; i++)
++	{
++		PottedPlant& aPlant = theProfile.mPottedPlant[theProfile.mNumPottedPlants++];
++		aPlant.InitializePottedPlant(SEED_MARIGOLD);
++		aPlant.mDrawVariation = aMarigoldColors[i];
++		aPlant.mX = i;
++		theProfile.mPurchases[STORE_ITEM_POTTED_MARIGOLD_1 + i] = GetCurrentDaysSince2000();
++	}
++
++	for (const ChallengeDefinition& aChallenge : gChallengeDefs)
++	{
++		const GameMode aMode = aChallenge.mChallengeMode;
++		const int aRecord = aMode - GAMEMODE_SURVIVAL_NORMAL_STAGE_1;
++		if (theApp.IsSurvivalNormal(aMode))
++			theProfile.mChallengeRecords[aRecord] = SURVIVAL_NORMAL_FLAGS;
++		else if (theApp.IsSurvivalHard(aMode))
++			theProfile.mChallengeRecords[aRecord] = SURVIVAL_HARD_FLAGS;
++		else if (aChallenge.mPage == CHALLENGE_PAGE_CHALLENGE || aChallenge.mPage == CHALLENGE_PAGE_PUZZLE)
++		{
++			if (!theApp.IsEndlessScaryPotter(aMode) && !theApp.IsEndlessIZombie(aMode) && !theApp.IsLastStandEndless(aMode))
++				theProfile.mChallengeRecords[aRecord] = 1;
++		}
++	}
++	theProfile.mChallengeRecords[GAMEMODE_TREE_OF_WISDOM - GAMEMODE_SURVIVAL_NORMAL_STAGE_1] = 100;
++
++	for (int i = 0; i < AchievementId::MAX_ACHIEVEMENTS; i++)
++	{
++		theProfile.mEarnedAchievements[i] = true;
++		theProfile.mShownAchievements[i] = true;
++	}
++}
++
+ //0x451880
+ void LawnApp::Init()
+ {
+@@ -2147,6 +2203,9 @@ void LawnApp::Init()
+ 	mSawYeti = false;
+ 
+ 	SexyApp::Init();
++	SetAppDataFolder(IsEasterEggEndlessTestEnabled() ? "easter-egg-endless-data\\" : "easter-egg-data\\");
++	MkDir(GetAppDataFolder());
++	mRegKey = _S("PopCap\\PlantsVsZombies-EasterEggPult");
+ 
+ #ifdef _DEBUG
+ 	TodAssertInitForApp();
+@@ -2190,6 +2249,20 @@ void LawnApp::Init()
+ 	mTimer.Start();
+ 
+ 	mProfileMgr->Load();
++	if (IsEasterEggEndlessTestEnabled())
++	{
++		const SexyString aProfileName = _S("Endless Test");
++		mPlayerInfo = mProfileMgr->GetProfile(aProfileName);
++		if (!mPlayerInfo)
++			mPlayerInfo = mProfileMgr->AddProfile(aProfileName);
++
++		if (mPlayerInfo && !mPlayerInfo->mFinishedAdventure)
++		{
++			UnlockEndlessTestProfile(*this, *mPlayerInfo);
++			mPlayerInfo->SaveDetails();
++			mProfileMgr->Save();
++		}
++	}
+ 
+ 	std::string theUser;
+ 	SexyString aCurUser;
+@@ -2843,6 +2916,58 @@ void LawnApp::LoadingThreadProc()
+ 	TodHesitationTrace("trail");
+ 
+ 	TodParticleLoadDefinitions(gLawnParticleArray, LENGTH(gLawnParticleArray));
++
++	// Starburst uses the stock five-point Star40 sprite. Use it in this separate trailing emitter.
++	const TodParticleDefinition& aStarburst = gParticleDefArray[ParticleEffect::PARTICLE_STARBURST];
++	TodParticleDefinition& anEggTrail = gParticleDefArray[ParticleEffect::PARTICLE_EASTER_EGG_STAR_TRAIL];
++	if (aStarburst.mEmitterDefCount > 0 && anEggTrail.mEmitterDefCount > 0 && aStarburst.mEmitterDefs[0].mImage)
++	{
++		anEggTrail.mEmitterDefs[0].mImage = aStarburst.mEmitterDefs[0].mImage;
++		anEggTrail.mEmitterDefs[0].mImageFrames = 1;
++	}
++
++	const SexyString aLanternBodyPath = "extension/images/halloween-lantern-body";
++	const SexyString aLanternWingsPath = "extension/images/halloween-lantern-wings";
++	if (FileExists(aLanternBodyPath + ".png"))
++		mHalloweenLanternBodyImage = GetSharedImage(aLanternBodyPath);
++	if (FileExists(aLanternWingsPath + ".png"))
++		mHalloweenLanternWingsImage = GetSharedImage(aLanternWingsPath);
++
++	const SexyString aTrellisFrontPath = "extension/images/trellis-front";
++	const SexyString aTrellisBackPath = "extension/images/trellis-back";
++	if (FileExists(aTrellisFrontPath + ".png") && FileExists(aTrellisBackPath + ".png"))
++	{
++		SharedImageRef aFrontRef = GetSharedImage(aTrellisFrontPath);
++		SharedImageRef aBackRef = GetSharedImage(aTrellisBackPath);
++		Image* aFront = aFrontRef;
++		Image* aBack = aBackRef;
++		if (aFront && aBack && aFront->GetWidth() == aBack->GetWidth() && aFront->GetHeight() == aBack->GetHeight())
++		{
++			mTrellisFrontImage = aFrontRef;
++			mTrellisBackImage = aBackRef;
++		}
++	}
++
++	const SexyString aChocolateImpactPath = "extension/images/easter-egg-chocolate-impact";
++	if (FileExists(aChocolateImpactPath + ".png"))
++	{
++		mEasterEggChocolateImpactImage = GetSharedImage(aChocolateImpactPath);
++		Image* aChocolateArt = mEasterEggChocolateImpactImage;
++		constexpr int aShardCount = 9;
++		constexpr int aCelSize = 37;
++		if (aChocolateArt && aChocolateArt->GetWidth() == aShardCount * aCelSize && aChocolateArt->GetHeight() == aCelSize)
++		{
++			aChocolateArt->mNumCols = aShardCount;
++			// Substitute art on the dedicated definition, so active emitters can be saved by ID.
++			TodParticleDefinition& anImpact = gParticleDefArray[ParticleEffect::PARTICLE_EASTER_EGG_CHOCOLATE_IMPACT];
++			for (int i = 0; i < anImpact.mEmitterDefCount; i++)
++			{
++				TodEmitterDefinition& anEmitter = anImpact.mEmitterDefs[i];
++				if (anEmitter.mImageFrames == aShardCount)
++					anEmitter.mImage = aChocolateArt;
++			}
++		}
++	}
+ 	//aDuration = max(aTimer.GetDuration(), 0);
+ 	aTimer.Start();
+ 
+@@ -3581,12 +3706,15 @@ SeedType LawnApp::GetAwardSeedForLevel(int theLevel)
+ //0x453AC0
+ int LawnApp::GetSeedsAvailable()
+ {
++	if (IsEasterEggTestEnabled() && mBoard && IsAdventureMode() && mBoard->mLevel == EASTER_EGG_TEST_LEVEL)
++		return GetAwardSeedForLevel(mBoard->mLevel);
++
+ 	int aLevel = mBoard && mBoard->mIsReplay && mPlayerLevelRef > 4 ? mPlayerLevelRef : mPlayerInfo->GetLevel();
+ 	int maxPlants = 49;
+ 
+ 	if (HasFinishedAdventure() || aLevel > 50 && mPlayerInfo && mPlayerInfo->mHasUsedCheatKeys)
+ 	{
+-		if (mTodCheatKeys || mDebugKeysEnabled || mPlayerInfo && mPlayerInfo->mHasUsedCheatKeys) maxPlants += NUM_SEEDS_IN_CHOOSER - SEED_IMITATER - 1;
++		if (mTodCheatKeys || mDebugKeysEnabled || mPlayerInfo && mPlayerInfo->mHasUsedCheatKeys) maxPlants += SEED_EXPLODE_O_NUT - SEED_IMITATER - 1;
+ 		return maxPlants;
+ 	}
+ 
+@@ -3597,6 +3725,21 @@ int LawnApp::GetSeedsAvailable()
+ //0x453B20
+ bool LawnApp::HasSeedType(SeedType theSeedType)
+ {
++	if (IsEasterEggTestEnabled() && (theSeedType == SEED_EASTER_EGG_PULT ||
++		theSeedType == SEED_MELONPULT || theSeedType == SEED_WINTERMELON ||
++		theSeedType == SEED_PLANTERN || theSeedType == SEED_HALLOWEEN_LANTERN ||
++		theSeedType == SEED_TRELLIS))
++		return true;
++	if (theSeedType == SEED_EASTER_EGG_PULT)
++		return HasSeedType(SEED_MELONPULT);
++	if (theSeedType == SEED_HALLOWEEN_LANTERN)
++		return HasSeedType(SEED_PLANTERN);
++	// Provisional unlock: the trellis becomes available with Flower Pot.
++	if (theSeedType == SEED_TRELLIS)
++		return HasSeedType(SEED_FLOWERPOT);
++	if (theSeedType >= SEED_EXPLODE_O_NUT && theSeedType < NUM_SEED_TYPES)
++		return false;
++
+ 	if (IsTrialStageLocked() && theSeedType >= SeedType::SEED_JALAPENO)
+ 		return false;
+ 
+@@ -3651,6 +3794,151 @@ bool LawnApp::SeedTypeAvailable(SeedType theSeedType)
+ 	return HasSeedType(theSeedType);
+ }
+ 
++static void CopyMelonPultBasketTrack(ReanimatorTrack& theTrack, const ReanimatorDefinition& theMelon, bool theUseBasketImages, Image* theImageOverride)
++{
++	for (int i = 0; i < theMelon.mTracks.count; i++)
++	{
++		const ReanimatorTrack& aSourceTrack = theMelon.mTracks.tracks[i];
++		if (stricmp(aSourceTrack.mName, theTrack.mName) != 0 || aSourceTrack.mTransforms.count != theTrack.mTransforms.count)
++			continue;
++
++		for (int j = 0; j < theTrack.mTransforms.count; j++)
++		{
++			const ReanimatorTransform& aSource = aSourceTrack.mTransforms.mTransforms[j];
++			ReanimatorTransform& aTarget = theTrack.mTransforms.mTransforms[j];
++			aTarget.mTransX = aSource.mTransX;
++			aTarget.mTransY = aSource.mTransY;
++			aTarget.mSkewX = aSource.mSkewX;
++			aTarget.mSkewY = aSource.mSkewY;
++			aTarget.mScaleX = aSource.mScaleX;
++			aTarget.mScaleY = aSource.mScaleY;
++			aTarget.mFrame = aSource.mFrame;
++			aTarget.mAlpha = aSource.mAlpha;
++
++			if (theImageOverride && aSource.mImage)
++				aTarget.mImage = theImageOverride;
++			else if (theUseBasketImages)
++			{
++				aTarget.mImage = aSource.mImage;
++				if (theMelon.mReanimAtlas)
++				{
++					const ReanimAtlasImage* anAtlasImage = theMelon.mReanimAtlas->GetEncodedReanimAtlas(aSource.mImage);
++					if (anAtlasImage)
++						aTarget.mImage = anAtlasImage->mOriginalImage;
++				}
++			}
++		}
++		return;
++	}
++}
++
++void LawnApp::BindEasterEggPultArt(ReanimatorDefinition& theDefinition)
++{
++	const struct { const char* mPath; int mWidth; int mHeight; } anArt[] = {
++		{ "extension/images/easter-egg-pult-body", 64, 43 },
++		{ "extension/images/easter-egg-loaded", 55, 48 },
++		{ "extension/images/easter-egg-blink-half", 64, 43 },
++		{ "extension/images/easter-egg-blink-closed", 64, 43 },
++		{ "extension/images/easter-egg-basket-back", 63, 40 },
++		{ "extension/images/easter-egg-basket-front", 63, 40 }
++	};
++	static_assert(LENGTH(anArt) == LENGTH(mEasterEggTrackImages));
++	for (int i = 0; i < LENGTH(anArt); i++)
++	{
++		const SexyString aPath = anArt[i].mPath;
++		// The image loader appends the file extension to the resource path.
++		if (!FileExists(aPath + ".png"))
++			continue;
++		SharedImageRef aRef = GetSharedImage(aPath);
++		Image* anImage = aRef;
++		if (anImage && anImage->GetWidth() == anArt[i].mWidth && anImage->GetHeight() == anArt[i].mHeight)
++			mEasterEggTrackImages[i] = aRef;
++	}
++
++	Image* aBodyImage = mEasterEggTrackImages[0];
++	Image* aLoadedImage = mEasterEggTrackImages[1];
++	Image* aHalfImage = mEasterEggTrackImages[2];
++	Image* aClosedImage = mEasterEggTrackImages[3];
++	Image* aBasketBack = mEasterEggTrackImages[4];
++	Image* aBasketFront = mEasterEggTrackImages[5];
++	const bool aHasBasketArt = aBasketBack && aBasketFront;
++	ReanimatorEnsureDefinitionLoaded(REANIM_MELONPULT, false);
++	const ReanimatorDefinition& aMelon = gReanimatorDefArray[REANIM_MELONPULT];
++	ReanimatorTransformArray* aFace = nullptr;
++	ReanimatorTransformArray* aBlink = nullptr;
++	for (int i = 0; i < theDefinition.mTracks.count; i++)
++	{
++		ReanimatorTrack& aTrack = theDefinition.mTracks.tracks[i];
++		if (stricmp(aTrack.mName, "anim_face") == 0)
++			aFace = &aTrack.mTransforms;
++		else if (stricmp(aTrack.mName, "Melonpult_blink") == 0)
++			aBlink = &aTrack.mTransforms;
++		else if (stricmp(aTrack.mName, "Cabbagepult_basket") == 0)
++			CopyMelonPultBasketTrack(aTrack, aMelon, true, aHasBasketArt ? aBasketBack : nullptr);
++		else if (stricmp(aTrack.mName, "Cabbagepult_basket_overlay") == 0)
++			CopyMelonPultBasketTrack(aTrack, aMelon, true, aHasBasketArt ? aBasketFront : nullptr);
++		else if (stricmp(aTrack.mName, "Melonpult_mellon") == 0)
++			CopyMelonPultBasketTrack(aTrack, aMelon, false, aLoadedImage);
++		else if (stricmp(aTrack.mName, "Melonpult_stalk") == 0)
++			CopyMelonPultBasketTrack(aTrack, aMelon, false, nullptr);
++	}
++
++	if (!aFace || !aBodyImage)
++		return;
++
++	const ReanimatorTransform* anIdleFace = nullptr;
++	for (int i = 0; i < aFace->count; i++)
++	{
++		ReanimatorTransform& aFrame = aFace->mTransforms[i];
++		if (!aFrame.mImage)
++			continue;
++		aFrame.mImage = aBodyImage;
++		if (!anIdleFace && aFrame.mFrame >= 0.0f)
++			anIdleFace = &aFrame;
++	}
++
++	if (!aBlink || !aHalfImage || !aClosedImage || !anIdleFace || aBlink->count != aFace->count)
++		return;
++
++	// Winter Melon introduces the half-closed image first, then the closed image.
++	// Keep the original visibility and alternate the same two poses on our face canvas.
++	Image* anOriginalHalf = nullptr;
++	for (int i = 0; i < aBlink->count; i++)
++	{
++		ReanimatorTransform& aFrame = aBlink->mTransforms[i];
++		if (!aFrame.mImage)
++			continue;
++		if (!anOriginalHalf)
++			anOriginalHalf = aFrame.mImage;
++
++		const ReanimatorTransform& aFacePose = aFace->mTransforms[i];
++		ReanimatorTransform aPose = aFacePose.mFrame >= 0.0f && aFacePose.mImage ? aFacePose : *anIdleFace;
++		aPose.mImage = aFrame.mImage == anOriginalHalf ? aHalfImage : aClosedImage;
++		aPose.mFrame = aFrame.mFrame;
++		aPose.mAlpha = aFrame.mAlpha;
++		aFrame = aPose;
++	}
++}
++
++Image* LawnApp::GetEasterEggImage(ProjectileType theType)
++{
++	if (IsEasterEgg(theType))
++	{
++		const int aIndex = theType - PROJECTILE_EASTER_ICE;
++		if (!mEasterEggImageChecked[aIndex])
++		{
++			mEasterEggImageChecked[aIndex] = true;
++			const SexyString aPath = aEasterEggDefinitions[aIndex].mArtPath;
++			if (FileExists(aPath + ".png"))
++				mEasterEggImages[aIndex] = GetSharedImage(aPath);
++		}
++		Image* aImage = mEasterEggImages[aIndex];
++		if (aImage)
++			return aImage;
++	}
++	return IMAGE_REANIM_WINTERMELON_PROJECTILE;
++}
++
+ //0x453C30
+ Reanimation* LawnApp::AddReanimation(float theX, float theY, int theRenderOrder, ReanimationType theReanimationType)
+ {
+@@ -4888,4 +5176,4 @@ void LawnApp::DoMoreSettingsDialog()
+ {
+ 	MoreSettingsDialog* aDialog = new MoreSettingsDialog(this);
+ 	AddDialog(Dialogs::DIALOG_MORESETTINGS, aDialog);
+-}
+\ No newline at end of file
++}
+diff --git a/LawnApp.h b/LawnApp.h
+index da45155bc55098fadc4e19ccadb194c5cedc83ca..4a4efa47a9ae0fa3afac92fe1ea113e9d5cf09ff 100644
+--- a/LawnApp.h
++++ b/LawnApp.h
+@@ -2,7 +2,9 @@
+ #define __LAWNAPP_H__
+ 
+ #include "ConstEnums.h"
++#include "Lawn/EasterEggPult.h"
+ #include "SexyAppFramework/SexyApp.h"
++#include "SexyAppFramework/SharedImage.h"
+ 
+ #include "portaudio.h"
+ #include "SexyAppFramework/DDImage.h"
+@@ -33,6 +35,7 @@ class PottedPlant;
+ class EffectSystem;
+ class TodParticleSystem;
+ class Reanimation;
++class ReanimatorDefinition;
+ class ReanimatorCache;
+ class ProfileMgr;
+ class PlayerInfo;
+@@ -71,6 +74,17 @@ public:
+ class LawnApp : public SexyApp
+ {
+ public:
++	void BindEasterEggPultArt(ReanimatorDefinition& theDefinition);
++	Sexy::SharedImageRef mEasterEggTrackImages[6];
++	Sexy::SharedImageRef mEasterEggChocolateImpactImage;
++	Sexy::SharedImageRef mHalloweenLanternBodyImage;
++	Sexy::SharedImageRef mTrellisFrontImage;
++	Sexy::SharedImageRef mTrellisBackImage;
++	Sexy::SharedImageRef mHalloweenLanternWingsImage;
++	Sexy::Image* GetEasterEggImage(ProjectileType theType);
++	Sexy::SharedImageRef mEasterEggImages[EASTER_EGG_COUNT];
++	bool mEasterEggImageChecked[EASTER_EGG_COUNT] = {};
++
+ 	static SDL_Window*				mSDLWindow;
+ 	static SDL_Renderer*			mSDLRenderer;
+ 	static SDL_Cursor*				mSDLPointerCursor;
+@@ -394,4 +408,4 @@ extern bool gFastMo;  //0x6A9EAB
+ extern bool gSlowMo;  //0x6A9EAA
+ extern LawnApp* gLawnApp;  //0x6A9EC0
+ extern int gSlowMoCounter;  //0x6A9EC4
+-#endif	// __LAWNAPP_H__
+\ No newline at end of file
++#endif	// __LAWNAPP_H__
+diff --git a/Sexy.TodLib/Reanimator.cpp b/Sexy.TodLib/Reanimator.cpp
+index 53ca535f156f83c1c8c57c804ad66dde7ebc1e58..23077865497d0a7f7f1f34ef4ef16103f14185a2 100644
+--- a/Sexy.TodLib/Reanimator.cpp
++++ b/Sexy.TodLib/Reanimator.cpp
+@@ -185,6 +185,7 @@ ReanimationParams gLawnReanimationArray[(int)ReanimationType::NUM_REANIMS] = { /
+ #ifdef _HAS_ZOMBATAR
+ 	{ ReanimationType::REANIM_ZOMBATAR,								"reanim\\zombatar_zombie_head.reanim",             0 }, // @Inliothixi: 006E73B8
+ #endif
++	{ ReanimationType::REANIM_EASTER_EGG_PULT,                      "reanim\\WinterMelon.reanim",                      0 },
+ };
+ 
+ //0x471540
+@@ -1228,7 +1229,10 @@ void ReanimatorEnsureDefinitionLoaded(ReanimationType theReanimType, bool theIsP
+ 		char aBuf[1024];
+ 		sprintf_s<1024U>(aBuf, "Failed to load reanim '%s'", aReanimParams->mReanimFileName);
+ 		TodErrorMessageBox(aBuf, "Error");
++		return;
+ 	}
++	if (theReanimType == ReanimationType::REANIM_EASTER_EGG_PULT)
++		gLawnApp->BindEasterEggPultArt(*aReanimDef);
+ 	int aDuration = aTimer.GetDuration();
+ 	//if (aDuration > 100)  //（仅内测版）创建时间过长的报告
+ 	//	TodTraceAndLog("LOADING:Long reanim '%s' %d ms on %s", aReanimParams->mReanimFileName, aDuration, gGetCurrentLevelName().c_str());
+diff --git a/Sexy.TodLib/TodParticle.cpp b/Sexy.TodLib/TodParticle.cpp
+index 04d869f308d7b65c6f3482899b4aaf79222d1bdd..06ad877a4dcb0c33cbc95744111c412a6cfed91e 100644
+--- a/Sexy.TodLib/TodParticle.cpp
++++ b/Sexy.TodLib/TodParticle.cpp
+@@ -124,6 +124,8 @@ ParticleParams gLawnParticleArray[(int)ParticleEffect::NUM_PARTICLES] = {
+ 	{ ParticleEffect::PARTICLE_CREDITS_FOG, "particles\\Credits_fog.xml" },
+ 	{ ParticleEffect::PARTICLE_PERSENT_PICK_UP_ARROW, "particles\\UpsellArrow.xml" },
+ 	{ ParticleEffect::PARTICLE_KERNEL_SPLAT, "particles\\KernelSplat.xml" },
++	{ ParticleEffect::PARTICLE_EASTER_EGG_CHOCOLATE_IMPACT, "particles\\MelonImpact.xml" },
++	{ ParticleEffect::PARTICLE_EASTER_EGG_STAR_TRAIL, "particles\\SnowPeaTrail.xml" },
+ };  // 0x6A0FF0
+ 
+ //0x515640 : (ecx = *theParticleFileName, *theParticleDef)  //esp -= 4
+diff --git a/assets/extension/properties/resources.xml b/assets/extension/properties/resources.xml
+index 2dbdb67e3722a2161f967517497715f5f1fa2124..3787704a623b08c41e3dd8126c320c55940b764c 100644
+--- a/assets/extension/properties/resources.xml
++++ b/assets/extension/properties/resources.xml
+@@ -1,5 +1,7 @@
+ <?xml version="1.0"?>
+ <ResourceManifest>
+-    
++    <Resources id="LoadingImages">
++        <SetDefaults path="reanim" idprefix="IMAGE_REANIM_" />
++        <Image id="ZOMBIE_PAPER_PAPER1" path="Zombie_paper_paper1" />
++    </Resources>
+ </ResourceManifest>
+-        
+\ No newline at end of file
