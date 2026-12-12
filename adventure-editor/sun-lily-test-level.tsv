@@ -1,0 +1,15 @@
+PVZ-ADVENTURE 2
+level	91003	0	0	500	0	-1	0	12	0	0	0	0	祈阳百合试玩
+wave	1	0
+wave	1	0
+wave	1	0
+wave	2	0	0
+wave	2	0	2
+wave	2	0	0
+wave	2	0	2
+wave	3	0	0	2
+wave	3	0	0	2
+wave	3	0	2	2
+wave	4	0	0	2	2
+wave	9	0	0	2	4	102	102	102	102	102
+board	2	0
