@@ -1,0 +1,138 @@
+{
+  "frames": {
+    "width": 160,
+    "height": 176,
+    "indexBase": 0,
+    "order": "row-major",
+    "fps": 24
+  },
+  "anchors": {
+    "ground": {
+      "x": 82,
+      "y": 167
+    },
+    "stalkRoot": {
+      "x": 50,
+      "y": 138
+    },
+    "bodyRoot": {
+      "x": 80.5,
+      "y": 155
+    },
+    "lanternPivotStemLocal": {
+      "x": 102,
+      "y": 47
+    },
+    "storedPlantCenterLanternLocal": {
+      "x": 102,
+      "y": 83
+    },
+    "leftLeafRoot": {
+      "x": 82,
+      "y": 160
+    },
+    "rightLeafRoot": {
+      "x": 84,
+      "y": 160
+    }
+  },
+  "drawOrderBackToFront": [
+    "stalk back",
+    "right back leaf",
+    "left back leaf",
+    "body expression",
+    "right front leaf",
+    "left front leaf",
+    "stored plant when filled",
+    "lantern shell",
+    "stalk hook cap",
+    "burst particles"
+  ],
+  "hookCapClip": {
+    "x": 90,
+    "y": 28,
+    "width": 27,
+    "height": 21
+  },
+  "expressions": {
+    "asleep": "../layers/body-asleep.png",
+    "drowsy": "../layers/body-drowsy.png",
+    "awake": "../layers/body-awake.png"
+  },
+  "clips": {
+    "sleep": {
+      "atlas": "sleep-sheet.png",
+      "frames": 22,
+      "columns": 6,
+      "rows": 4,
+      "loop": false,
+      "events": {
+        "eyesHalfClosed": 4,
+        "eyesClosed": 10
+      }
+    },
+    "wake": {
+      "atlas": "wake-sheet.png",
+      "frames": 21,
+      "columns": 6,
+      "rows": 4,
+      "loop": false,
+      "events": {
+        "eyesHalfOpen": 4,
+        "eyesOpen": 9
+      }
+    },
+    "burstWake": {
+      "atlas": "burst-wake-sheet.png",
+      "frames": 26,
+      "columns": 6,
+      "rows": 5,
+      "loop": false,
+      "events": {
+        "shellBurst": 0,
+        "hideStoredPlant": 0,
+        "triggerStoredPlantEffect": 0,
+        "eyesHalfOpen": 4,
+        "eyesOpen": 9,
+        "wakeMotionComplete": 20
+      }
+    },
+    "awakeIdle": {
+      "atlas": "awake-idle-sheet.png",
+      "frames": 72,
+      "columns": 8,
+      "rows": 9,
+      "loop": true
+    },
+    "sleepIdle": {
+      "atlas": "sleep-idle-sheet.png",
+      "frames": 72,
+      "columns": 8,
+      "rows": 9,
+      "loop": true
+    }
+  },
+  "preview": {
+    "tileWidth": 80,
+    "assetScale": 0.5,
+    "sleepWake": "sleep-wake-at-game-size.gif",
+    "idleBreathing": "idle-breathing-at-game-size.gif",
+    "loadBurst": "load-burst-at-game-size.gif",
+    "loadedStill": "loaded-at-game-size.png",
+    "previewBurstFrame": 72
+  },
+  "bodyScaleComparedWithV2": 1.16,
+  "leaves": {
+    "left": {
+      "front": "../layers/leaf-left-front.png",
+      "back": "../layers/leaf-left-back.png",
+      "pivot": "leftLeafRoot"
+    },
+    "right": {
+      "front": "../layers/leaf-right-front.png",
+      "back": "../layers/leaf-right-back.png",
+      "pivot": "rightLeafRoot"
+    }
+  },
+  "storedPlantMotion": "same 72-frame sleep atlas pendant transform"
+}

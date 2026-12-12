@@ -1,0 +1,58 @@
+{
+  "canvas": {
+    "width": 1254,
+    "height": 1254,
+    "origin": "top-left"
+  },
+  "composite": "cotton-composite-v1.png",
+  "layersBackToFront": [
+    {
+      "file": "components/01-stem-base.png",
+      "label": "茎叶底座",
+      "offset": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "file": "components/02-leaf-left.png",
+      "label": "左叶",
+      "offset": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "file": "components/03-bud-right.png",
+      "label": "右侧青铃",
+      "offset": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "file": "components/04-cotton-wool.png",
+      "label": "白棉团",
+      "offset": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "file": "components/05-eyes.png",
+      "label": "眼睛",
+      "offset": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "file": "components/06-boll-bracts.png",
+      "label": "褐色苞片",
+      "offset": {
+        "x": 0,
+        "y": 0
+      }
+    }
+  ]
+}

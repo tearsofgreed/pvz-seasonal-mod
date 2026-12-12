@@ -1,0 +1,49 @@
+{
+  "name": "蜡烛魔芋",
+  "layer_canvas_px": [
+    1254,
+    1254
+  ],
+  "origin": "top-left",
+  "fill": "transparent RGBA",
+  "back_to_front": [
+    "01-stalk.png",
+    "02-leaf-left.png",
+    "03-leaf-right.png",
+    "04-fruit-and-wick.png",
+    "05-eyes-{open,half,closed}.png (choose one)",
+    "06-mouth.png",
+    "fire/07-flame-{01..06}.png (choose one)"
+  ],
+  "pivots_px": {
+    "stalk_root": [
+      608,
+      1210
+    ],
+    "fruit_attachment": [
+      608,
+      995
+    ],
+    "left_leaf_base": [
+      552,
+      1188
+    ],
+    "right_leaf_base": [
+      665,
+      1188
+    ],
+    "flame_attachment": [
+      631,
+      227
+    ]
+  },
+  "animation": {
+    "frames": 72,
+    "frame_ms": 50,
+    "loop_ms": 3600,
+    "preview_px": [
+      480,
+      480
+    ]
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "frameWidth": 240,
+  "frameHeight": 270,
+  "columns": 12,
+  "rows": 7,
+  "frameCount": 84,
+  "frameDurationMs": 50,
+  "order": "row-major",
+  "loop": true,
+  "branches": {
+    "left": {
+      "file": "leaf-left-burn.png",
+      "pivot": [135, 244],
+      "jointInComposite": [226, 247]
+    },
+    "middle": {
+      "file": "leaf-middle-burn.png",
+      "pivot": [114, 244],
+      "jointInComposite": [334, 250]
+    },
+    "right": {
+      "file": "leaf-right-burn.png",
+      "pivot": [74, 244],
+      "jointInComposite": [468, 273]
+    }
+  }
+}

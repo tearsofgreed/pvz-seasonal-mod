@@ -1,0 +1,684 @@
+diff --git a/Lawn/ChineseCampaign.h b/Lawn/ChineseCampaign.h
+new file mode 100644
+index 0000000..bb2b466
+--- /dev/null
++++ b/Lawn/ChineseCampaign.h
+@@ -0,0 +1,77 @@
++#pragma once
++
++#include "../SexyAppFramework/Graphics.h"
++#include <cstdlib>
++#include <fstream>
++#include <map>
++#include <string_view>
++
++namespace ChineseCampaign
++{
++    inline constexpr int FirstLevel = 4;
++
++    inline bool Enabled()
++    {
++        static const bool enabled = [] {
++            const char* setting = std::getenv("PVZ_ZH_CAMPAIGN");
++            return setting && std::string_view(setting) == "1";
++        }();
++        return enabled;
++    }
++
++    inline const std::map<std::string, std::string, std::less<>>& Strings()
++    {
++        static const auto strings = [] {
++            std::map<std::string, std::string, std::less<>> values;
++            std::ifstream input("zh-CN/strings.tsv");
++            for (std::string row; std::getline(input, row);)
++            {
++                const auto tab = row.find('\t');
++                if (tab == std::string::npos || row.empty() || row.front() == '#')
++                    continue;
++                if (row.back() == '\r') row.pop_back();
++                auto value = row.substr(tab + 1);
++                for (size_t newline = 0; (newline = value.find("\\n", newline)) != std::string::npos; ++newline)
++                    value.replace(newline, 2, "\n");
++                values.insert_or_assign(row.substr(0, tab), std::move(value));
++            }
++            return values;
++        }();
++        return strings;
++    }
++
++    inline SexyString Text(const SexyString& original)
++    {
++        if (Enabled())
++        {
++            const auto& strings = Strings();
++            const auto item = strings.find(original);
++            if (item != strings.end()) return item->second;
++        }
++        return original;
++    }
++
++    inline int CharacterBytes(const SexyString& text, size_t offset)
++    {
++        if (!Enabled() || offset >= text.size()) return 1;
++        const auto lead = static_cast<unsigned char>(text[offset]);
++        const int length = lead >= 0xF0 && lead < 0xF5 ? 4 : lead >= 0xE0 && lead < 0xF0 ? 3 : lead >= 0xC2 && lead < 0xE0 ? 2 : 1;
++        if (offset + length > text.size()) return 1;
++        for (int i = 1; i < length; ++i)
++            if ((static_cast<unsigned char>(text[offset + i]) & 0xC0) != 0x80) return 1;
++        return length;
++    }
++
++    inline bool NeedsFont(const SexyString& text)
++    {
++        if (!Enabled()) return false;
++        for (size_t i = 0; i < text.size(); ++i)
++            if (static_cast<unsigned char>(text[i]) >= 0xC2 && CharacterBytes(text, i) > 1) return true;
++        return false;
++    }
++
++    int Measure(const SexyString& text, int pointSize);
++    bool Draw(Sexy::Graphics* graphics, int x, int baseline, const SexyString& text, const Sexy::Color& color,
++        const Sexy::Rect* clip, int pointSize);
++    void ClearFonts();
++}
+diff --git a/LawnApp.cpp b/LawnApp.cpp
+index e71e3c2..d7615e4 100644
+--- a/LawnApp.cpp
++++ b/LawnApp.cpp
+@@ -12,6 +12,7 @@
+ #include "Lawn/ScarletWaxcap.h"
+ #include "Lawn/DreamLantern.h"
+ #include "Lawn/AdventureEditor.h"
++#include "Lawn/ChineseCampaign.h"
+ #include "Lawn/LawnCommon.h"
+ #include "Lawn/Plant.h"
+ #include "Lawn/Zombie.h"
+@@ -360,6 +361,7 @@ void LawnApp::MakeWindow()
+ {
+ 	//SexyAppBase::MakeWindow();
+ 	if (mSDLWindow != nullptr) {
++		ChineseCampaign::ClearFonts();
+ 		SDL_DestroyRenderer(mSDLRenderer);
+ 		SDL_DestroyWindow(mSDLWindow);
+ 	}
+@@ -410,7 +412,8 @@ void LawnApp::MakeWindow()
+ 
+ 	SDL_RendererLogicalPresentation presentationMode;
+ 
+-	mSDLWindow = SDL_CreateWindow(mTitle.c_str(), mWidth, mHeight, windowFlags);
++	const auto windowTitle = ChineseCampaign::Enabled() ? SexyString("植物大战僵尸 · 节日扩展") : mTitle;
++	mSDLWindow = SDL_CreateWindow(windowTitle.c_str(), mWidth, mHeight, windowFlags);
+ 	mSDLRenderer = SDL_CreateRenderer(mSDLWindow, nullptr);
+ 	SDL_SetRenderVSync(mSDLRenderer, mEnableVsync);
+ 	SDL_SetRenderLogicalPresentation(mSDLRenderer, mWidth, mHeight, SDL_LOGICAL_PRESENTATION_LETTERBOX);
+@@ -1072,6 +1075,7 @@ void LawnApp::Shutdown()
+ 
+ 		SDL_DestroyRenderer(mSDLRenderer);
+ 		SDL_DestroyWindow(mSDLWindow);
++		ChineseCampaign::ClearFonts();
+ 		SDL_Quit();
+ 
+ 		if (mDRM)
+@@ -1188,6 +1192,15 @@ void LawnApp::PreNewGame(GameMode theGameMode, bool theLookForSavedGame)
+ 			StartAdventureEditorLevel(*aLevel, true);
+ 			return;
+ 		}
++		if (ChineseCampaign::Enabled() && mPlayerInfo->HasCompletedEditorLevel(AdventureEditorLevel::LAST_HALLOWEEN_SLOT))
++		{
++			if (const auto* aFinale = FindAdventureEditorLevel(AdventureEditorLevel::LAST_HALLOWEEN_SLOT))
++			{
++				StartAdventureEditorLevel(*aFinale, false);
++				if (mBoard) mBoard->mIsReplay = true;
++				return;
++			}
++		}
+ 		if (const auto* aLevel = FindAdventureEditorOverride(mPlayerInfo->GetLevel()))
+ 		{
+ 			StartAdventureEditorLevel(*aLevel, theLookForSavedGame);
+@@ -2356,6 +2369,12 @@ static void UnlockOriginalGameProgress(LawnApp& theApp, PlayerInfo& theProfile)
+ 
+ static void InitializeModAdventureProfile(LawnApp& theApp, PlayerInfo& theProfile)
+ {
++	if (ChineseCampaign::Enabled())
++	{
++		theProfile.SetLevel(ChineseCampaign::FirstLevel);
++		theProfile.SaveDetails();
++		return;
++	}
+ 	UnlockOriginalGameProgress(theApp, theProfile);
+ 	theProfile.SetLevel(AdventureEditorLevel::FIRST_MOD_SLOT);
+ 	theProfile.mEarnedAchievements[(int)AchievementId::HomeSecurity] = true;
+@@ -2901,6 +2920,10 @@ void LawnApp::CheckForGameEnd()
+ 			{
+ 				ShowAwardScreen(AwardType::AWARD_FORLEVEL, true);
+ 			}
++			else if (ChineseCampaign::Enabled() && aLevel == FINAL_LEVEL && mPlayerInfo->GetLevel() == AdventureEditorLevel::FIRST_MOD_SLOT)
++			{
++				PreNewGame(GAMEMODE_ADVENTURE, false);
++			}
+ 			else if (aLevel == FINAL_LEVEL && mPlayerInfo->mFinishedAdventure == 1)
+ 			{
+ 				if (mPlayerInfo->mFinishedAdventure > 1)
+diff --git a/SexyAppFramework/ImageFont.cpp b/SexyAppFramework/ImageFont.cpp
+index 918000b..7ddcd77 100644
+--- a/SexyAppFramework/ImageFont.cpp
++++ b/SexyAppFramework/ImageFont.cpp
+@@ -6,9 +6,81 @@
+ #include "..\SexyAppFramework\AutoCrit.h"
+ #include "SDL3Image.h"
+ #include "../LawnApp.h"
++#include "../Lawn/ChineseCampaign.h"
++#include <SDL3_ttf/SDL_ttf.h>
++#include <cstring>
++#include <memory>
+ 
+ using namespace Sexy;
+ 
++namespace ChineseCampaign
++{
++    static std::map<int, TTF_Font*> fonts;
++    static std::map<std::pair<int, SexyString>, std::unique_ptr<MemoryImage>> images;
++
++    static TTF_Font* FontAt(int pointSize)
++    {
++        pointSize = std::clamp(pointSize, 10, 76);
++        auto& font = fonts[pointSize];
++        if (!font)
++        {
++            font = TTF_OpenFont("zh-CN/NotoSansSC.ttf", static_cast<float>(pointSize));
++            if (font) TTF_SetFontStyle(font, TTF_STYLE_BOLD);
++        }
++        return font;
++    }
++
++    int Measure(const SexyString& text, int pointSize)
++    {
++        auto* font = FontAt(pointSize);
++        int width = 0;
++        if (font) TTF_GetStringSize(font, text.data(), text.size(), &width, nullptr);
++        return width;
++    }
++
++    bool Draw(Graphics* graphics, int x, int baseline, const SexyString& text, const Color& color,
++        const Rect* clip, int pointSize)
++    {
++        auto* font = FontAt(pointSize);
++        if (!font) return false;
++        const auto key = std::make_pair(pointSize, text);
++        auto item = images.find(key);
++        if (item == images.end())
++        {
++            if (images.size() >= 384) images.clear();
++            auto* rendered = TTF_RenderText_Blended(font, text.data(), text.size(), {255, 255, 255, 255});
++            if (!rendered) return false;
++            auto* pixels = SDL_ConvertSurface(rendered, SDL_PIXELFORMAT_ARGB8888);
++            SDL_DestroySurface(rendered);
++            if (!pixels) return false;
++            std::vector<ulong> bits(pixels->w * pixels->h);
++            for (int y = 0; y < pixels->h; ++y)
++                std::memcpy(bits.data() + y * pixels->w, static_cast<const char*>(pixels->pixels) + y * pixels->pitch,
++                    pixels->w * sizeof(ulong));
++            auto image = std::make_unique<MemoryImage>(gSexyAppBase);
++            image->SetBits(bits.data(), pixels->w, pixels->h);
++            SDL_DestroySurface(pixels);
++            item = images.emplace(key, std::move(image)).first;
++        }
++        graphics->PushState();
++        if (clip) graphics->mClipRect = *clip;
++        graphics->SetColorizeImages(true);
++        graphics->SetColor(color);
++        graphics->DrawImage(item->second.get(), x, baseline - TTF_GetFontAscent(font));
++        graphics->PopState();
++        return true;
++    }
++
++    void ClearFonts()
++    {
++        images.clear();
++        for (const auto& entry : fonts)
++            if (entry.second) TTF_CloseFont(entry.second);
++        fonts.clear();
++    }
++}
++
++
+ ////
+ 
+ DataElement::DataElement() :
+@@ -1368,6 +1440,12 @@ void ImageFont::GenerateActiveFontLayers()
+ 
+ int ImageFont::StringWidth(const SexyString& theString)
+ {
++	if (ChineseCampaign::Enabled())
++	{
++		const auto localized = ChineseCampaign::Text(theString);
++		if (ChineseCampaign::NeedsFont(localized))
++			return ChineseCampaign::Measure(localized, GetAscent() + 1);
++	}
+ 	int aWidth = 0;
+ 	char aPrevChar = 0;
+ 	for(int i=0; i<(int)theString.length(); i++)
+@@ -1452,6 +1530,16 @@ static RenderCommand* gRenderHead[256];
+ 
+ void ImageFont::DrawStringEx(Graphics* g, int theX, int theY, const SexyString& theString, const Color& theColor, const Rect* theClipRect, RectList* theDrawnAreas, int* theWidth)
+ {
++	if (ChineseCampaign::Enabled())
++	{
++		const auto localized = ChineseCampaign::Text(theString);
++		if (ChineseCampaign::NeedsFont(localized) && ChineseCampaign::Draw(g, theX, theY, localized, theColor, theClipRect, GetAscent() + 1))
++		{
++			if (theWidth) *theWidth = ChineseCampaign::Measure(localized, GetAscent() + 1);
++			if (theDrawnAreas) theDrawnAreas->clear();
++			return;
++		}
++	}
+ 	AutoCrit anAutoCrit(gRenderCritSec);
+ 
+ 	int aPoolIdx;
+diff --git a/SexyAppFramework/SDL3Font.cpp b/SexyAppFramework/SDL3Font.cpp
+index fb39070..749a6b7 100644
+--- a/SexyAppFramework/SDL3Font.cpp
++++ b/SexyAppFramework/SDL3Font.cpp
+@@ -1,6 +1,7 @@
+ #include "SDL3Font.h"
+ #include "../LawnApp.h"
+ #include "Graphics.h"
++#include "../Lawn/ChineseCampaign.h"
+ 
+ using namespace Sexy;
+ 
+@@ -153,6 +154,11 @@ float SDL3Font::GetRelativeScale()
+ 
+ int SDL3Font::StringWidth(const SexyString& theString)
+ {
++	if (ChineseCampaign::Enabled())
++	{
++		const auto localized = ChineseCampaign::Text(theString);
++		if (ChineseCampaign::NeedsFont(localized)) return ChineseCampaign::Measure(localized, mPointSize);
++	}
+ 	int w = 0;
+ 	for (auto c : theString)
+ 	{
+@@ -166,6 +172,11 @@ int SDL3Font::StringWidth(const SexyString& theString)
+ 
+ void SDL3Font::DrawString(Graphics* g, int theX, int theY, const SexyString& theString, const Color& theColor, const Rect& theClipRect)
+ {
++	if (ChineseCampaign::Enabled())
++	{
++		const auto localized = ChineseCampaign::Text(theString);
++		if (ChineseCampaign::NeedsFont(localized) && ChineseCampaign::Draw(g, theX, theY, localized, theColor, &theClipRect, mPointSize)) return;
++	}
+ 	if (!mFont) return;
+ 
+ 	int x = theX;
+diff --git a/Sexy.TodLib/TodStringFile.cpp b/Sexy.TodLib/TodStringFile.cpp
+index 9702af6..05de487 100644
+--- a/Sexy.TodLib/TodStringFile.cpp
++++ b/Sexy.TodLib/TodStringFile.cpp
+@@ -1,6 +1,7 @@
+ #include "TodDebug.h"
+ #include "TodCommon.h"
+ #include "TodStringFile.h"
++#include "../Lawn/ChineseCampaign.h"
+ #include "../PakLib/PakInterface.h"
+ #include "../SexyAppFramework/Font.h"
+ 
+@@ -172,6 +173,12 @@ void TodStringListLoad(const SexyChar* theFileName)
+ //0x519410
+ SexyString TodStringListFind(const std::string& theName)
+ {
++	if (ChineseCampaign::Enabled())
++	{
++		const auto& strings = ChineseCampaign::Strings();
++		const auto item = strings.find("[" + theName + "]");
++		if (item != strings.end()) return item->second;
++	}
+ 	std::string aNameString;
+ 	aNameString = theName;
+ 
+@@ -194,7 +201,7 @@ SexyString TodStringTranslate(const SexyString& theString)
+ 		SexyString aName = theString.substr(1, theString.size() - 2);  // 取“[”与“]”中间的部分
+ 		return TodStringListFind(SexyStringToString(aName));
+ 	}
+-	return theString;
++	return ChineseCampaign::Text(theString);
+ }
+ 
+ //0x5195D0
+@@ -210,7 +217,7 @@ SexyString TodStringTranslate(const SexyChar* theString)
+ 		}
+ 		else
+ 		{
+-			return theString;
++			return ChineseCampaign::Text(theString);
+ 		}
+ 	}
+ 	else
+@@ -363,6 +370,7 @@ int TodDrawStringWrappedHelper(Graphics* g, const SexyString& theText, const Rec
+ 	while (aCurPos < theText.size())
+ 	{
+ 		aCurChar = theText[aCurPos];
++		const int characterBytes = ChineseCampaign::CharacterBytes(theText, aCurPos);
+ 		if (aCurChar == '{')  // 如果当前字符是特殊格式控制字符的起始标志（即“{”）
+ 		{
+ #ifdef _USE_WIDE_STRING
+@@ -400,7 +408,8 @@ int TodDrawStringWrappedHelper(Graphics* g, const SexyString& theText, const Rec
+ 			aCurPos++;
+ 		}
+ 
+-		aCurWidth += (*aCurrentFormat.mNewFont)->CharWidthKern(aCurChar, aPrevChar);  // 当前宽度加上当前字符的宽度
++		aCurWidth += characterBytes > 1 ? (*aCurrentFormat.mNewFont)->StringWidth(theText.substr(aCurPos, characterBytes)) :
++			(*aCurrentFormat.mNewFont)->CharWidthKern(aCurChar, aPrevChar);  // 当前宽度加上当前字符的宽度
+ 		aPrevChar = aCurChar;
+ 		if (aCurWidth > theRect.mWidth)  // 如果当前宽度超出了限制区域的宽度，则进行换行的处理
+ 		{
+@@ -437,7 +446,7 @@ int TodDrawStringWrappedHelper(Graphics* g, const SexyString& theText, const Rec
+ 			else
+ 			{
+ 				if (aCurPos < aLineFeedPos + 1)
+-					aCurPos++;  // 确保每行至少有 1 个字符
++					aCurPos += characterBytes;  // 确保每行至少有 1 个字符
+ 
+ 				aLineWidth = TodWriteWordWrappedHelper(
+ 					g,
+@@ -466,7 +475,7 @@ int TodDrawStringWrappedHelper(Graphics* g, const SexyString& theText, const Rec
+ 		}
+ 		else  // 当前宽度未超过限制区域宽度时
+ 		{
+-			aCurPos++;  // 继续下一个字符
++			aCurPos += characterBytes;  // 继续下一个字符
+ 		}
+ 	}
+ 
+diff --git a/SexyAppFramework/Graphics.cpp b/SexyAppFramework/Graphics.cpp
+index bfc0f8a..a32c301 100644
+--- a/SexyAppFramework/Graphics.cpp
++++ b/SexyAppFramework/Graphics.cpp
+@@ -1,4 +1,5 @@
+ #include "Graphics.h"
++#include "../Lawn/ChineseCampaign.h"
+ #include "Image.h"
+ #include "Font.h"
+ #include "DDImage.h"
+@@ -1407,6 +1408,7 @@ int	Graphics::WriteWordWrapped(const Rect& theRect, const SexyString& theLine, i
+ 	while (aCurPos < theLine.length())
+ 	{	
+ 		aCurChar = theLine[aCurPos];
++		const int characterBytes = ChineseCampaign::CharacterBytes(theLine, aCurPos);
+ 		if(aCurChar==_S('^') && mWriteColoredString) // Handle special color modifier
+ 		{
+ 			if(aCurPos+1<theLine.length())
+@@ -1429,7 +1431,7 @@ int	Graphics::WriteWordWrapped(const Rect& theRect, const SexyString& theLine, i
+ 			aCurPos++; // skip enter on next go round
+ 		}
+ 
+-		aCurWidth += aFont->CharWidthKern(aCurChar, aPrevChar);
++		aCurWidth += characterBytes > 1 ? aFont->StringWidth(theLine.substr(aCurPos, characterBytes)) : aFont->CharWidthKern(aCurChar, aPrevChar);
+ 		aPrevChar = aCurChar;
+ 
+ 		if(aCurWidth > theRect.mWidth) // need to wrap
+@@ -1466,7 +1468,7 @@ int	Graphics::WriteWordWrapped(const Rect& theRect, const SexyString& theLine, i
+ 			else
+ 			{
+ 				if((int)aCurPos<aLineStartPos+1)
+-					aCurPos++; // ensure at least one character gets written
++					aCurPos += characterBytes; // ensure at least one character gets written
+ 
+ 				aWrittenWidth = WriteWordWrappedHelper(this, theLine, theRect.mX + anIndentX, theRect.mY + aYOffset, theRect.mWidth, 
+ 					theJustification, true, aLineStartPos, aCurPos-aLineStartPos, anOrigColorInt, theMaxChars);
+@@ -1491,7 +1493,7 @@ int	Graphics::WriteWordWrapped(const Rect& theRect, const SexyString& theLine, i
+ 			aYOffset += theLineSpacing;
+ 		}
+ 		else
+-			aCurPos++;
++			aCurPos += characterBytes;
+ 	}
+ 
+ 	if(aLineStartPos<(int)theLine.length()) // write the last piece
+diff --git a/Lawn/Widget/GameSelector.cpp b/Lawn/Widget/GameSelector.cpp
+index 6538b27..476c782 100644
+--- a/Lawn/Widget/GameSelector.cpp
++++ b/Lawn/Widget/GameSelector.cpp
+@@ -4,6 +4,7 @@
+ #include "../ZenGarden.h"
+ #include "GameSelector.h"
+ #include "../../LawnApp.h"
++#include "../../Lawn/ChineseCampaign.h"
+ #include "AlmanacDialog.h"
+ #include "../../Resources.h"
+ #include "../System/Music.h"
+@@ -776,6 +777,23 @@ void GameSelector::Draw(Graphics* g)
+ #endif
+ 
+ 	aSelectorReanim->DrawRenderGroup(g, RENDER_GROUP_NORMAL);
++	if (ChineseCampaign::Enabled() && mSelectorState != SelectorAnimState::SELECTOR_OPEN)
++	{
++		const auto label = [g](const NewLawnButton* button, const char* text, int width) {
++			if (!button->mVisible) return;
++			const int centerX = button->mX + button->mWidth / 2;
++			const int centerY = button->mY + button->mHeight / 2 - 6;
++			g->SetColor(Color(48, 52, 46, 240));
++			g->FillRect(centerX - width / 2, centerY - 15, width, 31);
++			g->SetColor(Color(246, 242, 198));
++			g->SetFont(FONT_BRIANNETOD16);
++			g->DrawString(text, centerX - FONT_BRIANNETOD16->StringWidth(text) / 2, centerY + 7);
++		};
++		label(mAdventureButton, "冒险模式", 152);
++		label(mMinigameButton, "迷你游戏", 145);
++		label(mPuzzleButton, "益智模式", 138);
++		label(mSurvivalButton, "生存模式", 128);
++	}
+ 
+ 	Reanimation* aWoodSignReanim = mApp->ReanimationGet(mWoodSignID);
+ 	aWoodSignReanim->DrawRenderGroup(g, RENDER_GROUP_NORMAL);
+diff --git a/Lawn/ToolTipWidget.cpp b/Lawn/ToolTipWidget.cpp
+index 2898dae..a9bf09f 100644
+--- a/Lawn/ToolTipWidget.cpp
++++ b/Lawn/ToolTipWidget.cpp
+@@ -1,5 +1,6 @@
+ #include "../Resources.h"
+ #include "ToolTipWidget.h"
++#include "ChineseCampaign.h"
+ #include "../GameConstants.h"
+ #include "../Sexy.TodLib/TodCommon.h"
+ #include "../SexyAppFramework/Font.h"
+@@ -26,6 +27,25 @@ ToolTipWidget::ToolTipWidget()
+ //0x51A530
+ void ToolTipWidget::GetLines(std::vector<SexyString>& theLines)
+ {
++    if (ChineseCampaign::NeedsFont(mLabel))
++    {
++        const int width = (std::max)(mGetsLinesWidth, 155);
++        SexyString line;
++        for (size_t offset = 0; offset < mLabel.size();)
++        {
++            const int bytes = ChineseCampaign::CharacterBytes(mLabel, offset);
++            const SexyString character = mLabel.substr(offset, bytes);
++            if (character == "\n" || (!line.empty() && FONT_PICO129->StringWidth(line + character) > width))
++            {
++                theLines.push_back(line);
++                line.clear();
++            }
++            if (character != "\n" && (!line.empty() || character != " ")) line += character;
++            offset += bytes;
++        }
++        if (!line.empty()) theLines.push_back(line);
++        return;
++    }
+ 	int aLineWidth = 0;
+ 	unsigned int aIndexStart = 0;
+ 	unsigned int aIndexInLine = 0;
+diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
+index 7be1a4e..c219824 100644
+--- a/Lawn/Plant.cpp
++++ b/Lawn/Plant.cpp
+@@ -1,6 +1,7 @@
+ 
+ #include "Coin.h"
+ #include "Plant.h"
++#include "ChineseCampaign.h"
+ #include "ScarletWaxcap.h"
+ #include "DreamLantern.h"
+ #include "Dandelion.h"
+@@ -9784,55 +9785,55 @@ int Plant::GetCost(SeedType theSeedType, SeedType theImitaterType)
+ SexyString Plant::GetNameString(SeedType theSeedType, SeedType theImitaterType)
+ {
+     if (theSeedType == SeedType::SEED_EASTER_EGG_PULT)
+-        return _S("Easter Egg Pult");
++        return ChineseCampaign::Text(_S("Easter Egg Pult"));
+     if (theSeedType == SeedType::SEED_HALLOWEEN_LANTERN)
+-        return _S("Halloween Lantern");
++        return ChineseCampaign::Text(_S("Halloween Lantern"));
+     if (theSeedType == SeedType::SEED_TRELLIS)
+-        return _S("Trellis");
++        return ChineseCampaign::Text(_S("Trellis"));
+     if (theSeedType == SeedType::SEED_MOSS)
+-        return _S("Moss");
++        return ChineseCampaign::Text(_S("Moss"));
+     if (theSeedType == SeedType::SEED_SNOW_FIR)
+-        return _S("Snow Fir");
++        return ChineseCampaign::Text(_S("Snow Fir"));
+     if (theSeedType == SeedType::SEED_CHRISTMAS_TREE)
+-        return _S("Christmas Tree");
++        return ChineseCampaign::Text(_S("Christmas Tree"));
+     if (theSeedType == SeedType::SEED_MISTLETOE_TRELLIS)
+-        return _S("Mistletoe Trellis");
++        return ChineseCampaign::Text(_S("Mistletoe Trellis"));
+     if (theSeedType == SEED_THORN_TRELLIS)
+-        return _S("Thorn Trellis");
++        return ChineseCampaign::Text(_S("Thorn Trellis"));
+     if (theSeedType == SEED_SUN_PITCHER)
+-        return _S("Sun Pitcher");
++        return ChineseCampaign::Text(_S("Sun Pitcher"));
+     if (theSeedType == SEED_SUN_LILY)
+-        return _S("Sun-Praying Lily");
++        return ChineseCampaign::Text(_S("Sun-Praying Lily"));
+     if (theSeedType == SEED_SUN_BOUQUET)
+-        return _S("Sun Bouquet");
++        return ChineseCampaign::Text(_S("Sun Bouquet"));
+     if (theSeedType == SEED_SLEEP_BEAN)
+-        return _S("Sleep Bean");
++        return ChineseCampaign::Text(_S("Sleep Bean"));
+     if (theSeedType == SEED_DREAM_LANTERN)
+-        return _S("Dream Lantern Sprout");
++        return ChineseCampaign::Text(_S("Dream Lantern Sprout"));
+     if (theSeedType == SEED_ROYAL_WATER_LILY)
+-        return _S("Royal Water Lily");
++        return ChineseCampaign::Text(_S("Royal Water Lily"));
+     if (theSeedType == SEED_FLYING_UMBRELLA)
+-        return _S("Flying Umbrella");
++        return ChineseCampaign::Text(_S("Flying Umbrella"));
+     if (theSeedType == SEED_DANDELION)
+-        return _S("Dandelion");
++        return ChineseCampaign::Text(_S("Dandelion"));
+     if (theSeedType == SEED_WISP_SAPLING)
+-        return _S("Wisp Sapling");
++        return ChineseCampaign::Text(_S("Wisp Sapling"));
+     if (theSeedType == SEED_CANDLE_KONJAC)
+-        return _S("Candle Konjac");
++        return ChineseCampaign::Text(_S("Candle Konjac"));
+     if (theSeedType == SEED_GHOSTFIRE)
+-        return _S("Ghostfire Bloom");
++        return ChineseCampaign::Text(_S("Ghostfire Bloom"));
+     if (theSeedType == SEED_BAMBOO_FIRECRACKER)
+-        return _S("Bamboo Firecracker");
++        return ChineseCampaign::Text(_S("Bamboo Firecracker"));
+     if (theSeedType == SEED_WATER_GHOST)
+-        return _S("Phantom Waterwort");
++        return ChineseCampaign::Text(_S("Phantom Waterwort"));
+     if (theSeedType == SEED_FESTIVAL_MARIGOLD)
+-        return _S("Festival Marigold");
++        return ChineseCampaign::Text(_S("Festival Marigold"));
+     if (theSeedType == SEED_SCARLET_WAXCAP)
+-        return _S("Scarlet Waxcap");
++        return ChineseCampaign::Text(_S("Scarlet Waxcap"));
+     if (theSeedType == SEED_DREAMSONG)
+-        return _S("Dreamsong Shroom");
++        return ChineseCampaign::Text(_S("Dreamsong Shroom"));
+     if (theSeedType == SEED_SUN_CORONA)
+-        return _S("Sun Corona Pitcher");
++        return ChineseCampaign::Text(_S("Sun Corona Pitcher"));
+ 
+     const PlantDefinition& aPlantDef = GetPlantDefinition(theSeedType);
+     SexyString aName = StrFormat(_S("[%s]"), aPlantDef.mPlantName);
+@@ -9851,55 +9852,55 @@ SexyString Plant::GetNameString(SeedType theSeedType, SeedType theImitaterType)
+ SexyString Plant::GetToolTip(SeedType theSeedType)
+ {
+     if (theSeedType == SEED_FLYING_UMBRELLA)
+-        return _S("Plant on an Umbrella Leaf. Click the base, then a tile, to guard its surrounding 3x3 area. Click the base again to redeploy.");
++        return ChineseCampaign::Text(_S("Plant on an Umbrella Leaf. Click the base, then a tile, to guard its surrounding 3x3 area. Click the base again to redeploy."));
+     if (theSeedType == SEED_DANDELION)
+-        return _S("Wind or a Blover scatters eight seeds downwind. Each bursts like a Cherry Bomb on landing. Dandelion disappears after releasing them.");
++        return ChineseCampaign::Text(_S("Wind or a Blover scatters eight seeds downwind. Each bursts like a Cherry Bomb on landing. Dandelion disappears after releasing them."));
+     if (theSeedType == SeedType::SEED_EASTER_EGG_PULT)
+-        return _S("Lobs seven random eggs, including Doom, Gift and Stink eggs. Plant on a Melon-pult.");
++        return ChineseCampaign::Text(_S("Lobs seven random eggs, including Doom, Gift and Stink eggs. Plant on a Melon-pult."));
+     if (theSeedType == SeedType::SEED_HALLOWEEN_LANTERN)
+-        return _S("Each second, follows the unfrozen zombie closest to the house. Clears fog and reveals invisible zombies. Combines a Plantern and its Pumpkin. Limit one.");
++        return ChineseCampaign::Text(_S("Each second, follows the unfrozen zombie closest to the house. Clears fog and reveals invisible zombies. Combines a Plantern and its Pumpkin. Limit one."));
+     if (theSeedType == SeedType::SEED_TRELLIS)
+-        return _S("A trellis platform. Plants go directly on top, like a Flower Pot; Flower Pot and oversized plants such as Cob Cannon cannot. Upper shooters only hit airborne zombies in their own row.");
++        return ChineseCampaign::Text(_S("A trellis platform. Plants go directly on top, like a Flower Pot; Flower Pot and oversized plants such as Cob Cannon cannot. Upper shooters only hit airborne zombies in their own row."));
+     if (theSeedType == SeedType::SEED_MOSS)
+-        return _S("Melts one icy tile, then disappears. Zombies take damage while walking over it.");
++        return ChineseCampaign::Text(_S("Melts one icy tile, then disappears. Zombies take damage while walking over it."));
+     if (theSeedType == SeedType::SEED_SNOW_FIR)
+-        return _S("A tall blocker that stops vaulting zombies, but has only normal plant health.");
++        return ChineseCampaign::Text(_S("A tall blocker that stops vaulting zombies, but has only normal plant health."));
+     if (theSeedType == SeedType::SEED_CHRISTMAS_TREE)
+-        return _S("Plant on a Snow Fir. Only one can exist. Homing stars can hit flying zombies. Blocks vaulting zombies.");
++        return ChineseCampaign::Text(_S("Plant on a Snow Fir. Only one can exist. Homing stars can hit flying zombies. Blocks vaulting zombies."));
+     if (theSeedType == SeedType::SEED_MISTLETOE_TRELLIS)
+-        return _S("Each berry makes a small sun. Plant on a Trellis.");
++        return ChineseCampaign::Text(_S("Each berry makes a small sun. Plant on a Trellis."));
+     if (theSeedType == SEED_THORN_TRELLIS)
+-        return _S("Plant on a Trellis. Wall-nut toughness. Biting zombies take Spikeweed damage.");
++        return ChineseCampaign::Text(_S("Plant on a Trellis. Wall-nut toughness. Biting zombies take Spikeweed damage."));
+     if (theSeedType == SEED_SUN_PITCHER)
+-        return _S("Automatically collects landed sun in the surrounding 3 by 3 tiles.");
++        return ChineseCampaign::Text(_S("Automatically collects landed sun in the surrounding 3 by 3 tiles."));
+     if (theSeedType == SEED_SUN_LILY)
+-        return _S("Each adds 5 to every sky sun and increases sky sun drop rate by 10%. Bonuses stack up to five times.");
++        return ChineseCampaign::Text(_S("Each adds 5 to every sky sun and increases sky sun drop rate by 10%. Bonuses stack up to five times."));
+     if (theSeedType == SEED_ROYAL_WATER_LILY)
+-        return _S("Upgrades four empty Lily Pads in a 2x2 square. Supports plants, including Cob Cannon and ground traps.");
++        return ChineseCampaign::Text(_S("Upgrades four empty Lily Pads in a 2x2 square. Supports plants, including Cob Cannon and ground traps."));
+     if (theSeedType == SEED_WISP_SAPLING)
+-        return _S("Lights one green wisp per second and automatically releases all five when charged. The wisps light fog and can hit flying zombies.");
++        return ChineseCampaign::Text(_S("Lights one green wisp per second and automatically releases all five when charged. The wisps light fog and can hit flying zombies."));
+     if (theSeedType == SEED_CANDLE_KONJAC)
+-        return _S("Burns for 20 seconds and lights like Torchwood. Wisps move three times as fast, grow 50% larger, and deal double damage. Bonuses do not stack.");
++        return ChineseCampaign::Text(_S("Burns for 20 seconds and lights like Torchwood. Wisps move three times as fast, grow 50% larger, and deal double damage. Bonuses do not stack."));
+     if (theSeedType == SEED_GHOSTFIRE)
+-        return _S("Lights like Torchwood. Its wandering flames can hit flying zombies and freeze slowed targets. Cyan peas slow their target. Snow peas thaw into normal peas.");
++        return ChineseCampaign::Text(_S("Lights like Torchwood. Its wandering flames can hit flying zombies and freeze slowed targets. Cyan peas slow their target. Snow peas thaw into normal peas."));
+     if (theSeedType == SEED_BAMBOO_FIRECRACKER)
+-        return _S("Click to aim during the five-second fuse. Lands at a random tile if you do not pick one.");
++        return ChineseCampaign::Text(_S("Click to aim during the five-second fuse. Lands at a random tile if you do not pick one."));
+     if (theSeedType == SEED_WATER_GHOST)
+-        return _S("Plant in an empty pool tile. Zombies pass through. Only a shovel can remove it. Its tips burn when planted at night.");
++        return ChineseCampaign::Text(_S("Plant in an empty pool tile. Zombies pass through. Only a shovel can remove it. Its tips burn when planted at night."));
+     if (theSeedType == SEED_FESTIVAL_MARIGOLD)
+-        return _S("Plant on a Marigold. Click notes to collect seven pitches. Repeated pitches fire a melody. With all seven, sings and fires to the lawn music. Limit one.");
++        return ChineseCampaign::Text(_S("Plant on a Marigold. Click notes to collect seven pitches. Repeated pitches fire a melody. With all seven, sings and fires to the lawn music. Limit one."));
+     if (theSeedType == SEED_SLEEP_BEAN)
+-        return _S("Puts an awake mushroom to sleep, day or night. Coffee Bean wakes it.");
++        return ChineseCampaign::Text(_S("Puts an awake mushroom to sleep, day or night. Coffee Bean wakes it."));
+     if (theSeedType == SEED_DREAM_LANTERN)
+-        return _S("Sleep Bean makes a yellow note and a lantern. Store one instant plant. Tap the lantern, let a zombie hit it, or use Coffee Bean to release the effect.");
++        return ChineseCampaign::Text(_S("Sleep Bean makes a yellow note and a lantern. Store one instant plant. Tap the lantern, let a zombie hit it, or use Coffee Bean to release the effect."));
+     if (theSeedType == SEED_SCARLET_WAXCAP)
+-        return _S("Fires piercing spores and hides from nearby zombies. Tap its cap three times to release its attacking spirit. After the spirit returns, wake it with Coffee Bean.");
++        return ChineseCampaign::Text(_S("Fires piercing spores and hides from nearby zombies. Tap its cap three times to release its attacking spirit. After the spirit returns, wake it with Coffee Bean."));
+     if (theSeedType == SEED_DREAMSONG)
+-        return _S("Awake: blocks like a Wall-nut. Asleep: fires piercing spores. Starts asleep by day and awake at night. Coffee Bean wakes it; Sleep Bean puts it to sleep.");
++        return ChineseCampaign::Text(_S("Awake: blocks like a Wall-nut. Asleep: fires piercing spores. Starts asleep by day and awake at night. Coffee Bean wakes it; Sleep Bean puts it to sleep."));
+     if (theSeedType == SEED_SUN_BOUQUET)
+-        return _S("Upgrade a Sun-Praying Lily with five or more on the lawn. Consumes all lilies. Limit one. Doubles sun made by plants and enlarges sun by 75%.");
++        return ChineseCampaign::Text(_S("Upgrade a Sun-Praying Lily with five or more on the lawn. Consumes all lilies. Limit one. Doubles sun made by plants and enlarges sun by 75%."));
+     if (theSeedType == SEED_SUN_CORONA)
+-        return _S("Plant on a Sun Pitcher. Click to charge and fire. Every three shots cost 5 sun.");
++        return ChineseCampaign::Text(_S("Plant on a Sun Pitcher. Click to charge and fire. Every three shots cost 5 sun."));
+ 
+     const PlantDefinition& aPlantDef = GetPlantDefinition(theSeedType);
+     SexyString aToolTip = StrFormat(_S("[%s_TOOLTIP]"), aPlantDef.mPlantName);

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>青焰豌豆换色预览</title>
+  <style>
+    body {
+      margin: 0 auto;
+      max-width: 52rem;
+      padding: 2.5rem 1.25rem;
+      background: #142826;
+      color: #eef8f5;
+      font-family: system-ui, sans-serif;
+    }
+    h1 { margin: 0 0 .5rem; font-size: 1.5rem; }
+    p { margin: 0 0 1.5rem; color: #c5dbd5; }
+    .frames {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+      gap: 1rem;
+    }
+    figure {
+      margin: 0;
+      padding: 1rem;
+      border-radius: .5rem;
+      background: #203c36;
+      text-align: center;
+    }
+    .flame {
+      display: block;
+      width: 174px;
+      height: 117px;
+      margin: 0 auto .75rem;
+      filter: url(#cyan-fire);
+    }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" aria-hidden="true" style="position: absolute">
+    <defs>
+      <filter id="cyan-fire" color-interpolation-filters="sRGB">
+        <feColorMatrix type="matrix" values="
+          .2126 .7152 .0722 0 0
+          .2126 .7152 .0722 0 0
+          .2126 .7152 .0722 0 0
+          0     0     0     1 0" />
+        <feComponentTransfer>
+          <feFuncR type="table" tableValues="0.0275 0.0353 0.0863 0.1961 0.4157" />
+          <feFuncG type="table" tableValues="0.3255 0.3961 0.6118 0.8627 0.9137" />
+          <feFuncB type="table" tableValues="0.3961 0.4745 0.6118 0.7882 0.8745" />
+          <feFuncA type="identity" />
+        </feComponentTransfer>
+      </filter>
+    </defs>
+  </svg>
+  <main>
+    <h1>青焰豌豆换色预览</h1>
+    <p>原版燃烧豌豆贴图直接套用青色映射，按三倍放大显示。</p>
+    <div class="frames">
+      <figure>
+        <img class="flame" src="../../.pvz-build/easter-concept-qa/torchwood/FirePea_flame1.png" alt="青焰豌豆的第一张原版贴图">
+        <figcaption>第一帧</figcaption>
+      </figure>
+      <figure>
+        <img class="flame" src="../../.pvz-build/easter-concept-qa/torchwood/FirePea_flame2.png" alt="青焰豌豆的第二张原版贴图">
+        <figcaption>第二帧</figcaption>
+      </figure>
+      <figure>
+        <img class="flame" src="../../.pvz-build/easter-concept-qa/torchwood/FirePea_flame3.png" alt="青焰豌豆的第三张原版贴图">
+        <figcaption>第三帧</figcaption>
+      </figure>
+    </div>
+  </main>
+</body>
+</html>

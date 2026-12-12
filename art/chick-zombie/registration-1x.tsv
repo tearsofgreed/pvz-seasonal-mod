@@ -1,0 +1,12 @@
+part	width_1x	height_1x	pivot_x	pivot_y	tip_x	tip_y
+chick-hood	77	86	34.0	61.0		
+chick-torso	56	65	24.6	10.4		
+chick-tail	33	35	6.3	25.6		
+near-wing	38	39	30.4	6.2		
+far-wing	34	33	27.2	5.3		
+near-thigh	18	27	12.2	3.8	8.6	23.0
+near-shin	10	30	5.2	3.0	4.4	26.7
+near-foot	28	22	20.7	4.4		
+far-thigh	16	28	10.9	3.9	7.7	23.8
+far-shin	9	25	4.8	2.5	4.0	22.3
+far-foot	25	22	18.5	4.4		

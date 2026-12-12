@@ -1,0 +1,17 @@
+PVZ-ADVENTURE 2
+level	91021	0	0	3000	0	-1	0	6	0	0	0	0	Dreamsong daytime
+wave	4	0	0	0	2
+wave	4	0	0	0	2
+wave	4	0	0	0	2
+wave	4	0	0	0	2
+wave	4	0	0	0	2
+wave	4	0	0	0	2
+board	0	0
+level	91022	0	1	3000	0	-1	0	6	0	0	0	0	Dreamsong nighttime
+wave	4	0	0	0	2
+wave	4	0	0	0	2
+wave	4	0	0	0	2
+wave	4	0	0	0	2
+wave	4	0	0	0	2
+wave	4	0	0	0	2
+board	0	0

@@ -1,0 +1,168 @@
+{
+  "canvas": {
+    "width": 1080,
+    "height": 1330
+  },
+  "coordinates": "坐标以像素计，左上角为原点，向右为 X 正方向，向下为 Y 正方向。图层按数组顺序从底到顶绘制。",
+  "transform": "底图 x、y 为左上角。种子的 pivotX、pivotY 是贴图内的旋转支点，x、y 是该支点在画布上的位置，先以支点为中心按 scaleY 纵向缩放，再顺时针旋转 rotationDegrees 度。",
+  "layers": [
+    {
+      "file": "plant-base.png",
+      "x": 88,
+      "y": 522
+    },
+    {
+      "file": "seeds/seed-01.png",
+      "x": 436,
+      "y": 611,
+      "pivotX": 96.882,
+      "pivotY": 207.792,
+      "rotationDegrees": -81.6071,
+      "scaleY": 1.2685185185185186
+    },
+    {
+      "file": "seeds/seed-02.png",
+      "x": 430,
+      "y": 600,
+      "pivotX": 115.77,
+      "pivotY": 181.044,
+      "rotationDegrees": -65.8252,
+      "scaleY": 2.00531914893617
+    },
+    {
+      "file": "seeds/seed-03.png",
+      "x": 432,
+      "y": 586,
+      "pivotX": 110.852,
+      "pivotY": 220.298,
+      "rotationDegrees": -47.3801,
+      "scaleY": 1.8733624454148472
+    },
+    {
+      "file": "seeds/seed-04.png",
+      "x": 442,
+      "y": 574,
+      "pivotX": 108.29,
+      "pivotY": 176.229,
+      "rotationDegrees": -29.5738,
+      "scaleY": 2.7704918032786887
+    },
+    {
+      "file": "seeds/seed-05.png",
+      "x": 462,
+      "y": 565,
+      "pivotX": 118.32,
+      "pivotY": 184.896,
+      "rotationDegrees": -15.2551,
+      "scaleY": 2.8125
+    },
+    {
+      "file": "seeds/seed-06.png",
+      "x": 483,
+      "y": 558,
+      "pivotX": 113.68,
+      "pivotY": 184.896,
+      "rotationDegrees": -1.4523,
+      "scaleY": 2.8229166666666665
+    },
+    {
+      "file": "seeds/seed-07.png",
+      "x": 503,
+      "y": 556,
+      "pivotX": 117.3,
+      "pivotY": 182.97,
+      "rotationDegrees": 12.9314,
+      "scaleY": 2.7263157894736842
+    },
+    {
+      "file": "seeds/seed-08.png",
+      "x": 522,
+      "y": 558,
+      "pivotX": 107.004,
+      "pivotY": 228.956,
+      "rotationDegrees": 28.8427,
+      "scaleY": 1.9621848739495797
+    },
+    {
+      "file": "seeds/seed-09.png",
+      "x": 531,
+      "y": 567,
+      "pivotX": 113.442,
+      "pivotY": 226.07,
+      "rotationDegrees": 46.0581,
+      "scaleY": 1.6936170212765957
+    },
+    {
+      "file": "seeds/seed-10.png",
+      "x": 531,
+      "y": 581,
+      "pivotX": 90.134,
+      "pivotY": 192.4,
+      "rotationDegrees": 62.0885,
+      "scaleY": 1.555
+    },
+    {
+      "file": "seeds/seed-11.png",
+      "x": 447,
+      "y": 603,
+      "pivotX": 83.398,
+      "pivotY": 166.426,
+      "rotationDegrees": -59.1026,
+      "scaleY": 1.2716763005780347
+    },
+    {
+      "file": "seeds/seed-12.png",
+      "x": 452,
+      "y": 594,
+      "pivotX": 86.73,
+      "pivotY": 140.598,
+      "rotationDegrees": -34.1359,
+      "scaleY": 2.232876712328767
+    },
+    {
+      "file": "seeds/seed-13.png",
+      "x": 470,
+      "y": 583,
+      "pivotX": 93.84,
+      "pivotY": 146.376,
+      "rotationDegrees": -13.2405,
+      "scaleY": 2.6315789473684212
+    },
+    {
+      "file": "seeds/seed-14.png",
+      "x": 493,
+      "y": 578,
+      "pivotX": 91.098,
+      "pivotY": 195.286,
+      "rotationDegrees": 6.4347,
+      "scaleY": 1.9556650246305418
+    },
+    {
+      "file": "seeds/seed-15.png",
+      "x": 514,
+      "y": 582,
+      "pivotX": 88.2,
+      "pivotY": 143.487,
+      "rotationDegrees": 23.4679,
+      "scaleY": 2.2885906040268456
+    },
+    {
+      "file": "seeds/seed-16.png",
+      "x": 515,
+      "y": 587,
+      "pivotX": 85.988,
+      "pivotY": 171.236,
+      "rotationDegrees": 37.0304,
+      "scaleY": 1.1910112359550562
+    },
+    {
+      "file": "seeds/seed-17.png",
+      "x": 481,
+      "y": 594,
+      "pivotX": 80.58,
+      "pivotY": 126.153,
+      "rotationDegrees": -7.3524,
+      "scaleY": 1.8244274809160306
+    }
+  ]
+}

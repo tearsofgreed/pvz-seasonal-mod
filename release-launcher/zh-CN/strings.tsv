@@ -1,0 +1,569 @@
+# 方括号内为资源键，其余为界面中的固定原文。使用 UTF-8，制表符分隔。
+[PEASHOOTER]	豌豆射手
+[PEASHOOTER_TOOLTIP]	向前发射豌豆。
+[SUNFLOWER]	向日葵
+[SUNFLOWER_TOOLTIP]	产出阳光。
+[CHERRY_BOMB]	樱桃炸弹
+[CHERRY_BOMB_TOOLTIP]	炸飞周围的僵尸。
+[WALL_NUT]	坚果
+[WALL_NUT_TOOLTIP]	拦住僵尸，保护身后的植物。
+[REPEATER]	双发射手
+[REPEATER_TOOLTIP]	每次发射两颗豌豆。
+[POTATO_MINE]	土豆地雷
+[POTATO_MINE_TOOLTIP]	需要准备时间，被踩到后爆炸。
+[SNOW_PEA]	寒冰射手
+[SNOW_PEA_TOOLTIP]	发射能减速的冰豌豆。
+[CHOMPER]	大嘴花
+[CHOMPER_TOOLTIP]	吞下靠近的单个僵尸，咀嚼时无法攻击。
+[PUFF_SHROOM]	小喷菇
+[PUFF_SHROOM_TOOLTIP]	发射短程孢子。
+[SUN_SHROOM]	阳光菇
+[SUN_SHROOM_TOOLTIP]	幼年产生小阳光，长大后产生普通阳光。
+[FUME_SHROOM]	大喷菇
+[FUME_SHROOM_TOOLTIP]	发射能穿透的烟雾。
+[GRAVE_BUSTER]	墓碑吞噬者
+[GRAVE_BUSTER_TOOLTIP]	吃掉所在格的墓碑。
+[HYPNO_SHROOM]	魅惑菇
+[HYPNO_SHROOM_TOOLTIP]	吃掉它的僵尸会调转方向。
+[SCAREDY_SHROOM]	胆小菇
+[SCAREDY_SHROOM_TOOLTIP]	远程发射孢子，有僵尸靠近时会躲起来。
+[ICE_SHROOM]	寒冰菇
+[ICE_SHROOM_TOOLTIP]	短暂冻结全场僵尸。
+[DOOM_SHROOM]	毁灭菇
+[DOOM_SHROOM_TOOLTIP]	造成大范围爆炸，并留下弹坑。
+[LILY_PAD]	睡莲
+[LILY_PAD_TOOLTIP]	让陆生植物可以种在水上。
+[SQUASH]	窝瓜
+[SQUASH_TOOLTIP]	压扁附近的僵尸。
+[THREEPEATER]	三线射手
+[THREEPEATER_TOOLTIP]	同时向三条路线发射豌豆。
+[TANGLE_KELP]	缠绕水草
+[TANGLE_KELP_TOOLTIP]	把靠近的水中僵尸拖下水。
+[JALAPENO]	火爆辣椒
+[JALAPENO_TOOLTIP]	烧掉整行僵尸。
+[SPIKEWEED]	地刺
+[SPIKEWEED_TOOLTIP]	扎伤踩过的僵尸，并可刺破车胎。
+[TORCHWOOD]	火炬树桩
+[TORCHWOOD_TOOLTIP]	点燃穿过的豌豆，在雾中提供照明。
+[TALL_NUT]	高坚果
+[TALL_NUT_TOOLTIP]	耐久很高，并能挡住跳跃的僵尸。
+[SEA_SHROOM]	海蘑菇
+[SEA_SHROOM_TOOLTIP]	种在水上，发射短程孢子。
+[PLANTERN]	灯笼草
+[PLANTERN_TOOLTIP]	照亮周围的雾。
+[CACTUS]	仙人掌
+[CACTUS_TOOLTIP]	发射尖刺，可扎破气球。
+[BLOVER]	三叶草
+[BLOVER_TOOLTIP]	吹散浓雾和气球僵尸。
+[SPLIT_PEA]	裂荚射手
+[SPLIT_PEA_TOOLTIP]	向前后两个方向发射豌豆。
+[STARFRUIT]	杨桃
+[STARFRUIT_TOOLTIP]	向五个方向发射星星。
+[PUMPKIN]	南瓜罩
+[PUMPKIN_TOOLTIP]	罩住同格植物，替它们承受攻击。
+[MAGNET_SHROOM]	磁力菇
+[MAGNET_SHROOM_TOOLTIP]	吸走僵尸的金属装备。
+[CABBAGE_PULT]	卷心菜投手
+[CABBAGE_PULT_TOOLTIP]	向同排僵尸抛出卷心菜。
+[FLOWER_POT]	花盆
+[FLOWER_POT_TOOLTIP]	在屋顶承托植物。
+[KERNEL_PULT]	玉米投手
+[KERNEL_PULT_TOOLTIP]	投出玉米粒，有时会投出定身的黄油。
+[GARLIC]	大蒜
+[GARLIC_TOOLTIP]	被啃咬后使僵尸换行。
+[UMBRELLA_LEAF]	叶子保护伞
+[UMBRELLA_LEAF_TOOLTIP]	保护附近植物，拦截蹦极僵尸和篮球。
+[MARIGOLD]	金盏花
+[MARIGOLD_TOOLTIP]	产出银币或金币。
+[MELON_PULT]	西瓜投手
+[MELON_PULT_TOOLTIP]	抛出能造成溅射伤害的西瓜。
+[GATLING_PEA]	机枪射手
+[GATLING_PEA_TOOLTIP]	在双发射手上升级，每次发射四颗豌豆。
+[TWIN_SUNFLOWER]	双子向日葵
+[TWIN_SUNFLOWER_TOOLTIP]	在向日葵上升级，产出两份阳光。
+[GLOOM_SHROOM]	忧郁菇
+[GLOOM_SHROOM_TOOLTIP]	在大喷菇上升级，快速攻击周围的僵尸。
+[CATTAIL]	香蒲
+[CATTAIL_TOOLTIP]	在睡莲上升级，发射能攻击气球的追踪尖刺。
+[WINTER_MELON]	冰西瓜投手
+[WINTER_MELON_TOOLTIP]	在西瓜投手上升级，造成范围伤害与减速。
+[GOLD_MAGNET]	吸金磁
+[GOLD_MAGNET_TOOLTIP]	在磁力菇上升级，自动收集硬币和钻石。
+[SPIKEROCK]	地刺王
+[SPIKEROCK_TOOLTIP]	在地刺上升级，伤害和承受碾压的次数更高。
+[COB_CANNON]	玉米加农炮
+[COB_CANNON_TOOLTIP]	在两株相邻的玉米投手上升级，点击并选择落点开炮。
+[IMITATER]	模仿者
+[IMITATER_TOOLTIP]	复制一张卡片，拥有独立的冷却时间。
+[COFFEE_BEAN]	咖啡豆
+[COFFEE_BEAN_TOOLTIP]	唤醒睡着的蘑菇。
+[EXPLODE_O_NUT]	爆炸坚果
+[EXPLODE_O_NUT_TOOLTIP]	滚动并在接触僵尸时爆炸。
+[GIANT_WALLNUT]	巨型坚果
+[SPROUT]	幼苗
+[MARIGOLD_SPROUT]	金盏花幼苗
+[ZOMBIE]	普通僵尸
+[FLAG_ZOMBIE]	旗帜僵尸
+[CONEHEAD_ZOMBIE]	路障僵尸
+[BUCKETHEAD_ZOMBIE]	铁桶僵尸
+[POLE_VAULTING_ZOMBIE]	撑杆僵尸
+[NEWSPAPER_ZOMBIE]	读报僵尸
+[SCREEN_DOOR_ZOMBIE]	铁栅门僵尸
+[FOOTBALL_ZOMBIE]	橄榄球僵尸
+[DANCING_ZOMBIE]	舞王僵尸
+[BACKUP_DANCER]	伴舞僵尸
+[DUCKY_TUBE_ZOMBIE]	救生圈僵尸
+[SNORKEL_ZOMBIE]	潜水僵尸
+[ZOMBONI]	冰车僵尸
+[ZOMBIE_BOBSLED_TEAM]	雪橇僵尸小队
+[DOLPHIN_RIDER_ZOMBIE]	海豚骑士僵尸
+[JACK_IN_THE_BOX_ZOMBIE]	玩偶匣僵尸
+[BALLOON_ZOMBIE]	气球僵尸
+[DIGGER_ZOMBIE]	矿工僵尸
+[POGO_ZOMBIE]	跳跳僵尸
+[ZOMBIE_YETI]	雪人僵尸
+[BUNGEE_ZOMBIE]	蹦极僵尸
+[LADDER_ZOMBIE]	梯子僵尸
+[CATAPULT_ZOMBIE]	投石车僵尸
+[GARGANTUAR]	巨人僵尸
+[REDEYED_GARGANTUAR]	红眼巨人
+[IMP]	小鬼僵尸
+[BOSS]	僵王博士
+[REINDEER_ZOMBIE]	驯鹿僵尸
+[CATRINA_ZOMBIE]	卡特里娜夫人
+[CHICK_ZOMBIE]	小鸡僵尸
+[RABBIT_ZOMBIE]	兔子僵尸
+[SANTA_SLEIGH_ZOMBIE]	圣诞老人僵尸
+[CHRISTMAS_IMP]	圣诞地精僵尸
+[MARIGOLD_CANOPY_ZOMBIE]	抬花篷僵尸
+[MENU_BUTTON]	菜单
+[DIALOG_WARNING]	提示
+[DIALOG_BUTTON_OK]	确定
+[DIALOG_BUTTON_CANCEL]	取消
+[DIALOG_BUTTON_YES]	是
+[DIALOG_BUTTON_NO]	否
+[BUTTON_OK]	确定
+[BUTTON_CANCEL]	取消
+[BUTTON_YES]	是
+[BUTTON_NO]	否
+[NEW_PLANT]	你获得了新植物！
+[NEXT_LEVEL_BUTTON]	下一关
+[CONTINUE_BUTTON]	继续
+[VIEW_ALMANAC_BUTTON]	查看图鉴
+[MAIN_MENU_BUTTON]	主菜单
+[AWARD_MAIN_MENU_BUTTON]	主菜单
+[REPICK_BUTTON]	重新选择
+[SHOVEL]	铲子
+[GOT_SHOVEL]	你获得了铲子！
+[SHOVEL_DESCRIPTION]	挖掉一株植物，为另一株腾出位置。
+[FOUND_NOTE]	你发现了一张纸条：
+[SUBURBAN_ALMANAC]	植物与僵尸图鉴
+[FOUND_SUBURBAN_ALMANAC]	你获得了图鉴！
+[SUBURBAN_ALMANAC_DESCRIPTION]	记录已经遇到的植物和僵尸。
+[KEYS]	疯狂戴夫的车钥匙
+[FOUND_KEYS]	你找到了疯狂戴夫的车钥匙！
+[KEYS_DESCRIPTION]	现在可以去疯狂戴夫的商店了！
+[VASE]	神秘花瓶
+[FOUND_VASE]	你找到了神秘花瓶！
+[VASE_DESCRIPTION]	砸罐子模式已开放。
+[WATERING_CAN]	水壶
+[FOUND_WATERING_CAN]	你获得了水壶！
+[WATERING_CAN_DESCRIPTION]	禅境花园已开放。
+[TACO]	墨西哥卷饼
+[FOUND_TACO]	你找到了一份墨西哥卷饼！
+[TACO_DESCRIPTION]	这份卷饼能拿来做什么？
+[WATERING_CAN_TOOLTIP]	给植物浇水
+[FERTILIZER_TOOLTIP]	给植物施肥
+[TREE_FERTILIZER_TOOLTIP]	喂养智慧树
+[BUG_SPRAY_TOOLTIP]	喷洒杀虫剂
+[PHONOGRAPH_TOOLTIP]	播放音乐
+[CHOCOLATE_TOOLTIP]	巧克力
+[GLOVE_TOOLTIP]	移动植物
+[MONEY_SIGN_TOOLTIP]	出售植物
+[WHEELBARROW_TOOLTIP]	运送植物
+[NEXT_GARDEN_TOOLTIP]	前往其他花园
+[SHOVEL_TOOLTIP]	挖掉植物
+[WAITING_FOR_SEED]	冷却中……
+[NOT_ENOUGH_SUN]	阳光不足
+[REQUIRES_REPEATER]	需要双发射手
+[REQUIRES_MELONPULT]	需要西瓜投手
+[REQUIRES_SUNFLOWER]	需要向日葵
+[REQUIRES_SPIKEWEED]	需要地刺
+[REQUIRES_KERNELPULTS]	需要两株玉米投手
+[REQUIRES_MAGNETSHROOM]	需要磁力菇
+[REQUIRES_FUMESHROOM]	需要大喷菇
+[REQUIRES_LILY_PAD]	需要睡莲
+[WAITING_TO_REFRESH]	等待冷却
+[CLICK_TO_VIEW]	点击查看
+[LETS_ROCK_BUTTON]	开始战斗
+[VIEW_LAWN]	查看草坪
+[ALMANAC_BUTTON]	图鉴
+[SHOP_BUTTON]	商店
+[CLOSE_BUTTON]	关闭
+[ALMANAC_INDEX]	图鉴目录
+[VIEW_PLANTS]	查看植物
+[VIEW_ZOMBIES]	查看僵尸
+[BACK_TO_MENU]	返回菜单
+[ROLL_CREDITS]	观看制作名单
+[PAGE_X]	第 {PAGE} 页
+[RESTART_BUTTON]	重新开始
+[RESTART_LABEL]	重新开始
+[NEW_GAME_BUTTON]	新游戏
+[LEAVE_BUTTON]	离开
+[QUIT_BUTTON]	退出
+[QUIT_MESSAGE]	确定退出游戏吗？
+[QUIT_HEADER]	退出游戏
+[AWW_YEAH_BUTTON]	好啊！
+[NAH_BUTTON]	算了
+[MORE_SEEDS_HEADER]	增加卡槽？
+[MORE_SEEDS_BODY]	要增加可携带的植物卡槽吗？
+[STORE_NEXT_LEVEL_BUTTON]	下一关
+[STORE_MAIN_MENU_BUTTON]	主菜单
+[STORE_BACK_TO_GAME]	返回游戏
+[STORE_BACK_TO_ZEN]	返回
+[SEED_CHOOSER_UPGRADE_WARNING]	没有选 {UPGRADE_FROM}，仍要携带 {UPGRADE_TO} 吗？
+[SEED_CHOOSER_SEEING_STARS_WARNING]	没有选择杨桃，仍要开始吗？
+[SEED_CHOOSER_LILY_WARNING]	没有选择睡莲，仍要开始吗？
+[SEED_CHOOSER_ART_WALLNUT_WARNING]	没有选择坚果，仍要开始吗？
+[SEED_CHOOSER_ART_2_WARNING]	没有带齐杨桃、叶子保护伞和坚果，仍要开始吗？
+[SEED_CHOOSER_FLYER_WARNING]	没有选择对付气球僵尸的植物，仍要开始吗？
+[SEED_CHOOSER_SUN_WARNING]	没有选择产阳光的植物，仍要开始吗？
+[SEED_CHOOSER_NIGHT_SUN_WARNING]	夜间没有自然阳光。确定不带向日葵吗？
+[SEED_CHOOSER_PUFFSHROOM_WARNING]	这关没有小喷菇会很难。仍要开始吗？
+[SEED_CHOOSER_POOL_WARNING]	没有选择水生植物，仍要开始吗？
+[SEED_CHOOSER_ROOF_WARNING]	没有选择花盆，仍要开始吗？
+[LEVEL]	关卡
+[GAME_OVER]	游戏结束
+[LOADING]	正在加载……
+[BACK_TO_GAME]	返回游戏
+[RESTART_LEVEL_BUTTON]	重开本关
+[CHOOSE_SEED_TO_COPY]	选择要复制的植物
+[NOT_ALLOWED_ON_THIS_LEVEL]	本关不可用
+[NOCTURNAL_WARNING]	夜行植物，白天会睡着
+[NOT_RECOMMENDED_FOR_LEVEL]	本关不推荐
+[CHOOSE_YOUR_PLANTS]	选择要带的植物
+[START_ONSLAUGHT]	开始防守
+[CONTINUE_ONSLAUGHT]	继续防守
+[NOT_ENCOUNTERED_YET_DESCRIPTION]	尚未遇到
+[CLICK_TO_CONTINUE]	点击继续
+[SOLD_OUT]	已售罄
+[COMING_SOON]	即将推出
+[RESTART_LEVEL_HEADER]	重开本关？
+[RESTART_PUZZLE_HEADER]	重开谜题？
+[RESTART_CHALLENGE_HEADER]	重开挑战？
+[RESTART_SURVIVAL_HEADER]	重开生存关？
+[RESTART_LEVEL_BODY]	要从头再打这一关吗？
+[RESTART_PUZZLE_BODY]	要从头再解这道谜题吗？
+[RESTART_CHALLENGE_BODY]	要从头再打这项挑战吗？
+[RESTART_SURVIVAL_BODY]	要从头再打这一场生存关吗？
+[RESTART_LEVEL]	确定重开本关吗？
+[NEW_GAME_HEADER]	开始新游戏？
+[NEW_GAME]	确定开始新游戏吗？
+[OPTIONS_MUSIC_LABEL]	音乐
+[OPTIONS_SOUNDFX]	音效
+[OPTIONS_3D_ACCELERATION]	图形加速
+[OPTIONS_FULL_SCREEN]	全屏显示
+[ALMANAC_HEADER]	图鉴
+[CONTINUE_GAME_HEADER]	继续游戏？
+[CONTINUE_GAME_OR_RESTART]	继续上次的对局，还是从本关开头重来？
+[CONTINUE_GAME]	继续上次的对局，还是开始一局新游戏？
+[LEVELS_COMPLETED]	%s - %s
+[ADVENTURE_COMPLETE_HEADER]	原版冒险已通关
+[ADVENTURE_COMPLETE_BODY]	更多迷你游戏、益智关和生存关已开放，戴夫的商店也有新商品。
+[NOW_YOU_CAN_PLAY]	你现在可以游玩 {MODE} 了！
+[NOT_ENOUGH_MONEY]	金币不足
+[NOW_YOU_CAN_CHOOSE_X_SEEDS]	现在每关可以携带 %d 种植物！
+[ADVICE_MORE_ZOMBIES]	更多僵尸正在接近！
+[ADVICE_CLICK_ON_SUN]	点击飘落的阳光来收集它！
+[ADVICE_GRAVEBUSTERS_ON_GRAVES]	墓碑吞噬者只能种在墓碑上。
+[ADVICE_LILYPAD_ON_WATER]	睡莲只能种在水上。
+[ADVICE_TANGLEKELP_ON_WATER]	缠绕水草只能种在水中。
+[ADVICE_SEASHROOM_ON_WATER]	海蘑菇只能种在水上。
+[ADVICE_POTATO_MINE_ON_LILY]	土豆地雷不能种在睡莲上。
+[ADVICE_NOT_PASSED_LINE]	请把坚果放在发球线左侧。
+[ADVICE_ONLY_ON_REPEATERS]	只能种在双发射手上。
+[ADVICE_ONLY_ON_MELONPULT]	只能种在西瓜投手上。
+[ADVICE_ONLY_ON_SUNFLOWER]	只能种在向日葵上。
+[ADVICE_ONLY_ON_SPIKEWEED]	只能种在地刺上。
+[ADVICE_ONLY_ON_KERNELPULT]	需要两株横向相邻的玉米投手。
+[ADVICE_ONLY_ON_MAGNETSHROOM]	只能种在磁力菇上。
+[ADVICE_ONLY_ON_FUMESHROOM]	只能种在大喷菇上。
+[ADVICE_ONLY_ON_LILYPAD]	只能种在睡莲上。
+[ADVICE_PLANT_NEED_POT1]	屋顶只能在花盆里种植物。
+[ADVICE_PLANT_NEED_POT2]	请先放一个花盆。
+[ADVICE_PLANT_NOT_ON_GRAVE]	墓碑挡住了这个格子。
+[ADVICE_PLANT_NOT_ON_CRATER]	弹坑里不能种植物。
+[ADVICE_CANT_PLANT_THERE]	这里不能种植。
+[ADVICE_PLANT_NOT_ON_WATER]	请先放一株睡莲。
+[ADVICE_PLANTING_NEED_SLEEPING]	咖啡豆只能用来唤醒睡着的蘑菇。
+[ADVICE_PLANTING_NEEDS_GROUND]	地刺必须种在坚实的地面上。
+[ADVICE_MORE_SUNFLOWERS]	多种向日葵就能更快积攒阳光！
+[ADVICE_SHOVEL_REFRESH]	铲子还在冷却。
+[ADVICE_HUGE_WAVE]	一大波僵尸即将来袭！
+[ADVICE_CLICK_PEASHOOTER]	点击豌豆射手，再种一株！
+[ADVICE_PLANT_SUNFLOWER1]	向日葵是重要的阳光来源！
+[ADVICE_PLANT_SUNFLOWER2]	试着种至少三株向日葵。
+[ADVICE_PLANT_SUNFLOWER3]	至少种三株向日葵来应付僵尸进攻。
+[ADVICE_PLANT_SUNFLOWER4]	试着种至少三株向日葵。
+[ADVICE_PLANT_SUNFLOWER5]	多种向日葵可以提高守住草坪的机会。
+[ADVICE_CLICK_SEED_PACKET]	点击一张植物卡来选中它。
+[ADVICE_ENOUGH_SUN]	阳光足够种下一株植物了！
+[ADVICE_CLICK_ON_GRASS]	点击草坪来种下植物！
+[ADVICE_PLANTED_PEASHOOTER]	做得好！
+[ADVICE_ZOMBIE_ONSLAUGHT]	别让僵尸进屋！
+[ADVICE_CLICK_SHOVEL]	点击铲子拿起它！
+[ADVICE_CLICK_PLANT]	点击植物来挖掉它！
+[ADVICE_KEEP_DIGGING]	继续挖，把草坪清空！
+[ADVICE_CLICKED_ON_SUN]	继续收集阳光，就能种更多植物。
+[ADVICE_CLICKED_ON_COIN]	把金币攒起来，去商店买东西！
+[ADVICE_SEED_REFRESH]	植物卡还在冷却，请稍等。
+[ADVICE_CANT_AFFORD_PLANT]	阳光不足！
+[ADVICE_PLANT_NEEDS_REPEATER]	先种双发射手。
+[ADVICE_PLANT_NEEDS_MELONPULT]	先种西瓜投手。
+[ADVICE_PLANT_NEEDS_SUNFLOWER]	先种向日葵。
+[ADVICE_PLANT_NEEDS_SPIKEWEED]	先种地刺。
+[ADVICE_PLANT_NEEDS_KERNELPULT]	先种两株相邻的玉米投手。
+[ADVICE_PLANT_NEEDS_MAGNETSHROOM]	先种磁力菇。
+[ADVICE_PLANT_NEEDS_FUMESHROOM]	先种大喷菇。
+[ADVICE_PLANT_NEEDS_LILYPAD]	先种睡莲。
+[ADVICE_ALMOST_THERE]	快要成功了！
+[ADVICE_PEASHOOTER_DIED]	豌豆射手被吃掉了！可以把它种得更靠左一些。
+[ADVICE_FOUND_PLANT]	你找到了一株禅境花园的植物！
+[ADVICE_FOUND_CHOCOLATE]	你找到了巧克力！喂给蜗牛能让它暂时加速。
+[ADVICE_SURVIVE_FLAGS]	你能守住 {FLAGS} 面旗吗？
+[ADVICE_SURVIVE_ENDLESS]	你能守住多少面旗？
+[ADVICE_BUNGEES_INCOMING]	蹦极僵尸来袭！
+[SUCCESSFULLY_DEFENDED]	已成功守住 {FLAGS}
+[FLAGS_COMPLETED]	已守住 {FLAGS}
+[CRAZY_DAVE_201]	晚上好，{PLAYER_NAME}。
+[CRAZY_DAVE_202]	那些僵尸还是不肯罢休，对吧？
+[CRAZY_DAVE_203]	晚上的打法跟白天不太一样。
+[CRAZY_DAVE_204]	天上不会再落下阳光。
+[CRAZY_DAVE_205]	不过向日葵还是会产阳光的。
+[CRAZY_DAVE_206]	好在你手头已经有小喷菇了。
+[CRAZY_DAVE_207]	能种多少就种多少，准没错！
+[CRAZY_DAVE_301]	嘿，你找到我的车钥匙了！
+[CRAZY_DAVE_302]	你知道这意味着什么吧……
+[CRAZY_DAVE_303]	疯狂戴夫的小商店开张啦！{MOUTH_SMALL_SMILE}
+[CRAZY_DAVE_304]	来看看有什么喜欢的东西！{MOUTH_SMALL_SMILE}
+[CRAZY_DAVE_401]	玩过敲僵尸吗？
+[CRAZY_DAVE_402]	有点像打地鼠。
+[CRAZY_DAVE_403]	就是那些会在你草地上打洞的小家伙。
+[CRAZY_DAVE_404]	但今天冒出来的是僵尸。
+[CRAZY_DAVE_405]	{SHOW_HAMMER}拿上一把木槌，铲子用不上了。
+[CRAZY_DAVE_406]	这一回就看你的啦！{MOUTH_BIG_SMILE}{SCREAM}
+[CRAZY_DAVE_501]	看来僵尸不打算继续走前院了。
+[CRAZY_DAVE_502]	它们改从后院来啦。
+[CRAZY_DAVE_503]	更麻烦的是，蘑菇现在可派不上用场。
+[CRAZY_DAVE_504]	大白天的，它们都在睡觉！
+[CRAZY_DAVE_505]	这下可真热闹了！
+[CRAZY_DAVE_601]	你找到了我的神奇卷饼！{SCREAM2}
+[CRAZY_DAVE_602]	{SHOW_MONEYBAG}一定要给我！我出 1000 枚金币！
+[CRAZY_DAVE_603]	好耶！卷饼是我的了！{SCREAM}
+[CRAZY_DAVE_604]	你问我为什么花这么多钱买卷饼？
+[CRAZY_DAVE_605]	{SHAKE}因为我可是疯狂戴夫！{MOUTH_BIG_SMILE}
+[CRAZY_DAVE_606]	来店里看看吧，我进了些新货！
+[CRAZY_DAVE_801]	你知道吗，他们以前都叫我雾中人。
+[CRAZY_DAVE_802]	因为我老爱从雾里跳出来吓唬人！{MOUTH_BIG_SMILE}
+[CRAZY_DAVE_803]	唉，真怀念那时候。{MOUTH_SMALL_SMILE}
+[CRAZY_DAVE_1101]	怎么突然这么暗了？
+[CRAZY_DAVE_1102]	感觉不太妙。
+[CRAZY_DAVE_1103]	祝你撑过今晚！
+[CRAZY_DAVE_1201]	哇，它们竟然爬上屋顶了！
+[CRAZY_DAVE_1202]	这群僵尸还真有毅力。
+[CRAZY_DAVE_1203]	屋顶有斜坡，记得用卷心菜投手。
+[CRAZY_DAVE_1204]	记住这一点就好办了！
+[CRAZY_DAVE_1301]	禅境花园很不错吧？
+[CRAZY_DAVE_1302]	随时都可以从主菜单进去看看。
+[CRAZY_DAVE_1303]	先说正事，咱们还得守住房子！
+[CRAZY_DAVE_1304]	我先提醒你一下……
+[CRAZY_DAVE_1305]	下一关可能会让你头疼。
+[CRAZY_DAVE_1306]	因为蹦极僵尸会接二连三地来。
+[CRAZY_DAVE_1307]	我最讨厌蹦极僵尸了！{SCREAM2}
+[CRAZY_DAVE_1308]	看到它们就烦！
+[CRAZY_DAVE_1309]	从来没有这么烦过！
+[CRAZY_DAVE_1310]	真想让它们快点滚蛋！
+[CRAZY_DAVE_1311]	瞧，这不就来了吗！
+[CRAZY_DAVE_1401]	嘿，你已经攒了 {MONEY} 枚金币！
+[CRAZY_DAVE_1402]	攒到 {UPGRADE_COST}，我就卖你一个好东西！
+[CRAZY_DAVE_1501]	想多买一个植物卡槽吗？
+[CRAZY_DAVE_1502]	只要 {UPGRADE_COST}，每关就能多带一张卡。
+[CRAZY_DAVE_1503]	{NO_CLICK}你觉得怎么样？
+[CRAZY_DAVE_1510]	好嘞！等你攒够 {UPGRADE_COST}，还可以增加第八个卡槽！
+[CRAZY_DAVE_1511]	回头见！
+[CRAZY_DAVE_1520]	那就下次再说吧！
+[CRAZY_DAVE_1551]	想再增加一个卡槽吗？
+[CRAZY_DAVE_1552]	花 {UPGRADE_COST}，每关就能带八张卡。
+[CRAZY_DAVE_1553]	{NO_CLICK}怎么样？
+[CRAZY_DAVE_1560]	好嘞！
+[CRAZY_DAVE_1570]	那就下次吧！
+[CRAZY_DAVE_1601]	好家伙，僵尸还在往这边来！
+[CRAZY_DAVE_1602]	这回我想替你选几张牌。
+[CRAZY_DAVE_1603]	就选这三张！
+[CRAZY_DAVE_2100]	看看，你找到水壶啦！
+[CRAZY_DAVE_2101]	送你一个自己的禅境花园！
+[CRAZY_DAVE_2102]	我再给你两株幼苗当开张礼物！
+[CRAZY_DAVE_2103]	等它们长大，会给你一些报酬。
+[CRAZY_DAVE_2104]	玩得开心！
+[CRAZY_DAVE_2300]	糟糕，他来了。
+[CRAZY_DAVE_2301]	准备好。
+[CRAZY_DAVE_2302]	这一仗可不好打！
+[CRAZY_DAVE_2303]	听好，我知道他的弱点：
+[CRAZY_DAVE_2304]	要打他的胰脏！
+[CRAZY_DAVE_2305]	等等，那好像是另一个家伙……
+[CRAZY_DAVE_2306]	你得……呃……踢他的……
+Mod Adventure!	节日冒险！
+Mod Plants	新增植物
+Original Plants	原版植物
+Mod Zombies	新增僵尸
+Original Zombies	原版僵尸
+Easter Egg Pult	彩蛋投手
+Halloween Lantern	万圣节南瓜灯
+Trellis	支架
+Moss	苔藓
+Snow Fir	雪杉
+Christmas Tree	圣诞树
+Mistletoe Trellis	槲寄生支架
+Thorn Trellis	荆棘支架
+Sun Pitcher	阳光猪笼草
+Sun-Praying Lily	祈阳百合
+Sun Bouquet	丰阳百合
+Sleep Bean	瞌睡豆
+Dream Lantern Sprout	梦灯芽
+Royal Water Lily	王莲
+Flying Umbrella	旋翼莴苣
+Dandelion	蒲公英
+Wisp Sapling	鬼火树
+Candle Konjac	蜡烛魔芋
+Ghostfire Bloom	鬼火花
+Bamboo Firecracker	爆竹
+Phantom Waterwort	幽魂藻
+Festival Marigold	节庆万寿菊
+Scarlet Waxcap	绯红湿伞
+Dreamsong Shroom	梦谣菇
+Sun Corona Pitcher	日冕猪笼草
+Reindeer Zombie	驯鹿僵尸
+Marigold Canopy Zombie	抬花篷僵尸
+Rabbit Zombie	兔子僵尸
+Chick Zombie	小鸡僵尸
+Madam Catrina	卡特里娜夫人
+Santa Zombie	圣诞老人僵尸
+Christmas Imp	圣诞地精僵尸
+Plant on an Umbrella Leaf. Click the base, then a tile, to guard its surrounding 3x3 area. Click the base again to redeploy.	在叶子保护伞上升级。点击底座再选格，保护目标格周围 3×3。再次点击底座可改派。
+Wind or a Blover scatters eight seeds downwind. Each bursts like a Cherry Bomb on landing. Dandelion disappears after releasing them.	大风或三叶草会吹出八颗种子，落地时按樱桃炸弹结算。脱籽后蒲公英消失。
+Lobs seven random eggs, including Doom, Gift and Stink eggs. Plant on a Melon-pult.	在西瓜投手上升级，投出七种随机彩蛋。
+Each second, follows the unfrozen zombie closest to the house. Clears fog and reveals invisible zombies. Combines a Plantern and its Pumpkin. Limit one.	用灯笼草和同格南瓜罩合成。追踪最靠近房屋且未冻结的僵尸，照亮雾区并使隐形僵尸显形。全场限一盏。
+A trellis platform. Plants go directly on top, like a Flower Pot; Flower Pot and oversized plants such as Cob Cannon cannot. Upper shooters only hit airborne zombies in their own row.	上层可以直接种植物。花盆、玉米加农炮等大型植物须留在地面。上层直射植物只能攻击本行的空中目标。
+Melts one icy tile, then disappears. Zombies take damage while walking over it.	融化一格冰后消失。踩过它的僵尸会受伤。
+A tall blocker that stops vaulting zombies, but has only normal plant health.	拦住试图跳过它的僵尸，耐久和普通植物相同。
+Plant on a Snow Fir. Only one can exist. Homing stars can hit flying zombies. Blocks vaulting zombies.	在雪杉上升级。追踪星星可以对空，并拦住跳跃的僵尸。全场限一株。
+Each berry makes a small sun. Plant on a Trellis.	在支架上升级，每颗果实产一份小阳光。
+Plant on a Trellis. Wall-nut toughness. Biting zombies take Spikeweed damage.	在支架上升级，拥有坚果的耐久，使啃咬的僵尸受到地刺伤害。
+Automatically collects landed sun in the surrounding 3 by 3 tiles.	自动收取周围 3×3 格内已经落稳的阳光。
+Each adds 5 to every sky sun and increases sky sun drop rate by 10%. Bonuses stack up to five times.	每株让自然掉落的阳光增加 5 点，并加快掉落速度 10%。最多叠加五株。
+Upgrades four empty Lily Pads in a 2x2 square. Supports plants, including Cob Cannon and ground traps.	用 2×2 方块内的四株空睡莲升级，可承托玉米加农炮和地刺等植物。
+Lights one green wisp per second and automatically releases all five when charged. The wisps light fog and can hit flying zombies.	每秒点亮一团绿火，五团蓄满后自动齐射。鬼火能驱雾并攻击空中目标。
+Burns for 20 seconds and lights like Torchwood. Wisps move three times as fast, grow 50% larger, and deal double damage. Bonuses do not stack.	燃烧 20 秒，照明范围与火炬树桩相同。鬼火速度变为 3 倍，大小变为 1.5 倍，伤害翻倍。加成不叠加。
+Lights like Torchwood. Its wandering flames can hit flying zombies and freeze slowed targets. Cyan peas slow their target. Snow peas thaw into normal peas.	照亮雾区，青火能攻击空中目标并冻结已经减速的敌人。青焰豌豆可减速，冰豌豆穿过花冠会解冻。
+Click to aim during the five-second fuse. Lands at a random tile if you do not pick one.	点燃后的五秒内可选择落点。超时后随机落下。
+Plant in an empty pool tile. Zombies pass through. Only a shovel can remove it. Its tips burn when planted at night.	种在空水格，减速穿过同格的水中僵尸。夜间被减速的目标死亡时生成粉火。
+Plant on a Marigold. Click notes to collect seven pitches. Repeated pitches fire a melody. With all seven, sings and fires to the lawn music. Limit one.	在金盏花上升级。拾齐七种音符后随乐曲主旋律发射穿透弹。全场限一株。
+Puts an awake mushroom to sleep, day or night. Coffee Bean wakes it.	让清醒的蘑菇入睡，咖啡豆可将其唤醒。
+Sleep Bean makes a yellow note and a lantern. Store one instant plant. Tap the lantern, let a zombie hit it, or use Coffee Bean to release the effect.	用瞌睡豆使其入睡可生成音符并装填一张一次性植物卡。点击、啃咬或咖啡豆可触发破泡。
+Fires piercing spores and hides from nearby zombies. Tap its cap three times to release its attacking spirit. After the spirit returns, wake it with Coffee Bean.	发射穿透孢子并躲避近身僵尸。点三次伞盖释放灵魂，灵魂归来后可用咖啡豆唤醒。
+Awake: blocks like a Wall-nut. Asleep: fires piercing spores. Starts asleep by day and awake at night. Coffee Bean wakes it; Sleep Bean puts it to sleep.	清醒时充当路障，睡着时发射穿透孢子。咖啡豆可唤醒，瞌睡豆可使它入睡。
+Upgrade a Sun-Praying Lily with five or more on the lawn. Consumes all lilies. Limit one. Doubles sun made by plants and enlarges sun by 75%.	场上至少五株祈阳百合才可升级，其余祈阳百合会被消耗。植物新产的阳光面值翻倍，阳光与日冕弹显示大小增加 75%。
+Plant on a Sun Pitcher. Click to charge and fire. Every three shots cost 5 sun.	在阳光猪笼草上升级，点击蓄力开火。每组发射三枚弹体，消耗 5 阳光。
+She sings when another zombie and a grave share her lane. A normal zombie rises from the grave for each zombie lost while she sings.	同排存在其他僵尸和墓碑时会唱歌。唱歌期间，同排每死去一只敌对僵尸便从墓碑唤起一只普通僵尸。
+[CLICK_TO_START]	点击开始
+[ENTER_YOUR_NAME]	请输入名字
+[ENTER_UNIQUE_PLAYER_NAME]	这个名字已被使用，请换一个。
+[NEW_USER]	新建玩家
+[SURVIVAL_LOCKED_MESSAGE]	继续推进冒险即可解锁生存模式。
+[PUZZLE_LOCKED_MESSAGE]	继续推进冒险即可解锁益智模式。
+[ZEN_GARDEN]	禅境花园
+[SURVIVAL_DAY_NORMAL]	生存：白天
+[SURVIVAL_NIGHT_NORMAL]	生存：夜晚
+[SURVIVAL_POOL_NORMAL]	生存：泳池
+[SURVIVAL_FOG_NORMAL]	生存：浓雾
+[SURVIVAL_ROOF_NORMAL]	生存：屋顶
+[SURVIVAL_DAY_HARD]	生存：白天（困难）
+[SURVIVAL_NIGHT_HARD]	生存：夜晚（困难）
+[SURVIVAL_POOL_HARD]	生存：泳池（困难）
+[SURVIVAL_FOG_HARD]	生存：浓雾（困难）
+[SURVIVAL_ROOF_HARD]	生存：屋顶（困难）
+[SURVIVAL_DAY_ENDLESS]	生存：白天（无尽）
+[SURVIVAL_NIGHT_ENDLESS]	生存：夜晚（无尽）
+[SURVIVAL_POOL_ENDLESS]	生存：泳池（无尽）
+[SURVIVAL_FOG_ENDLESS]	生存：浓雾（无尽）
+[SURVIVAL_ROOF_ENDLESS]	生存：屋顶（无尽）
+[FINAL_BOSS]	僵王博士的复仇
+Ready!	准备！
+Set!	预备！
+Plant!	种植！
+Change User	切换玩家
+Options	选项
+Help	帮助
+Music Volume	音乐音量
+Sound Volume	音效音量
+Back to Main Menu	返回主菜单
+Back to Game	返回游戏
+Start Adventure	开始冒险
+Adventure Mode	冒险模式
+Exit	退出
+Yes	是
+No	否
+Cancel	取消
+OK	确定
+Paused	游戏暂停
+Fast Forward	加速
+Normal Speed	正常速度
+Canopy Zombies	抬花篷僵尸
+Runs toward your plants and jumps over low obstacles. Tall blockers can break its antlers and stop the leap.	会奔跑并跳过低矮障碍。高坚果等高障碍能撞断鹿角、阻止它跳跃。
+Two zombies carry a flower canopy that shields ground zombies underneath from lobbed shots. Attacking the canopy can break the cover.	两只僵尸抬着花篷，掩护篷下的地面僵尸抵挡抛射。击破花篷就能解除掩护。
+Rushes down a land lane in a group of five to eight. Its speed matches a Football Zombie, and its toughness matches a Conehead Zombie.	每批五到八只，沿同一条陆路冲锋。跑速相当于橄榄球僵尸，耐久相当于路障僵尸。
+Flies over plants while its chick costume is intact. When the costume breaks, it falls, gets up, and attacks from the ground.	小鸡头套完好时会飞过植物。头套破损后坠地，起身后步行啃咬。
+He keeps a tally of his eggs. The hens keep a separate tally of the ones he still owes them.	他把扔出去的蛋记在账本上。母鸡们也有一本账，专记他还欠多少个。
+She leaves the porch light on for trick-or-treaters. The zombies always come dressed as themselves.	她总亮着门灯，等来讨糖的客人。僵尸们年年都来，年年扮成自己。
+He calls himself upper management. The plants downstairs would like a word.	他自称高层管理。楼下的植物想找他谈谈。
+Moss calls it a warm welcome. The ice takes it personally.	苔藓管这叫热情招待。冰觉得他是故意的。
+Snow Fir insists he passed the height requirement fair and square. The tape measure was just standing in a little snow.	雪杉坚称自己的身高完全达标。量身高的尺子不过是刚好立在一小堆雪上。
+Every January he takes down the star. Every January it comes back with better aim.	每年一月他都摘下树顶的星。每年一月，那颗星都会飞回来，而且一年比一年瞄得准。
+His idea of a holiday bonus is a little sun. He insists it's very competitive.	他发的节日奖金是一小团阳光。他坚称这待遇很有竞争力。
+He picks up every sun he finds. He says it's just good lawn manners.	他看见阳光就顺手捡起。他说这是草坪上最基本的礼貌。
+She asks the sky for more sun every morning. The sky has started recognizing her voice.	她每天早上向天空多讨一点阳光。现在她一开口，天空就知道是谁了。
+He offers three shots for five sun. He finds customers make up their minds faster when he turns around to demonstrate.	五点阳光，开三炮。他发现只要转身演示一下，顾客就会更快拿定主意。
+He polished his welcome sign all morning. The thorns make it surprisingly hard to read up close.	他花了一早上擦亮欢迎牌，可惜荆棘太多，凑近了反倒看不清。
+She asked five lilies to pose for a group photo. Somehow she wound up being the whole group.	她喊了五株百合来拍合照，也不知怎么回事，最后整张合照都是她。
+He has never finished a bedtime story. He considers that a five-star review.	他从没讲完过一个睡前故事。他把这当成五星好评。
+He writes all his songs in his sleep. When he's awake, he insists he doesn't snore in tune.	他的歌都是睡着时写的。醒来以后，他坚决否认自己打呼噜还能打在调上。
+His cap is a doorbell. He finds one ring polite, two rings impatient, and three rings deeply personal.	他的菌盖就是门铃。按一下算客气，按两下算催人，按三下他可就要往心里去了。
+He swears he can keep a secret. The secret is usually a Cherry Bomb.	他发誓自己守得住秘密。那个秘密通常是一颗樱桃炸弹。
+She knows seven notes. She takes requests in exact change.	她会唱七个音，点歌只收刚好的零钱。
+She likes to give guests a warm welcome. Her wisps are still working on the welcome part.	她喜欢热情地招待客人。她的鬼火倒是够热了，招待客人这事还在学。
+Everyone calls him a ghost. He calls it living rent-free in the deep end.	大伙儿都管他叫水鬼。他说自己只是在深水区住着，顺便省了房租。
+He gives everyone five seconds to get out of the way. He spends four of them announcing it.	他给大伙儿五秒钟让路，其中四秒都用来喊「让一让！」
+He tries to stay calm under pressure. So far he's burned through four shades of calm.	他一直努力在压力下保持冷静。到目前为止，他已经烧完了四种颜色的冷静。
+The wind carries off eight little surprises. His hair goes with them.	风吹走了八份小惊喜，也顺手带走了他的头发。
+He lost his leaves last fall. The five lights are his idea of a comeback.	去年秋天，他的叶子掉光了。五团鬼火是他为复出准备的灯光。
+People keep telling Royal Water Lily his eyes are too small, so lately he's been thinking about getting a bigger pair. He's got the room. He just needs Cob Cannon to move over.	总有人说王莲的眼睛太小，所以他想换双大的。地方倒是够，就是得请玉米加农炮先挪个车位。
+[PEASHOOTER_DESCRIPTION_HEADER]	沿一条路向前发射豌豆。
+[PEASHOOTER_DESCRIPTION]	{KEYWORD}伤害：{STAT}普通。\n{FLAVOR}豌豆射手靠认真练习打下基础。他很高兴能在花园里把本领派上用场。
+[SUNFLOWER_DESCRIPTION_HEADER]	种下向日葵，才能稳定积累阳光。
+[SUNFLOWER_DESCRIPTION]	{KEYWORD}产阳光：{STAT}普通。\n{FLAVOR}向日葵总忍不住跟着节拍摇摆。对她来说，那是地球自己的音乐。
+[CHERRY_BOMB_DESCRIPTION_HEADER]	炸掉一小片区域内的僵尸。
+[CHERRY_BOMB_DESCRIPTION]	{KEYWORD}范围：{STAT}周围一格。\n{KEYWORD}用途：{STAT}单次爆炸。\n{FLAVOR}两颗樱桃对怎样形容爆炸看法不同。结果它们还是一起炸了。
+[WALL_NUT_DESCRIPTION_HEADER]	坚硬的外壳可以抵挡啃咬。
+[WALL_NUT_DESCRIPTION]	{KEYWORD}耐久：{STAT}高。\n{FLAVOR}被僵尸啃咬时，坚果只觉得有点发痒。
+[ZOMBIE_DESCRIPTION_HEADER]	经常出现在草坪上的普通僵尸。
+[ZOMBIE_DESCRIPTION]	{KEYWORD}本体耐久：{STAT}270。\n{FLAVOR}它一天到晚惦记的都是脑子，保存状况倒无所谓。
+[CONEHEAD_ZOMBIE_DESCRIPTION_HEADER]	交通锥能替头部承受一定伤害。
+[CONEHEAD_ZOMBIE_DESCRIPTION]	{KEYWORD}总耐久：{STAT}640。\n{FLAVOR}有一天它停下脚步，把路边的交通锥扣到了头上。
+[BUCKETHEAD_ZOMBIE_DESCRIPTION_HEADER]	铁桶为僵尸提供了坚固的护甲。
+[BUCKETHEAD_ZOMBIE_DESCRIPTION]	{KEYWORD}总耐久：{STAT}1370。\n{KEYWORD}弱点：{METAL}磁力菇能吸走铁桶。
+[FOOTBALL_ZOMBIE_DESCRIPTION_HEADER]	戴着头盔快速冲锋的僵尸。
+[FOOTBALL_ZOMBIE_DESCRIPTION]	{KEYWORD}总耐久：{STAT}1670。\n{KEYWORD}弱点：{METAL}磁力菇。\n{FLAVOR}它很擅长在场上全力以赴，就是不知道橄榄球是什么。
+[GARGANTUAR_DESCRIPTION_HEADER]	体型巨大，会砸扁植物并扔出小鬼僵尸。
+[GARGANTUAR_DESCRIPTION]	{KEYWORD}耐久：{STAT}3000。\n{FLAVOR}它一走路，大地就发颤；它一出声，其他僵尸就安静下来。
+[IMP_DESCRIPTION_HEADER]	能够被巨人僵尸抛到防线后方的小个子僵尸。
+[IMP_DESCRIPTION]	{KEYWORD}本体耐久：{STAT}270。\n{FLAVOR}小鬼虽然个子小，却会好几门武术，也会吹口风琴。

@@ -1,0 +1,7 @@
+PVZ-ADVENTURE 2
+level	91031	0	0	3000	0	-1	0	4	0	0	0	0	Chick Zombie Test
+wave	1	103
+wave	2	103	103
+wave	3	103	103	0
+wave	4	103	103	103	2
+board	2	0

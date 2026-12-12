@@ -1,0 +1,61 @@
+{
+  "Preview": "knockout-cycle-preview.png",
+  "DaySleepPreview": "day-sleep-preview.png",
+  "TransparentFrames": "knockout-transparent-frames.zip",
+  "Frame": {
+    "Width": 224,
+    "Height": 300,
+    "Fps": 24,
+    "GroundAnchor": {
+      "X": 112,
+      "Y": 260
+    }
+  },
+  "Faces": {
+    "StunnedSpiral": "face-stunned-spiral.png",
+    "Sleeping": "face-day-sleep.png"
+  },
+  "Clips": {
+    "Entries": [
+      "from-standing",
+      "from-frightened",
+      "from-day-sleep"
+    ],
+    "TotalFrames": 188,
+    "DaySleepFrames": 34
+  },
+  "Events": {
+    "TapFrames": [
+      16,
+      24,
+      32
+    ],
+    "StunStart": 32,
+    "StunFrames": 120,
+    "SpiritFirstVisible": 37,
+    "SpiritFullyVisible": 54,
+    "WakeStart": 152,
+    "OriginalStateRestored": 169,
+    "OrangeRe": 32,
+    "GreenFa": 169
+  },
+  "Rules": {
+    "DaySleep": "burrowed, Zzz only",
+    "CanKnockWhen": [
+      "from-standing",
+      "from-frightened",
+      "from-day-sleep"
+    ],
+    "SoulAppearsOn": "knockout only",
+    "Recovery": "return to previous pose"
+  },
+  "NativeArt": {
+    "SleepTrack": "reanim\\Z.reanim",
+    "SleepTexture": "reanim\\Z.png",
+    "SleepAnimation": "REANIM_SLEEPING",
+    "DazeStarTexture": "particles\\Star40.png",
+    "DazeStarResource": "IMAGE_STAR40",
+    "DazeMotion": "localized orbit"
+  },
+  "SpiritArtwork": "../spirit-v3/spirit.png"
+}

@@ -1,0 +1,78 @@
+{
+  "frames": {
+    "width": 224,
+    "height": 208,
+    "pivot": { "x": 112, "y": 180 },
+    "indexBase": 0,
+    "order": "row-major"
+  },
+  "spiritArtwork": "../dreamsong-shroom-spirit-fiesta.png",
+  "spiritOverlay": "dreamsong-spirit-hover.png",
+  "mistParticle": "dreamsong-spore-mist.png",
+  "combatAssets": "../dreamsong-attack/attack.json",
+  "stateRules": {
+    "onPlant": {
+      "day": "asleep",
+      "night": "awake"
+    },
+    "states": {
+      "awake": {
+        "body": "awake",
+        "showSpirit": false,
+        "combatProfile": "awake"
+      },
+      "asleep": {
+        "body": "prone",
+        "showSpirit": true,
+        "combatProfile": "spirit"
+      }
+    },
+    "beanTransitions": {
+      "coffeeBean": {
+        "from": "asleep",
+        "to": "awake",
+        "clip": "wake"
+      },
+      "sleepBean": {
+        "from": "awake",
+        "to": "asleep",
+        "clip": "sleep"
+      }
+    }
+  },
+  "clips": {
+    "sleep": {
+      "atlas": "dreamsong-sleep-sheet.png",
+      "frames": 36,
+      "columns": 6,
+      "rows": 6,
+      "fps": 24,
+      "durationMs": 1500,
+      "loop": false,
+      "phases": {
+        "bodyProne": 11,
+        "mistEmissionStart": 12,
+        "mistCleared": 30,
+        "spiritAppears": 30,
+        "spiritHover": 34
+      }
+    },
+    "wake": {
+      "atlas": "dreamsong-wake-sheet.png",
+      "frames": 36,
+      "columns": 6,
+      "rows": 6,
+      "fps": 24,
+      "durationMs": 1500,
+      "loop": false,
+      "phases": {
+        "mistCoverStart": 2,
+        "spiritHidden": 11,
+        "mistReturnStart": 12,
+        "mistReturned": 24,
+        "bodyRiseStart": 25,
+        "bodyAwake": 35
+      }
+    }
+  }
+}

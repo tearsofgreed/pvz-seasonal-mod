@@ -1,0 +1,11 @@
+# The build hashes exact patch bytes. Preserve originals including BOM and CRLF.
+* -text
+*.patch -text diff
+*.tsv -text diff
+*.ps1 -text diff
+*.cs -text diff
+*.md -text diff
+*.png binary
+*.wav binary
+*.jpg binary
+

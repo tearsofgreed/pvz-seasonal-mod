@@ -1,0 +1,83 @@
+diff --git a/LawnApp.cpp b/LawnApp.cpp
+--- a/LawnApp.cpp
++++ b/LawnApp.cpp
+@@ -2182,11 +2182,11 @@
+ 	while (!anError && !aFolder.empty() && aFolder != aFolder.root_path())
+ 	{
+ 		if (aFolder.filename() == L".pvz-build")
+-			return aRelativePath + "..\\mod-adventure-data\\";
++			return aRelativePath + "..\\mod-adventure-8-3-data\\";
+ 		aRelativePath += "..\\";
+ 		aFolder = aFolder.parent_path();
+ 	}
+-	return "mod-adventure-data\\";
++	return "mod-adventure-8-3-data\\";
+ }
+ 
+ static void UnlockOriginalGameProgress(LawnApp& theApp, PlayerInfo& theProfile)
+@@ -2218,7 +2218,19 @@
+ static void InitializeModAdventureProfile(LawnApp& theApp, PlayerInfo& theProfile)
+ {
+ 	UnlockOriginalGameProgress(theApp, theProfile);
+-	theProfile.SetLevel(AdventureEditorLevel::FIRST_MOD_SLOT);
++	// The Easter levels are inserted after 6-5. The first pending one is 8-3
++	// once the two earlier Easter levels have been recorded as complete.
++	theProfile.SetLevel(AdventureEditorLevel::LAST_MOD_SLOT);
++	constexpr int aClearedLevels[] = { 51, 52, 53, 54, 55, 8001, 8002 };
++	for (int anId : aClearedLevels)
++	{
++		const auto* aLevel = FindAdventureEditorLevel(anId);
++		if (!aLevel)
++			continue;
++		theProfile.mCompletedEditorLevels.push_back(anId);
++		if (aLevel->mDrop == COIN_FINAL_SEED_PACKET)
++			theProfile.GrantAdventureCard(aLevel->mUnlock);
++	}
+ 	theProfile.mEarnedAchievements[(int)AchievementId::HomeSecurity] = true;
+ 	theProfile.mShownAchievements[(int)AchievementId::HomeSecurity] = true;
+ 	theProfile.SaveDetails();
+@@ -2293,7 +2305,7 @@
+ 		GetAdventureEditorPreviewId() ? "adventure-preview-data\\" :
+ 		IsEasterEggEndlessTestEnabled() ? "easter-egg-endless-data\\" : "easter-egg-data\\");
+ 	MkDir(GetAppDataFolder());
+-	mRegKey = _S("PopCap\\PlantsVsZombies-EasterEggPult");
++	mRegKey = _S("PopCap\\PlantsVsZombies-EasterEggPult-8-3");
+ 
+ #ifdef _DEBUG
+ 	TodAssertInitForApp();
+@@ -2383,6 +2395,6 @@
+ 	if (!mPlayerInfo && UsesModAdventureProfile())
+ 	{
+-		mPlayerInfo = mProfileMgr->AddProfile(_S("Mod Adventure"));
++		mPlayerInfo = mProfileMgr->AddProfile(_S("Mod Adventure 8-3"));
+ 		if (mPlayerInfo)
+ 		{
+ 			InitializeModAdventureProfile(*this, *mPlayerInfo);
+@@ -3277,7 +3289,11 @@
+ 	else if (const auto* aLevel = FindAdventureEditorLevel(GetAdventureEditorPreviewId()); aLevel && mPlayerInfo)
+ 	{
+ 		StartAdventureEditorLevel(*aLevel, false);
+ 	}
++	else if (const auto* aLevel = GetPendingAdventureEditorLevel())
++	{
++		StartAdventureEditorLevel(*aLevel, true);
++	}
+ 	else
+ 	{
+ 		ShowGameSelector();
+diff --git a/Lawn/Widget/TitleScreen.cpp b/Lawn/Widget/TitleScreen.cpp
+--- a/Lawn/Widget/TitleScreen.cpp
++++ b/Lawn/Widget/TitleScreen.cpp
+@@ -380,6 +380,12 @@
+ 	{
+ 		mLoadingThreadComplete = true;
+ 		mStartButton->SetDisabled(false);
++
++		if (mApp->GetPendingAdventureEditorLevel())
++		{
++			mApp->LoadingCompleted();
++			return;
++		}
+ 
+ 		if (/*mApp->IsScreenSaver() ||*/ mApp->IsParticleEditor() || GetAdventureEditorPreviewId())
+ 		{

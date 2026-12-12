@@ -1,0 +1,33 @@
+{
+  "frameWidth": 288,
+  "frameHeight": 270,
+  "columns": 12,
+  "rows": 7,
+  "frameCount": 84,
+  "frameDurationMs": 50,
+  "order": "row-major",
+  "loop": true,
+  "branches": {
+    "left": {
+      "art": "leaf-left-art.png",
+      "atlas": "leaf-left-burn.png",
+      "pivot": [163, 245],
+      "jointInComposite": [224, 263],
+      "burningTips": 3
+    },
+    "middle": {
+      "art": "leaf-middle-art.png",
+      "atlas": "leaf-middle-burn.png",
+      "pivot": [123, 245],
+      "jointInComposite": [335, 266],
+      "burningTips": 2
+    },
+    "right": {
+      "art": "leaf-right-art.png",
+      "atlas": "leaf-right-burn.png",
+      "pivot": [76, 245],
+      "jointInComposite": [466, 279],
+      "burningTips": 3
+    }
+  }
+}

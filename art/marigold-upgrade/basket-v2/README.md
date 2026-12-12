@@ -1,0 +1,23 @@
+# 万寿菊 · 亡灵节花篮
+
+金卡升级美术采用一朵橙金主花。梅紫、奶白和珊瑚粉小花散在两侧，篮口露出几片参照上一版造型绘制的绿叶。两支奶白色蜡烛贴着篮底落地，火光收在烛焰和靠近烛焰的篮沿。
+
+[单茎组件版、闭眼唱歌与场内动画](animation/README.md)
+
+| PNG | 尺寸 | 用途 |
+| --- | --- | --- |
+| `marigold-basket.png` | 416 × 400 | 透明合成稿 |
+| `marigold-basket-1x.png` | 104 × 100 | 透明场内尺寸，可见区域 78 × 85 |
+| `gold-card-preview.png` | 100 × 140 | 2× 金卡构图，卡底沿用圣诞树的金色处理，费用区留空 |
+| `game-size-check.png` | 758 × 399 | 草坪与选卡 1× 核对，以及逐像素 3× |
+
+画布原点沿用上一稿的 `(40, 56)`，对应 1× 的 `(10, 14)`。1× 的最底可见像素为第 91 行，从 0 开始计数。草坪预览使用原版草地和雏菊作为参照，核对了主花表情、侧花色块和篮底蜡烛。
+
+## 内置 ImageGen 提示词
+
+~~~text
+Use case: precise-object-edit of an original hand-painted 2D mod plant sprite, to redesign it into a Día de Muertos marigold flower basket. Image 1 is our previous two-headed marigold sprite, the EDIT TARGET. Carry forward the original marigold character, its compact warm face with two tiny near-black bean eyes and little crooked smile, characteristic broad ruffled Tagetes petals, the matte painted stroke texture and the original lawn sprite game viewpoint. Replace the former double-headed structure with the new silhouette specified below. Image 2 is another approved mod sprite and serves only as a scale/art reference for broad value planes and defined silhouette line weight. The result is one isolated complete ORIGINAL sprite, centered on transparent RGBA canvas, square, generous clear edges. It will render at only roughly 90 px across, so use very broad readable shapes and distinctive negative spaces.
+Composition: a compact asymmetrical Día de Muertos floral offering basket standing with a flat, stable grounded bottom, seen from slightly above and mainly front. Exactly ONE enormous, very fluffy and expressive cempasúchil / Tagetes erecta marigold centered above the basket, looking slightly screen right. Its large rounded ball-shaped head has an irregular lumpy silhouette, clearly biggest at around 58–62% of the sprite's total width; upper half of the complete silhouette is the main orange head, using 2–3 rows of big rolled and crimped fan petals that make a full domed crown. The orange-gold flower face stays on the mid-front surface so it reads at small size, with two small near-black bean eyes, one tiny catchlight each, and one short clear smile. Left and right shoulders below the orange crown include a FEW really small side blossoms that sit at different heights, clearly subordinate to the orange head: plum-purple, warm cream, and muted cochineal/coral pink. One or two compact groups each side, just two or three large color planes per tiny flower; no eyes on those smaller flowers. A few shared leafy green short stalks in between on each side and a few broad low green leaves peek around the roots behind the basket, recognizable from Image 1's green basal leaves, matte and sparse. Preserve enough clear dark green planes and negative space to separate the flower clusters. Everything touches or overlaps naturally as one plant.
+At the base show a squat woven warm ochre or burnished umber basket with shallow visible oval rim, the rim partly covered by foliage, short outward-rounded body and a firmly grounded bottom; no upright handle; just a few broad irregular cross-weave marks with large quiet color planes rather than intricate threads. Exactly two little lit velas clustered immediately around the root/basket footprint, one on each side, subtly uneven short ivory pillar candles with warm shadows and chunky wax drips, visibly drawn on the same ground plane as the basket, small deep earth-toned contact shadow confined to each part. Simple clean warm flames with pale points in their cores, one pinpoint warm reflection on nearest wicker or leaves; no aura cloud or added sparks. Candles are distinctly readable at game size, with flames below the side flowers, still small versus the main character.
+Art direction: believable original artwork for a retro matte hand-painted 2D game, slight upper-left light, broad matte base color with one lit plane and shadow plane, a few short directional highlights and only a few wider irregular strokes, no busy all-over fiber grain or uniform gradients. Deep walnut contours and deep olive outlines with thicker lower and overlapping sides, finer toward light. Keep main flower marigold-gold/orange with burnt sienna on underside. Clear silhouette and small face. Use the colors and candle arrangement for Día de Muertos flavor, no skull, no papel picado, no ribbons, no halo or upright hardware, no coins, no floor graphic, no words or logos. No opaque background, checker pattern, vignette, broad glow or cast ground shadow. Keep the two candles, basket edges and full petal crown entirely inside canvas. One cohesive isolated plant sprite, true transparency.
+~~~

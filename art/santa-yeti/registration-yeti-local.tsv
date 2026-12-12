@@ -1,0 +1,16 @@
+part	base_track	draw_layer	offset_x	offset_y	width_1x	height_1x	center_rotation_deg
+santa-hat	anim_head1	after-head	-3	-20	104	65	-13
+santa-coat	Zombie_yeti_body	before-head	-4	3	112	132	0
+santa-beard	anim_head1	after-jaw	13	66	46	28	3
+far-upper-sleeve	Zombie_yeti_innerarm_upper	overlay	-1	-2	48	65	0
+far-lower-sleeve	Zombie_yeti_innerarm_lower	overlay	-2	0	38	58	0
+near-upper-sleeve	Zombie_yeti_outerarm_upper	overlay	-2	-3	54	62	0
+near-lower-sleeve	Zombie_outerarm_lower	overlay	-6	-5	42	61	0
+far-thigh	Zombie_yeti_innerleg_upper	overlay	-2	0	45	44	0
+far-shin	Zombie_yeti_innerleg_lower	overlay	-5	-1	53	49	0
+near-thigh	Zombie_yeti_outerleg_upper	overlay	-3	-1	54	55	0
+near-shin	Zombie_yeti_outerleg_lower	overlay	-7	-2	58	57	0
+far-boot	Zombie_yeti_innerleg_foot	overlay	-3	-10	61	35	0
+near-boot	Zombie_yeti_outerleg_foot	overlay	-3	-10	71	42	0
+far-glove	Zombie_yeti_innerarm_hand	overlay	-3	-7	34	36	0
+near-glove	Zombie_outerarm_hand	overlay	-2	-7	37	40	0

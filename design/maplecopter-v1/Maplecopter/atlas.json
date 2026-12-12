@@ -1,0 +1,102 @@
+{
+  "unit": "px",
+  "layout": "row-major",
+  "origin": "top-left",
+  "facing": "right",
+  "rotorCycleDegrees": 180,
+  "shootIntervalSeconds": 0.2,
+  "bursts": 3,
+  "seedsPerBurst": 4,
+  "sheets": {
+    "sprites/game.png": [
+      80,
+      64,
+      24,
+      312,
+      40,
+      33
+    ],
+    "sprites/rotor.png": [
+      320,
+      128,
+      6,
+      24,
+      160,
+      64
+    ],
+    "sprites/body-load.png": [
+      320,
+      256,
+      4,
+      13,
+      156,
+      132
+    ],
+    "sprites/flight.png": [
+      320,
+      256,
+      6,
+      24,
+      156,
+      132
+    ],
+    "sprites/load.png": [
+      320,
+      256,
+      4,
+      13,
+      156,
+      132
+    ],
+    "fx/impact.png": [
+      192,
+      192,
+      5,
+      10,
+      96,
+      92
+    ],
+    "fx/release.png": [
+      80,
+      80,
+      6,
+      6,
+      40,
+      40
+    ],
+    "fx/seed-flight.png": [
+      96,
+      40,
+      1,
+      1,
+      72,
+      20
+    ],
+    "fx/shadow.png": [
+      192,
+      56,
+      1,
+      1,
+      96,
+      28
+    ]
+  },
+  "fields": [
+    "width",
+    "height",
+    "columns",
+    "frames",
+    "anchorX",
+    "anchorY"
+  ],
+  "gameRow": "12 - remainingSeeds",
+  "gameColumn": "floor(angleDeg % 180 / 7.5)",
+  "rotorOnBodyLoad": [
+    161,
+    62
+  ],
+  "frameIntervalsMs": {
+    "impact": 31,
+    "release": 22
+  }
+}

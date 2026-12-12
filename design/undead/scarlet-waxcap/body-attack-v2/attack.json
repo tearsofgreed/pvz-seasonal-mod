@@ -1,0 +1,87 @@
+{
+  "Purpose": "visual assets and timing profile",
+  "Reference": "installed Dreamsong spore-breath and palette version",
+  "SimulationHz": 100,
+  "SpriteFps": 24,
+  "Body": {
+    "Atlas": "body-fire.png",
+    "DamagedAtlas": "body-fire-heavy-damage.png",
+    "Frames": 24,
+    "Width": 224,
+    "Height": 208,
+    "Columns": 6,
+    "Rows": 4,
+    "GroundAnchor": {
+      "X": 112,
+      "Y": 180
+    },
+    "StartState": "standing",
+    "SuppressedStates": [
+      "frightened",
+      "stunned"
+    ],
+    "Order": "row-major zero-based",
+    "AttackTicks": 96,
+    "ChargeStartTick": 8,
+    "ReleaseTick": 42,
+    "ReleaseFrame": 10,
+    "MouthAtRest": {
+      "X": 116.144,
+      "Y": 135.896
+    },
+    "MouthAtRelease": {
+      "X": 116.144,
+      "Y": 135.548309
+    }
+  },
+  "Projectile": {
+    "Damage": 20,
+    "DreamsongDamage": 40,
+    "PixelsPerTick": 1.665,
+    "PixelsPerSecond": 166.5,
+    "BaseLaunchIntervalTicks": 300,
+    "SubtractEvenTicksUpTo": 28,
+    "MinLaunchIntervalTicks": 272,
+    "AttackInterval": "300 - 2 * Rand(15)",
+    "SameLane": true,
+    "Pierces": true,
+    "HitLimitPerEligibleTargetPerShot": 1,
+    "CollisionSizePixels": 16,
+    "CloudDiameterPixels": 24,
+    "CloudLeadFormula": "2 + 0.34 * diameter",
+    "Color": "#799798",
+    "Particle": "mist-particle-blue-green.png",
+    "Charge": {
+      "Atlas": "mist-charge.png",
+      "Frames": 11,
+      "Columns": 6,
+      "Rows": 2,
+      "Width": 64,
+      "Height": 64,
+      "MouthAnchor": {
+        "X": 22,
+        "Y": 32
+      }
+    },
+    "Flight": {
+      "Atlas": "mist-flight.png",
+      "Frames": 24,
+      "Columns": 6,
+      "Rows": 4,
+      "Width": 64,
+      "Height": 64,
+      "Center": {
+        "X": 32,
+        "Y": 32
+      }
+    },
+    "ColorSource": {
+      "X": 780,
+      "Y": 282,
+      "Part": "body-animation-v3/parts/cap-intact.png"
+    }
+  },
+  "Preview": "body-spore-preview.png",
+  "PreviewLaunchIntervalTicks": 300,
+  "TransparentFrames": "transparent-attack-frames.zip"
+}

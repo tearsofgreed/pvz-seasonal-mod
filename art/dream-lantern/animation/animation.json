@@ -1,0 +1,58 @@
+{
+  "frames": {
+    "width": 160,
+    "height": 176,
+    "indexBase": 0,
+    "order": "row-major",
+    "columns": 4,
+    "rows": 4,
+    "fps": 24
+  },
+  "anchors": {
+    "root": {
+      "x": 82,
+      "y": 167
+    },
+    "lanternPivot": {
+      "x": 102,
+      "y": 47
+    },
+    "storedPlantCenter": {
+      "x": 102,
+      "y": 83
+    }
+  },
+  "drawOrderBackToFront": [
+    "stalk excluding its hook cap",
+    "body",
+    "leaves",
+    "stored plant when loaded",
+    "lantern",
+    "stalk hook cap"
+  ],
+  "hookCapClip": {
+    "x": 90,
+    "y": 28,
+    "width": 27,
+    "height": 21
+  },
+  "clips": {
+    "sleep": {
+      "atlas": "sleep-sheet.png",
+      "frames": 16,
+      "loop": false
+    },
+    "wake": {
+      "atlas": "wake-sheet.png",
+      "frames": 14,
+      "loop": false
+    }
+  },
+  "preview": {
+    "tileWidth": 80,
+    "assetScale": 0.5,
+    "sleepWake": "sleep-wake-at-game-size.gif",
+    "loadRelease": "load-burst-at-game-size.gif",
+    "loadedStill": "loaded-at-game-size.png"
+  }
+}

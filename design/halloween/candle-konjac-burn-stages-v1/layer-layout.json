@@ -1,0 +1,63 @@
+{
+  "name": "蜡烛魔芋 · 燃烧阶段",
+  "canvas_px": [
+    1254,
+    1254
+  ],
+  "coordinate_origin": "top-left",
+  "replace_layer": "04-fruit-and-wick.png",
+  "fruit_attachment_px": [
+    608,
+    995
+  ],
+  "original_flame_attachment_px": [
+    631,
+    227
+  ],
+  "stage_order": [
+    "orange",
+    "yellow",
+    "green"
+  ],
+  "stages": {
+    "orange": {
+      "label": "烧至橙果",
+      "body_png": "bodies/04-fruit-and-wick-burn-orange.png",
+      "preview_png": "previews/candle-konjac-burn-orange.png",
+      "flame_offset_from_original_px": [
+        -1,
+        188
+      ],
+      "flame_attachment_px": [
+        630,
+        415
+      ]
+    },
+    "yellow": {
+      "label": "烧至黄果",
+      "body_png": "bodies/04-fruit-and-wick-burn-yellow.png",
+      "preview_png": "previews/candle-konjac-burn-yellow.png",
+      "flame_offset_from_original_px": [
+        -3,
+        334
+      ],
+      "flame_attachment_px": [
+        628,
+        561
+      ]
+    },
+    "green": {
+      "label": "烧至绿果",
+      "body_png": "bodies/04-fruit-and-wick-burn-green.png",
+      "preview_png": "previews/candle-konjac-burn-green.png",
+      "flame_offset_from_original_px": [
+        2,
+        461
+      ],
+      "flame_attachment_px": [
+        633,
+        688
+      ]
+    }
+  }
+}

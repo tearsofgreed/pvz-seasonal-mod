@@ -1,0 +1,7 @@
+PVZ-ADVENTURE 2
+level	91048	0	0	2000	0	-1	0	4	0	0	0	0	Flying Umbrella Test
+wave	3	0	2	22
+wave	3	0	20	22
+wave	4	2	20	22	22
+wave	4	2	20	20	22
+board	0	0

@@ -1,0 +1,39 @@
+{
+  "awake": {
+    "role": "blocker",
+    "maxHealthReference": "SEED_WALLNUT",
+    "maxHealth": 4000
+  },
+  "spirit": {
+    "role": "shooter",
+    "bodyMaxHealth": 300,
+    "cadenceReference": "SEED_PEASHOOTER",
+    "launchRateTicks": 150,
+    "launchRateRandomSubtractMaxTicks": 14,
+    "attackAtlas": "dreamsong-spirit-fire-sheet.png",
+    "overlayOver": "prone",
+    "frames": 18,
+    "fps": 24,
+    "columns": 6,
+    "rows": 3,
+    "frameWidth": 224,
+    "frameHeight": 208,
+    "pivot": { "x": 112, "y": 180 },
+    "indexBase": 0,
+    "order": "row-major",
+    "releaseFrame": 5,
+    "muzzle": { "x": 125, "y": 73 },
+    "projectile": {
+      "sprite": "dreamsong-piercing-spore.png",
+      "sourceSprite": "../../easter/sun-corona-effects-v3/sun-trail-puff.png",
+      "pivot": { "x": 10, "y": 10 },
+      "damageReference": "PROJECTILE_KERNEL",
+      "damage": 20,
+      "countPerShot": 1,
+      "path": "straight-forward-in-current-row",
+      "pierces": true,
+      "maxHitsPerTargetPerProjectile": 1
+    }
+  },
+  "healthOnSwitch": "preserve-remaining-fraction"
+}

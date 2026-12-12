@@ -1,0 +1,13 @@
+PVZ-ADVENTURE 2
+level	91046	0	0	2400	0	-1	0	4	0	0	0	0	Dandelion Test - Blover
+wave	5	0	0	2	2	4
+wave	5	0	2	2	4	4
+wave	6	0	2	2	4	4	4
+wave	6	0	2	2	4	4	4
+board	0	0
+level	91047	0	0	2400	0	-1	0	4	0	0	0	0	Dandelion Test - Wind
+wave	5	0	0	2	2	4
+wave	5	0	2	2	4	4
+wave	6	0	2	2	4	4	4
+wave	6	0	2	2	4	4	4
+board	5	0

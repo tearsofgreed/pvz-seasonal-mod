@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>鬼火花动态预览</title>
+<style>
+  :root { color-scheme: dark; font-family: system-ui, "Microsoft YaHei", sans-serif; }
+  body { max-width: 930px; margin: 0 auto; padding: 28px 16px 42px; background: #132522; color: #e6f5ed; }
+  header, .label { display: flex; gap: 16px; align-items: center; justify-content: space-between; }
+  h1 { margin: 0 0 16px; font-size: 1.6rem; }
+  h2 { margin: 0; font-size: 1.05rem; }
+  .label { padding: 13px 14px; }
+  button, a { color: #a4eada; font: inherit; }
+  button { border: 1px solid #427569; border-radius: 7px; background: #1c3833; padding: 7px 11px; cursor: pointer; }
+  .card { min-width: 0; overflow: hidden; border: 1px solid #35544c; border-radius: 10px; background: #1b312b; }
+  .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+  canvas { display: block; width: 100%; height: auto; }
+  #status { color: #ffb5a5; }
+  @media (max-width: 640px) { .row { grid-template-columns: 1fr; } }
+</style>
+<header>
+  <h1>鬼火花动态预览</h1>
+  <button id="play" type="button">暂停</button>
+</header>
+<p id="status" role="status" hidden></p>
+<section class="card">
+  <div class="label"><h2>鬼火从花冠分离</h2><a href="ghostfire-launch-preview.gif">GIF</a></div>
+  <canvas id="launch" width="660" height="412" aria-label="鬼火花按待机节奏眨眼，鬼火从细火中脱离后向斜上方飘出"></canvas>
+</section>
+<div style="height: 14px" aria-hidden="true"></div>
+<section class="card">
+  <div class="label"><h2>青焰豌豆完整效果</h2><a href="cyan-fire-pea-preview.gif">GIF</a></div>
+  <canvas id="pea" width="660" height="300" aria-label="普通豌豆点燃、直飞、命中与减速"></canvas>
+</section>
+<div class="row">
+  <section class="card">
+    <div class="label"><h2>花冠火焰</h2><a href="ghostfire-crown-preview.gif">GIF</a></div>
+    <canvas id="crown" width="400" height="330" aria-label="花冠上的火舌先后冒出、上卷和熄散"></canvas>
+  </section>
+  <section class="card">
+    <div class="label"><h2>鬼火子弹</h2><a href="ghostfire-flight-preview.gif">GIF</a></div>
+    <canvas id="ghost" width="400" height="300" aria-label="鬼火横移转弯时仍保持竖直燃烧"></canvas>
+  </section>
+</div>
+<svg width="0" height="0" aria-hidden="true" style="position: absolute">
+  <filter id="ghostfire-cyan" color-interpolation-filters="sRGB">
+    <feColorMatrix type="matrix" values=".2126 .7152 .0722 0 0 .2126 .7152 .0722 0 0 .2126 .7152 .0722 0 0 0 0 0 1 0" />
+    <feComponentTransfer>
+      <feFuncR type="table" tableValues="0.0275 0.0353 0.0863 0.1961 0.4157" />
+      <feFuncG type="table" tableValues="0.3255 0.3961 0.6118 0.8627 0.9137" />
+      <feFuncB type="table" tableValues="0.3961 0.4745 0.6118 0.7882 0.8745" />
+    </feComponentTransfer>
+  </filter>
+</svg>
+<div id="art" hidden>
+  <img id="bloomArt" src="ghostfire-bloom-concept-v3.png" alt="">
+  <img id="wispArt" src="ghostfire-projectile-v1.png" alt="">
+  <img id="impactArt" src="../easter/sun-corona-effects-v3/sun-impact-frames.png" alt="">
+  <img id="peaArt1" src="../../.pvz-build/easter-concept-qa/torchwood/FirePea_flame1.png" alt="">
+  <img id="peaArt2" src="../../.pvz-build/easter-concept-qa/torchwood/FirePea_flame2.png" alt="">
+  <img id="peaArt3" src="../../.pvz-build/easter-concept-qa/torchwood/FirePea_flame3.png" alt="">
+</div>
+<script>
+  const PI2 = Math.PI * 2;
+  const durations = { launch: 1.75, pea: 5.6, crown: 2.4, ghost: 3.6 };
+  const panels = Object.fromEntries(Object.keys(durations).map(id => [id, document.getElementById(id)]));
+
+  function surface(width, height) {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    return canvas;
+  }
+
+  function loaded(id) {
+    const image = document.getElementById(id);
+    if (!image.naturalWidth) throw Error(image.getAttribute('src'));
+    return image;
+  }
+
+  function trim(image, left, top, width, height) {
+    const trimmed = surface(width + 4, height + 4);
+    trimmed.getContext('2d').drawImage(image, 2 - left, 2 - top);
+    return trimmed;
+  }
+
+  function cyan(image) {
+    const canvas = surface(image.width, image.height);
+    const ctx = canvas.getContext('2d');
+    ctx.filter = 'url(#ghostfire-cyan)';
+    ctx.drawImage(image, 0, 0);
+    return canvas;
+  }
+
+  function ellipse(ctx, x, y, a, b, fill) {
+    ctx.beginPath();
+    ctx.ellipse(x, y, a, b, 0, 0, PI2);
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+
+  function halo(ctx, x, y, radius, color) {
+    const glow = ctx.createRadialGradient(x, y, 0, x, y, radius);
+    glow.addColorStop(0, color);
+    glow.addColorStop(1, 'transparent');
+    ctx.fillStyle = glow;
+    ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+  }
+
+  function backdrop(ctx, ground) {
+    const { width, height } = ctx.canvas;
+    const sky = ctx.createLinearGradient(0, 0, 0, height);
+    sky.addColorStop(0, '#101f25');
+    sky.addColorStop(1, '#23423a');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, width, height);
+    const turf = ctx.createLinearGradient(0, ground, 0, height);
+    turf.addColorStop(0, '#28483b');
+    turf.addColorStop(1, '#192e2a');
+    ctx.fillStyle = turf;
+    ctx.fillRect(0, ground, width, height - ground);
+  }
+
+  const layer = surface(330, 310);
+  const brush = layer.getContext('2d');
+
+  function flame(ctx, art, x, floor, width, phase, burnDepth, power, gust = 0) {
+    const height = Math.round(width * art.height / art.width);
+    const pad = 13;
+    brush.clearRect(0, 0, layer.width, layer.height);
+    const burn = height * burnDepth;
+    const envelope = y => Math.max(0, 1 - y / burn);
+    const rowY = y => Math.round(pad + y - envelope(y) ** 1.35 * power * (Math.sin(phase * 2 + y / 15) + .42 * Math.cos(phase * 3 - y / 19)));
+    for (let y = 0; y < height; y += 2) {
+      const end = Math.min(height, y + 2);
+      const y0 = rowY(y), y1 = rowY(end);
+      if (y1 <= y0) continue;
+      const e = envelope(y);
+      const dx = e * (power * (Math.sin(phase * 2 - y / 19) + .38 * Math.cos(phase * 3 + y / 11)) + gust);
+      const stretch = 1 + e * .023 * Math.sin(phase * 3 + y / 12);
+      brush.drawImage(art, 0, y * art.height / height, art.width, (end - y) * art.height / height,
+        pad + dx + (width - width * stretch) / 2, y0, width * stretch, y1 - y0);
+    }
+    brush.save();
+    brush.globalCompositeOperation = 'source-atop';
+    const stripeAt = phase / PI2 * 3;
+    for (let i = 0; i < 2; i += 1) {
+      const cycle = (stripeAt + i * .5) % 1;
+      const y = pad + burn * (.83 - .73 * cycle);
+      const alpha = .15 * Math.sin(Math.PI * cycle);
+      const glow = brush.createLinearGradient(0, y - 9, 0, y + 9);
+      glow.addColorStop(0, 'transparent');
+      glow.addColorStop(.5, `rgba(125,255,217,${alpha})`);
+      glow.addColorStop(1, 'transparent');
+      brush.fillStyle = glow;
+      brush.fillRect(0, y - 9, layer.width, 18);
+    }
+    brush.restore();
+    ctx.drawImage(layer, x - pad - width / 2, floor - pad - height);
+  }
+
+  // Five upper silhouettes for each independent tongue: ember, rise, hook,
+  // pinch, and a low flame left behind. Coordinates are relative to its root.
+  const ember = [-13, 7, -16, -2, -11, -7, -5, -11, 0, -14, 1, -19, -4, -21,
+    6, -22, 10, -13, 8, -9, 12, -9, 14, -12, 14, -14, 19, -8, 17, 0, 11, 7];
+  const tongues = [
+    { time: 0, path: ember },
+    { time: .20, path: [-16, 7, -23, -8, -18, -18, -8, -26, 0, -32, 0, -39, -7, -43,
+      7, -47, 15, -37, 12, -28, 12, -23, 17, -23, 19, -31, 25, -19, 23, -5, 13, 7] },
+    { time: .42, path: [-15, 7, -28, -10, -18, -27, -6, -35, 4, -43, 0, -53, 12, -61,
+      9, -49, 29, -54, 30, -43, 24, -47, 13, -40, 19, -31, 32, -20, 24, -6, 13, 7] },
+    { time: .60, path: [-14, 7, -20, -8, -13, -22, 1, -30, 12, -37, 18, -44, 16, -51,
+      29, -44, 22, -37, 18, -31, 12, -24, 17, -19, 21, -24, 25, -14, 22, 1, 12, 7] },
+    { time: .78, path: [-13, 7, -20, -4, -13, -12, -6, -15, -1, -17, 3, -24, -1, -28,
+      9, -28, 14, -22, 10, -16, 7, -10, 15, -10, 17, -16, 22, -10, 20, 0, 11, 7] },
+    { time: 1, path: ember }
+  ];
+
+  function drawTongue(ctx, age, minimumHeight = 0) {
+    const end = tongues.findIndex(pose => pose.time > age);
+    const before = tongues[end - 1], after = tongues[end];
+    const mix = (age - before.time) / (after.time - before.time);
+    const points = before.path.map((value, index) => value + (after.path[index] - value) * mix);
+    if (minimumHeight) {
+      const height = -Math.min(...points.filter((_, index) => index % 2 === 1));
+      const reach = Math.max(1, minimumHeight / height);
+      for (let y = 1; y < points.length; y += 2) {
+        if (points[y] < 0) points[y] *= reach;
+      }
+    }
+    const shape = new Path2D();
+    shape.moveTo(points[0], points[1]);
+    for (let i = 2; i < points.length; i += 6) shape.bezierCurveTo(...points.slice(i, i + 6));
+    shape.closePath();
+
+    const lift = ctx.createLinearGradient(0, 11, 5, -52);
+    lift.addColorStop(0, 'rgba(26,188,184,0)');
+    lift.addColorStop(.29, 'rgba(29,195,190,.9)');
+    lift.addColorStop(.54, '#20c3ba');
+    lift.addColorStop(1, '#5ceadd');
+    ctx.fillStyle = lift;
+    ctx.fill(shape);
+
+    ctx.save();
+    ctx.clip(shape);
+    const tipX = points[12], tipY = points[13];
+    const crest = ctx.createLinearGradient(-12, 5, 0, tipY);
+    crest.addColorStop(0, 'rgba(45,215,199,0)');
+    crest.addColorStop(.48, 'rgba(91,237,216,.68)');
+    crest.addColorStop(1, 'rgba(162,255,233,.63)');
+    ctx.beginPath();
+    ctx.moveTo(-10, 7);
+    ctx.bezierCurveTo(-18, tipY * .36, tipX - 13, tipY * .61, tipX + 3, tipY - 2);
+    ctx.bezierCurveTo(tipX - 8, tipY * .57, -1, tipY * .28, 9, 7);
+    ctx.fillStyle = crest;
+    ctx.fill();
+    ctx.restore();
+
+    const edge = ctx.createLinearGradient(0, 0, 0, -47);
+    edge.addColorStop(0, 'rgba(7,83,101,0)');
+    edge.addColorStop(.43, 'rgba(7,83,101,0)');
+    edge.addColorStop(.73, 'rgba(7,83,101,.74)');
+    edge.addColorStop(1, 'rgba(7,83,101,.93)');
+    ctx.strokeStyle = edge;
+    ctx.lineWidth = 1.8;
+    ctx.lineJoin = 'round';
+    ctx.stroke(shape);
+
+    // Carry the crest past the rim and let it dissolve over the painted crown.
+    const root = ctx.createLinearGradient(-6, 27, -8, -13);
+    root.addColorStop(0, 'rgba(85,230,213,0)');
+    root.addColorStop(.44, 'rgba(70,233,217,.38)');
+    root.addColorStop(1, 'rgba(80,236,219,.52)');
+    ctx.beginPath();
+    ctx.moveTo(14, 24);
+    ctx.bezierCurveTo(5, 11, -18, 9, -13, -4);
+    ctx.bezierCurveTo(-12, -8, -9, -12, -5, -15);
+    ctx.bezierCurveTo(-10, -3, -4, 4, 5, 8);
+    ctx.bezierCurveTo(13, 12, 18, 16, 14, 24);
+    ctx.fillStyle = root;
+    ctx.fill();
+  }
+
+  function drawDetachedTip(ctx, age) {
+    if (age <= .65 || age >= .97) return;
+    const lift = (age - .65) / .32;
+    const shrink = 1 - .53 * lift;
+    ctx.save();
+    ctx.translate(16 + 13 * lift, -49 - 15 * lift);
+    ctx.rotate(.12 + lift * .66);
+    ctx.scale(shrink, shrink);
+    ctx.globalAlpha *= Math.sin(Math.PI * lift) * (1 - .27 * lift);
+    ctx.beginPath();
+    ctx.moveTo(-7, 10);
+    ctx.bezierCurveTo(-10, 4, 1, -2, -3, -9);
+    ctx.bezierCurveTo(7, -8, 10, 1, 3, 3);
+    ctx.bezierCurveTo(3, -1, 0, -1, -1, 4);
+    ctx.bezierCurveTo(-2, 8, -4, 9, -7, 10);
+    ctx.fillStyle = '#54dfd0';
+    ctx.fill();
+    ctx.lineWidth = 1.35;
+    ctx.strokeStyle = '#146775';
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function fireEye(ctx, x, y, angle, size, openness, blur) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.scale(size, size * openness);
+    ctx.shadowColor = 'rgba(147,254,235,.82)';
+    ctx.shadowBlur = blur;
+    const light = ctx.createLinearGradient(-5, -14, 4, 10);
+    light.addColorStop(0, '#e1fff3');
+    light.addColorStop(.56, '#b9fff0');
+    light.addColorStop(1, '#8ff2dc');
+    ctx.beginPath();
+    ctx.moveTo(-14, 5);
+    ctx.bezierCurveTo(-17, -3, -11, -12, -4, -14);
+    ctx.bezierCurveTo(5, -17, 14, -11, 16, -3);
+    ctx.bezierCurveTo(18, 1, 16, 6, 12, 7);
+    ctx.bezierCurveTo(7, 8, -4, 10, -10, 9);
+    ctx.bezierCurveTo(-12, 9, -14, 7, -14, 5);
+    ctx.fillStyle = light;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function crownFace(ctx, x, floor, width, art, blink) {
+    const height = Math.round(width * art.height / art.width);
+    const scale = width / 214;
+    ctx.save();
+    ctx.translate(x - width / 2, floor - height);
+    ctx.scale(scale, scale);
+    const openness = Math.max(.12, 1 - .89 * blink);
+    fireEye(ctx, 87, 58, -.24, 1.04, openness, 7 * scale);
+    fireEye(ctx, 132, 49, -.22, .86, openness, 7 * scale);
+
+    ctx.translate(112, 86);
+    ctx.rotate(-.13);
+    ctx.shadowColor = 'rgba(129,250,226,.75)';
+    ctx.shadowBlur = 5.5 * scale;
+    const mouth = ctx.createLinearGradient(0, -8, 0, 12);
+    mouth.addColorStop(0, '#dcfff0');
+    mouth.addColorStop(.6, '#b0ffeb');
+    mouth.addColorStop(1, '#84ebd6');
+    ctx.fillStyle = mouth;
+    ctx.beginPath();
+    ctx.moveTo(-11, -5);
+    ctx.bezierCurveTo(-5, -8, 4, -5, 11, -8);
+    ctx.bezierCurveTo(9, -2, 3, 2, -3, 2);
+    ctx.bezierCurveTo(-8, 2, -11, -1, -11, -5);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(-7, 7);
+    ctx.bezierCurveTo(-1, 9, 7, 4, 11, 0);
+    ctx.bezierCurveTo(9, 8, 4, 13, -2, 12);
+    ctx.bezierCurveTo(-5, 11, -6, 9, -7, 7);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function crownFlame(ctx, art, x, floor, width, phase) {
+    const height = Math.round(width * art.height / art.width);
+    const scale = width / 214;
+    const left = x - width / 2, top = floor - height;
+    ctx.drawImage(art, left, top, width, height);
+    const clock = phase / PI2;
+    ctx.save();
+    ctx.translate(left, top);
+    ctx.scale(scale, scale);
+    const bed = ctx.createLinearGradient(0, 13, 0, 72);
+    bed.addColorStop(0, 'rgba(31,190,187,.98)');
+    bed.addColorStop(.30, 'rgba(32,199,192,.92)');
+    bed.addColorStop(.60, 'rgba(28,193,187,.49)');
+    bed.addColorStop(1, 'rgba(22,175,177,0)');
+    const ripple = 4 * Math.sin(clock * PI2 * 4);
+    ctx.beginPath();
+    ctx.moveTo(43, 39);
+    ctx.bezierCurveTo(59, 33, 62, 17 + ripple, 80, 18 + ripple);
+    ctx.bezierCurveTo(94, 17, 104, 28, 121, 23);
+    ctx.bezierCurveTo(136, 20, 149, 13 - ripple, 162, 19 - ripple);
+    ctx.bezierCurveTo(174, 22, 179, 30, 189, 37);
+    ctx.bezierCurveTo(171, 38, 155, 54, 137, 55);
+    ctx.bezierCurveTo(122, 57, 111, 61, 96, 69);
+    ctx.bezierCurveTo(82, 64, 64, 64, 55, 56);
+    ctx.bezierCurveTo(48, 51, 46, 44, 43, 39);
+    ctx.fillStyle = bed;
+    ctx.fill();
+    ctx.restore();
+
+    // Deep roots overlap the common fire bed. The tip silhouettes are timed separately.
+    const roots = [
+      { u: .495, v: 32, width: 1.53, height: 1.58, minimumHeight: 57, direction: 1, beats: 4, offset: .69 },
+      { u: .37, v: 30, width: 1.22, height: 1.34, direction: -1, beats: 5, offset: .15 },
+      { u: .72, v: 31, width: 1.20, height: 1.40, direction: 1, beats: 4, offset: .42 }
+    ];
+    for (const root of roots) {
+      const age = (clock * root.beats + root.offset) % 1;
+      ctx.save();
+      ctx.translate(left + width * root.u, top + root.v * scale);
+      ctx.scale(scale * root.width * root.direction, scale * root.height);
+      drawTongue(ctx, age, root.minimumHeight);
+      drawDetachedTip(ctx, age);
+      ctx.restore();
+    }
+    const blink = ramp(clock % 1, .68, .72) - ramp(clock % 1, .73, .78);
+    crownFace(ctx, x, floor, width, art, blink);
+  }
+
+  function idlePlant(ctx, art, x, floor, width, t) {
+    const phase = (t % durations.crown) / durations.crown * PI2;
+    ctx.save();
+    ctx.translate(x, floor);
+    ctx.rotate(Math.sin(phase) * .022);
+    crownFlame(ctx, art.bloom, 0, 0, width, phase);
+    ctx.restore();
+  }
+
+  function crown(ctx, t, art) {
+    backdrop(ctx, 284);
+    halo(ctx, 200, 131, 128, 'rgba(48,217,195,.25)');
+    ellipse(ctx, 198, 302, 99, 11, '#172e2a');
+    idlePlant(ctx, art, 200, 299, 214, t);
+  }
+
+  function ghost(ctx, t, art) {
+    const phase = t / durations.ghost * PI2;
+    const x = 200 + 104 * Math.sin(phase);
+    const y = 195 + 27 * Math.sin(phase * 2 - .4) + 11 * Math.cos(phase);
+    backdrop(ctx, 242);
+    halo(ctx, x, y - 41, 110, 'rgba(49,224,204,.23)');
+    ellipse(ctx, x, 252, 20, 5, 'rgba(12,32,29,.29)');
+    flame(ctx, art.wisp, x, y, 60, phase, .91, 4.1, -1.8 * Math.cos(phase));
+  }
+
+  function ramp(time, start, end) {
+    const p = Math.max(0, Math.min(1, (time - start) / (end - start)));
+    return p * p * (3 - 2 * p);
+  }
+
+  function fireNeck(ctx, x0, y0, x1, y1, width, strength) {
+    const dx = x1 - x0, dy = y1 - y0;
+    const length = Math.hypot(dx, dy);
+    if (length < .5 || strength <= 0 || width <= 0) return;
+    const nx = -dy / length, ny = dx / length;
+    const a = width * .50, b = width * .24;
+    const c1x = x0 + dx * .18, c1y = y0 + dy * .77 - Math.min(13, length * .24);
+    const c2x = x0 + dx * .66, c2y = y0 + dy * .76 + Math.min(10, length * .17);
+    const fire = ctx.createLinearGradient(x0, y0, x1, y1);
+    fire.addColorStop(0, 'rgba(40,213,195,0)');
+    fire.addColorStop(.24, `rgba(38,210,195,${strength * .85})`);
+    fire.addColorStop(.57, `rgba(114,251,219,${strength})`);
+    fire.addColorStop(1, `rgba(58,223,206,${strength * .92})`);
+    ctx.beginPath();
+    ctx.moveTo(x0 + nx * a, y0 + ny * a);
+    ctx.bezierCurveTo(c1x + nx * a, c1y + ny * a, c2x + nx * b, c2y + ny * b, x1 + nx * b, y1 + ny * b);
+    ctx.bezierCurveTo(c2x - nx * b, c2y - ny * b, c1x - nx * a, c1y - ny * a, x0 - nx * a, y0 - ny * a);
+    ctx.closePath();
+    ctx.fillStyle = fire;
+    ctx.fill();
+  }
+
+  function launchEffect(ctx, t, art, plantX, plantFloor, showcase = false) {
+    const detachTime = .55;
+    const rootX = plantX + 41, rootY = plantFloor - 172;
+    const progress = Math.max(0, t / 1.2);
+    const detachProgress = detachTime / 1.2;
+    const sideways = p => 190 * p ** 1.28;
+    const rise = p => 34 * (1 - Math.exp(-3.8 * p));
+    const slowAfterDetach = travel => travel(progress) - .25 * Math.max(0, travel(progress) - travel(detachProgress));
+    const x = rootX + slowAfterDetach(sideways);
+    const floor = rootY - slowAfterDetach(rise) + 4 * Math.sin(PI2 * progress) * ramp(t, detachTime, .87);
+    const opacity = ramp(t, .035, .17) * (showcase ? 1 - ramp(t, 1.16, 1.61) : 1);
+    const width = 9 + 65 * ramp(t, .09, .50);
+    if (!opacity) return;
+
+    if (t < detachTime) {
+      const neck = (14.5 - 12.4 * ramp(t, .29, detachTime)) * ramp(t, .045, .18);
+      fireNeck(ctx, rootX - 4, rootY + 7, x + 2, floor - 5, neck, opacity);
+    } else if (t < .69) {
+      const snap = ramp(t, detachTime, .69);
+      const stub = 1 - snap;
+      fireNeck(ctx, rootX - 4, rootY + 7, rootX + 27 * stub, rootY - 22 * stub, 3.8 * stub, .72 * stub);
+      fireNeck(ctx, x - 19 * stub, floor + 9 * stub, x + 2, floor - 5, 2.6 * stub, .83 * stub);
+    }
+
+    ctx.save();
+    ctx.globalAlpha = opacity;
+    if (showcase) halo(ctx, x, floor - width * .56, width * 1.72, `rgba(36,227,200,${.16 * ramp(t, .42, .69)})`);
+    flame(ctx, art.wisp, x, floor, width, t * PI2 / 1.05, .91, 2.2, -1.1);
+    ctx.restore();
+  }
+
+  function launch(ctx, t, art, idleTime) {
+    const plantX = 182, plantFloor = 375;
+    backdrop(ctx, 358);
+    halo(ctx, plantX, 216, 134, 'rgba(48,217,195,.24)');
+    ellipse(ctx, plantX - 2, plantFloor + 3, 99, 11, '#172e2a');
+    idlePlant(ctx, art, plantX, plantFloor, 214, idleTime);
+    launchEffect(ctx, t, art, plantX, plantFloor, true);
+  }
+
+  function label(ctx, text, x, y, fill = '#d7eee6', size = 17) {
+    ctx.fillStyle = fill;
+    ctx.font = `600 ${size}px "Microsoft YaHei", system-ui, sans-serif`;
+    ctx.fillText(text, x, y);
+  }
+
+  function target(ctx, x, slow, hitFlash) {
+    ellipse(ctx, x, 235, 30, 7, '#142c25');
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#142521';
+    ctx.lineWidth = 15;
+    ctx.beginPath(); ctx.moveTo(x - 4, 223); ctx.lineTo(x + 6, 119); ctx.moveTo(x - 19, 135); ctx.lineTo(x + 25, 140); ctx.stroke();
+    ctx.strokeStyle = '#806a53';
+    ctx.lineWidth = 9;
+    ctx.stroke();
+    ctx.fillStyle = '#1b2e2e';
+    ctx.beginPath(); ctx.roundRect(x - 20, 120, 45, 56, 10); ctx.fill();
+    ctx.fillStyle = slow ? '#547d76' : '#67736b';
+    ctx.beginPath(); ctx.roundRect(x - 17, 122, 39, 49, 8); ctx.fill();
+    ellipse(ctx, x + 3, 99, 19, 22, '#1a2d2a');
+    ellipse(ctx, x + 3, 98, 16, 18, hitFlash ? '#90d3c2' : '#788a7b');
+    ellipse(ctx, x + 4, 146, 12, 12, slow ? '#87c1b2' : '#ccaa76');
+    ellipse(ctx, x + 4, 146, 6, 6, slow ? '#406e65' : '#824c39');
+  }
+
+  function pea(ctx, t, art, idleTime) {
+    const ignite = .84, impact = 1.56, slowEnd = impact + 3;
+    const impactX = 545 - 30 * impact - 22;
+    const x = 545 - 30 * Math.min(t, impact) - 15 * Math.max(0, t - impact) - 15 * Math.max(0, t - slowEnd);
+    const splashX = 625 - 30 * t;
+    const slowAge = t - impact;
+    const ignAge = t - ignite;
+    const slowed = slowAge >= 0 && t < slowEnd;
+    backdrop(ctx, 215);
+    halo(ctx, 146, 137, 96, 'rgba(44,196,174,.20)');
+    ellipse(ctx, 146, 232, 54, 7, '#16322a');
+    idlePlant(ctx, art, 145, 232, 124, idleTime);
+    target(ctx, splashX, false, slowAge >= 0 && slowAge < .12);
+    target(ctx, x, slowed, slowAge >= 0 && slowAge < .12);
+
+    if (t >= .17 && t < ignite) {
+      const px = 20 + 125 * ((t - .17) / (ignite - .17));
+      ellipse(ctx, px, 136, 9, 8, '#254830');
+      ellipse(ctx, px + 1, 135, 7, 6, '#9fb84c');
+      ellipse(ctx, px - 1, 132, 3, 2, '#d6e388');
+    }
+    if (ignAge >= 0 && t < impact) {
+      const px = 145 + (impactX - 145) * ignAge / (impact - ignite);
+      const frame = art.firePea[Math.floor(ignAge * 26) % art.firePea.length];
+      halo(ctx, px + 1, 136, 32, 'rgba(42,227,209,.17)');
+      ctx.drawImage(frame, px - 33, 112, 79, 53);
+    }
+    if (ignAge >= 0 && ignAge < .26) {
+      ctx.save();
+      ctx.globalAlpha = 1 - ignAge / .26;
+      const radius = 11 + 42 * ignAge;
+      halo(ctx, 145, 135, radius, '#80f3d8');
+      ctx.strokeStyle = '#94f6e2';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(145, 135, radius, 0, PI2); ctx.stroke();
+      ctx.restore();
+    }
+    if (slowAge >= 0 && slowAge < 10 / 24) {
+      const frame = Math.floor(slowAge * 24);
+      ctx.drawImage(art.impact, frame % 4 * 96, Math.floor(frame / 4) * 96, 96, 96, impactX - 62, 73, 124, 124);
+      halo(ctx, impactX, 135, 49 - slowAge * 42, 'rgba(60,228,201,.25)');
+    }
+    if (slowed) {
+      const strength = Math.min(1, slowAge * 9, (slowEnd - t) * 7);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, strength * .83);
+      flame(ctx, art.wisp, x + 14, 116, 13.5, slowAge * 3.2, .94, 1.15);
+      ctx.restore();
+      label(ctx, `移速 50% · ${(slowEnd - t).toFixed(1)} 秒`, Math.max(27, x - 55), 203, '#9ef1db', 15);
+    }
+    if (slowAge >= 0 && slowAge < .8) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, (0.8 - slowAge) * 2.2);
+      label(ctx, '−40', impactX + 13, 95 - slowAge * 33, '#c8f8e8', 23);
+      label(ctx, '−13 溅射', splashX - 22, 99 - slowAge * 29, '#c6e2d5', 15);
+      ctx.restore();
+    }
+    const stage = t < ignite ? '普通豌豆' : t < impact ? '点燃 · 青焰直飞' : slowed ? '直击 · 青焰减速' : '减速结束';
+    label(ctx, stage, 22, 34);
+    const fade = Math.max(0, 1 - t / .18, 1 - (durations.pea - t) / .22);
+    ctx.fillStyle = `rgba(17,31,32,${fade})`;
+    ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  }
+
+  function init() {
+    const [bloom, wisp, impactArt, ...firePea] = ['bloomArt', 'wispArt', 'impactArt', 'peaArt1', 'peaArt2', 'peaArt3'].map(loaded);
+    // Source art remains at full resolution. These crops remove its transparent margins.
+    const art = { bloom: trim(bloom, 297, 144, 788, 829), wisp: trim(wisp, 257, 221, 555, 1022), impact: cyan(impactArt), firePea: firePea.map(cyan) };
+    const renders = { launch, pea, crown, ghost };
+    const render = (id, t, once = false) => {
+      renders[id](panels[id].getContext('2d'), once ? t : t % durations[id], art, t);
+    };
+    const query = new URLSearchParams(location.search);
+    const atlas = query.get('atlas');
+    if (atlas === 'launch') {
+      const width = 288, height = 384, columns = 6, rows = 4;
+      const sheet = surface(width * columns, height * rows);
+      const ctx = sheet.getContext('2d');
+      for (let index = 0; index < columns * rows; index += 1) {
+        ctx.save();
+        ctx.translate(index % columns * width, Math.floor(index / columns) * height);
+        launchEffect(ctx, index / 20, art, 37, 374);
+        ctx.restore();
+      }
+      const output = document.createElement('pre');
+      output.id = 'atlas';
+      output.textContent = sheet.toDataURL('image/png').split(',')[1];
+      document.body.replaceChildren(output);
+      return;
+    }
+    if (atlas === 'crown' || atlas === 'ghost') {
+      const isCrown = atlas === 'crown';
+      const cellWidth = isCrown ? 240 : 88;
+      const cellHeight = isCrown ? 320 : 136;
+      const floor = isCrown ? 305 : 125;
+      const sheet = surface(cellWidth * 8, cellHeight * 6);
+      const ctx = sheet.getContext('2d');
+      for (let index = 0; index < 48; index += 1) {
+        ctx.save();
+        ctx.translate(index % 8 * cellWidth, Math.floor(index / 8) * cellHeight);
+        const phase = index / 48 * PI2;
+        if (isCrown) idlePlant(ctx, art, cellWidth / 2, floor, 214, index / 20);
+        else flame(ctx, art.wisp, cellWidth / 2, floor, 60, phase, .91, 4.1);
+        ctx.restore();
+      }
+      const output = document.createElement('pre');
+      output.id = 'atlas';
+      output.textContent = sheet.toDataURL('image/png').split(',')[1];
+      document.body.replaceChildren(output);
+      return;
+    }
+    const capture = query.get('capture');
+    if (Object.hasOwn(panels, capture)) {
+      const rate = 20;
+      const length = capture === 'launch' ? durations.crown : durations[capture];
+      const output = document.createElement('pre');
+      output.id = 'frames';
+      const frames = Array.from({ length: Math.round(length * rate) }, (_, i) => {
+        render(capture, i / rate, true);
+        return panels[capture].toDataURL('image/png').split(',')[1];
+      });
+      output.textContent = JSON.stringify(frames);
+      document.body.replaceChildren(output);
+      return;
+    }
+    const play = document.getElementById('play');
+    let running = true, clock = 0, previous = performance.now();
+    play.addEventListener('click', () => {
+      running = !running;
+      play.textContent = running ? '暂停' : '播放';
+    });
+    function tick(now) {
+      if (running) {
+        clock += Math.min(70, now - previous);
+        for (const id of Object.keys(panels)) render(id, clock / 1000);
+      }
+      previous = now;
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  window.addEventListener('load', () => {
+    try { init(); }
+    catch (error) {
+      const status = document.getElementById('status');
+      status.textContent = `预览素材载入失败。${error.message}`;
+      status.hidden = false;
+    }
+  });
+</script>
+</html>

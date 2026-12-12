@@ -1,0 +1,181 @@
+{
+  "Frame": {
+    "Width": 224,
+    "Height": 208,
+    "Fps": 24,
+    "Anchor": {
+      "X": 112,
+      "Y": 180
+    },
+    "IndexBase": 0,
+    "Order": "row-major"
+  },
+  "Layer": {
+    "Width": 1254,
+    "Height": 1254,
+    "Anchor": {
+      "X": 627,
+      "Y": 1117
+    },
+    "CapJoint": {
+      "X": 627,
+      "Y": 651
+    },
+    "DrawOrder": [
+      "stalk.png",
+      "face-normal.png or face-stunned.png",
+      "cap-intact.png or cap-heavy-damage.png"
+    ],
+    "FaceSplit": {
+      "Stunned": [
+        "face-stunned-eyes.png",
+        "face-stunned-mouth.png"
+      ],
+      "Normal": [
+        "face-normal-eyes.png",
+        "face-normal-mouth.png"
+      ]
+    },
+    "Folder": "parts",
+    "FloorClipY": 180,
+    "SharedDeformation": [
+      "stalk",
+      "cap"
+    ]
+  },
+  "Variants": [
+    "intact",
+    "heavy-damage"
+  ],
+  "AtlasPattern": "atlases/{variant}/{clip}.png",
+  "FrameArchive": "transparent-frames.zip",
+  "FramePattern": "{variant}/{clip}/{frame:D3}.png",
+  "Preview": "body-motion-preview.png",
+  "BreathingPreview": "standing-breathe-preview.png",
+  "Clips": {
+    "standing-breathe": {
+      "Frames": 64,
+      "Columns": 8,
+      "Rows": 8,
+      "DurationMs": 2667,
+      "Loop": true,
+      "From": "standing",
+      "To": "standing",
+      "Events": {}
+    },
+    "frightened-breathe": {
+      "Frames": 52,
+      "Columns": 8,
+      "Rows": 7,
+      "DurationMs": 2167,
+      "Loop": true,
+      "From": "frightened",
+      "To": "frightened",
+      "Events": {}
+    },
+    "stunned-hold": {
+      "Frames": 56,
+      "Columns": 8,
+      "Rows": 7,
+      "DurationMs": 2333,
+      "Loop": true,
+      "From": "stunned",
+      "To": "stunned",
+      "Events": {}
+    },
+    "hit-standing": {
+      "Frames": 9,
+      "Columns": 8,
+      "Rows": 2,
+      "DurationMs": 375,
+      "Loop": false,
+      "From": "standing",
+      "To": "standing",
+      "Events": {
+        "impact": 2
+      }
+    },
+    "hit-burrowed": {
+      "Frames": 9,
+      "Columns": 8,
+      "Rows": 2,
+      "DurationMs": 375,
+      "Loop": false,
+      "From": "frightened",
+      "To": "frightened",
+      "Events": {
+        "impact": 2
+      }
+    },
+    "knockout-standing": {
+      "Frames": 15,
+      "Columns": 8,
+      "Rows": 2,
+      "DurationMs": 625,
+      "Loop": false,
+      "From": "standing",
+      "To": "stunned",
+      "Events": {
+        "impact": 2,
+        "stunnedFace": 2,
+        "bodyBuried": 12
+      }
+    },
+    "knockout-burrowed": {
+      "Frames": 12,
+      "Columns": 8,
+      "Rows": 2,
+      "DurationMs": 500,
+      "Loop": false,
+      "From": "frightened",
+      "To": "stunned",
+      "Events": {
+        "impact": 2,
+        "stunnedFace": 2,
+        "bodyBuried": 0
+      }
+    },
+    "wake": {
+      "Frames": 17,
+      "Columns": 8,
+      "Rows": 3,
+      "DurationMs": 708,
+      "Loop": false,
+      "From": "stunned",
+      "To": "standing",
+      "Events": {
+        "eyesOpen": 5,
+        "bodyUpright": 16
+      }
+    },
+    "scare-hide": {
+      "Frames": 10,
+      "Columns": 8,
+      "Rows": 2,
+      "DurationMs": 417,
+      "Loop": false,
+      "From": "standing",
+      "To": "frightened",
+      "Events": {
+        "bodyBuried": 9
+      }
+    },
+    "scare-rise": {
+      "Frames": 13,
+      "Columns": 8,
+      "Rows": 2,
+      "DurationMs": 542,
+      "Loop": false,
+      "From": "frightened",
+      "To": "standing",
+      "Events": {
+        "bodyUpright": 12
+      }
+    }
+  },
+  "Poses": {
+    "Stunned": "poses/stunned.png",
+    "Frightened": "poses/frightened.png",
+    "Standing": "poses/standing.png"
+  }
+}

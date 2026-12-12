@@ -1,0 +1,37 @@
+{
+  "referenceCanvas": { "width": 315, "height": 198, "origin": "top-left", "poseFrame": 0 },
+  "coordinateSystem": "All equipment anchors below are normalized to the individual cropped PNG, with y down.",
+  "front": {
+    "reanimation": "REANIM_ZOMBIE",
+    "renderSetup": "ZOMBIE_DOOR",
+    "loop": "anim_walk2",
+    "outerGripTrack": "Zombie_outerarm_screendoor",
+    "innerGripTrack": "Zombie_innerarm_screendoor_hand"
+  },
+  "rear": {
+    "reanimation": "REANIM_ZOMBIE",
+    "renderSetup": "ZOMBIE_FLAG",
+    "loop": "anim_walk2",
+    "phaseOffset": 0.36,
+    "gripTrack": "Zombie_flaghand"
+  },
+  "gate-canopy.png": {
+    "innerGrip": [0.035, 0.615],
+    "outerGrip": [0.265, 0.716],
+    "rearPoleSocket": [0.755, 0.233]
+  },
+  "gate-canopy-damaged.png": {
+    "swapWith": "gate-canopy.png",
+    "sameCanvasAndAnchors": true
+  },
+  "support-pole.png": {
+    "topContact": [0.500, 0.008],
+    "shaftCenterX": 0.500,
+    "renderedWidthPx": 7.5,
+    "renderedLengthPx": 103,
+    "mount": "Fixed to the canopy lower lip; rotation follows the canopy."
+  },
+  "papel-picado.png": { "mountOnGate": [0.486, 0.220, 0.401, 0.121] },
+  "sugar-skull.png": { "mountOnGate": [0.081, 0.695, 0.128, 0.158] },
+  "drawOrder": ["native zombie bodies", "support-pole.png", "gate-canopy.png", "papel-picado.png", "sugar-skull.png", "native zombie grip tracks"]
+}

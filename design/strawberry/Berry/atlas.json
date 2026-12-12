@@ -1,0 +1,175 @@
+{
+  "facing": "right",
+  "units": "px",
+  "origin": "top-left",
+  "frameOrder": "row-major",
+  "facePivot": [
+    224,
+    184
+  ],
+  "mouthExit": [
+    295,
+    200
+  ],
+  "seedIntervalMs": 200,
+  "shotsPerBurst": 4,
+  "layers": [
+    "body",
+    "eyes",
+    "mouth",
+    "crown"
+  ],
+  "sheets": {
+    "sprites/body.png": {
+      "frameWidth": 448,
+      "frameHeight": 320,
+      "count": 1,
+      "columns": 1
+    },
+    "sprites/eyes.png": {
+      "frameWidth": 448,
+      "frameHeight": 320,
+      "count": 4,
+      "columns": 4
+    },
+    "sprites/mouth.png": {
+      "frameWidth": 448,
+      "frameHeight": 320,
+      "count": 3,
+      "columns": 3
+    },
+    "sprites/crown.png": {
+      "frameWidth": 448,
+      "frameHeight": 320,
+      "count": 24,
+      "columns": 6
+    },
+    "sprites/idle.png": {
+      "frameWidth": 112,
+      "frameHeight": 80,
+      "count": 16,
+      "columns": 8
+    },
+    "sprites/burst.png": {
+      "frameWidth": 128,
+      "frameHeight": 112,
+      "count": 28,
+      "columns": 7
+    },
+    "fx/seed.png": {
+      "frameWidth": 144,
+      "frameHeight": 48,
+      "count": 1,
+      "columns": 1
+    },
+    "fx/shadow.png": {
+      "frameWidth": 270,
+      "frameHeight": 44,
+      "count": 1,
+      "columns": 1
+    },
+    "fx/hit.png": {
+      "frameWidth": 112,
+      "frameHeight": 112,
+      "count": 10,
+      "columns": 5
+    },
+    "fx/hit-b.png": {
+      "frameWidth": 112,
+      "frameHeight": 112,
+      "count": 10,
+      "columns": 5
+    },
+    "fx/hit-c.png": {
+      "frameWidth": 112,
+      "frameHeight": 112,
+      "count": 10,
+      "columns": 5
+    },
+    "fx/hit-d.png": {
+      "frameWidth": 112,
+      "frameHeight": 112,
+      "count": 10,
+      "columns": 5
+    },
+    "fx/pulp.png": {
+      "frameWidth": 56,
+      "frameHeight": 56,
+      "count": 4,
+      "columns": 4
+    },
+    "fx/drops.png": {
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "count": 3,
+      "columns": 3
+    }
+  },
+  "effects": {
+    "seed": {
+      "sheet": "fx/seed.png",
+      "anchor": [
+        111,
+        24
+      ]
+    },
+    "hit": {
+      "choices": [
+        "fx/hit.png",
+        "fx/hit-b.png",
+        "fx/hit-c.png",
+        "fx/hit-d.png"
+      ],
+      "anchor": [
+        56,
+        56
+      ],
+      "durationMs": 200,
+      "loop": false
+    },
+    "pulp": {
+      "sheet": "fx/pulp.png",
+      "anchor": [
+        28,
+        28
+      ]
+    },
+    "drops": {
+      "sheet": "fx/drops.png",
+      "anchor": [
+        8,
+        8
+      ]
+    }
+  },
+  "shotFrames": [
+    4,
+    9,
+    14,
+    19
+  ],
+  "timingFps": {
+    "burst": 25,
+    "idle": 32,
+    "crown": 48,
+    "hit": 50
+  },
+  "burstMouth": [
+    [
+      73,
+      75
+    ],
+    [
+      73,
+      75
+    ],
+    [
+      74,
+      74
+    ],
+    [
+      74,
+      73
+    ]
+  ]
+}

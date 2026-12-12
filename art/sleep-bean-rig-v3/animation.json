@@ -1,0 +1,67 @@
+{
+  "canvas": {
+    "width": 384,
+    "height": 384,
+    "layerOrder": [
+      "layers/01-leaf.png",
+      "layers/02-body.png",
+      "layers/03-sleep-face.png"
+    ],
+    "rootPivot": {
+      "x": 192,
+      "y": 348
+    },
+    "leafPivot": {
+      "x": 108,
+      "y": 78
+    }
+  },
+  "composite": "sleep-bean-composite.png",
+  "clips": {
+    "idle": {
+      "preview": "sleep-bean-idle.gif",
+      "atlas": "sleep-bean-idle-sheet.png",
+      "frames": 48,
+      "columns": 8,
+      "rows": 6,
+      "frameWidth": 96,
+      "frameHeight": 96,
+      "fps": 24,
+      "durationMs": 2000,
+      "loop": true,
+      "pivot": {
+        "x": 48,
+        "y": 73
+      }
+    },
+    "use": {
+      "preview": "sleep-bean-use.gif",
+      "atlas": "sleep-bean-use-sheet.png",
+      "frames": 28,
+      "columns": 7,
+      "rows": 4,
+      "frameWidth": 96,
+      "frameHeight": 96,
+      "fps": 24,
+      "durationMs": 1167,
+      "loop": false,
+      "pivot": {
+        "x": 48,
+        "y": 73
+      },
+      "events": [
+        {
+          "name": "contact",
+          "frame": 9,
+          "timeMs": 375
+        }
+      ],
+      "previewOnly": [
+        "target-mushroom",
+        "sleep-z"
+      ]
+    }
+  },
+  "frameIndexBase": 0,
+  "frameOrder": "row-major"
+}

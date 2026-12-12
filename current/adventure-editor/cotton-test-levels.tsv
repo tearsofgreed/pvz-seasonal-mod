@@ -1,0 +1,13 @@
+PVZ-ADVENTURE 2
+level	91049	0	0	2400	0	-1	0	4	0	0	0	0	Cotton Test - Calm
+wave	5	0	0	2	2	4
+wave	5	0	2	2	4	4
+wave	6	0	2	2	4	4	4
+wave	6	0	2	2	4	4	4
+board	0	0
+level	91050	0	0	2400	0	-1	0	4	0	0	0	0	Cotton Test - Wind
+wave	5	0	0	2	2	4
+wave	5	0	2	2	4	4
+wave	6	0	2	2	4	4	4
+wave	6	0	2	2	4	4	4
+board	5	0
