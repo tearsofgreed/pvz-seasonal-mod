@@ -93,7 +93,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 ## 最近更新
 
-- **2026-12-14 · 大型泳池试玩**　[打开独立试玩](current/Start-LargePool-Test.cmd)。第 2 至 5 行连成一片泳池，上下各留一行草地。四行各有一片睡莲，可直接种豌豆。池岸和动态水面全部复用现有素材。
+- **2026-12-14 · 大型泳池试玩**　沿用原版后院泳池和房门，把中间两行水路扩为四行。上下草地右端各有一道原木栅栏，两行都能直接种植物，五波僵尸只走水路。四行各预放一片睡莲。[打开独立试玩](current/Start-LargePool-Test.cmd)。
 
 - **2026-12-14 · 四株植物的材质调整**　黄金间碧竹的筒口和竹节略有起伏，底叶加入浅折面。梦灯芽的茎叶、棉花的花萼与叶片、万圣节南瓜灯的瓜皮与双翼同步调整了局部高光。[查看同尺寸对照](design/paint-review/four-plants.png)。
 
