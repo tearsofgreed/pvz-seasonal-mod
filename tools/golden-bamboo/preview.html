@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>黄金间碧竹 · 三联发</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#192f25;color:#fff6d3;font-family:"Microsoft YaHei",sans-serif}main{margin:3vh auto;max-width:940px;padding:0 18px}
+header,footer,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;margin:22px 0 14px}
+h1{font-size:clamp(22px,4vw,32px);margin:0;letter-spacing:.06em}small,footer{font-size:14px;color:#bfd3ac}
+canvas{width:100%;display:block;border-radius:18px;border:3px solid #91a46c;background:#88af50;touch-action:manipulation;cursor:crosshair}
+nav{margin:16px 0}button{font:inherit;cursor:pointer;border:1px solid #728760;border-radius:22px;padding:.52em 1.1em;background:#2e4938;color:#fff6d3}
+button:hover,button[aria-pressed=true],#play{background:#f3c45c;color:#362907;border-color:#f3c45c}#status{font-weight:700;color:#ffd976;margin-left:auto}
+footer{line-height:1.6;justify-content:space-between}#detail{background:#243e30;border:1px solid #466044;display:flex;justify-content:space-around;align-items:center;gap:10px;padding:12px 0;margin-top:16px;border-radius:16px}
+figure{margin:0;text-align:center;font-size:13px;color:#e0eac8}figure img{display:block;object-fit:contain;width:min(17vw,128px);height:min(17vw,128px);margin:0 auto 7px}
+</style>
+<main>
+<header><h1>黄金间碧竹</h1><small>三联装 · 竹笋形态</small></header>
+<canvas id="field" width="1440" height="800" tabindex="0" aria-label="点选草坪上的落点，或用方向键选择后回车发射"></canvas>
+<nav><button id="play">发射一轮</button><button id="slow" aria-pressed="false">慢动作</button><button id="again" aria-pressed="true">自动演示</button><span id="status">加载中</span></nav>
+<footer><span>点击任意草坪格，或用方向键选格后按回车。</span><span>左筒 → 中筒 → 右筒</span></footer>
+<section id="detail"></section></main>
+<script>
+const M=__META__, data=__FILES__, img={}
+const $=id=>document.getElementById(id),field=$('field'),ctx=field.getContext('2d')
+ctx.scale(2,2)
+ctx.imageSmoothingQuality='high'
+const assets=Object.entries(data).map(([key,src])=>{
+ const a=img[key]=new Image()
+ return new Promise((resolve,reject)=>{a.onload=resolve;a.onerror=reject;a.src=src})
+})
+const lawn=document.createElement('canvas')
+lawn.width=1440;lawn.height=800
+const c=lawn.getContext('2d')
+c.scale(2,2)
+let seed=3401
+function rand(){seed=seed*16807%2147483647;return seed/2147483647}
+for(let j=0;j<5;j++)for(let i=0;i<9;i++){
+ const x=i*80,y=j*80
+ c.fillStyle=(i+j)%2?'#87b454':'#99c45d';c.fillRect(x,y,80,80)
+ for(let k=0;k<6;k++){
+  let px=x+rand()*68+6,py=y+rand()*68+7
+  c.fillStyle=k%2?'#4e862c55':'#dcf88566'
+  c.beginPath();c.moveTo(px,py);c.lineTo(px-4,py-4);c.lineTo(px,py-2);c.lineTo(px+2,py-6);c.lineTo(px+2,py-2);c.lineTo(px+6,py-3);c.lineTo(px+3,py);c.fill()
+ }
+}
+let grad=c.createLinearGradient(0,0,0,400)
+grad.addColorStop(0,'#203c213f');grad.addColorStop(.45,'#ffffb600');grad.addColorStop(1,'#20451630')
+c.fillStyle=grad;c.fillRect(0,0,720,400)
+function frame(id,f,x,y,size=96){
+ const m=M.animations[id]
+ if(f<0||f>=m.count)return
+ ctx.drawImage(img[id],f%m.columns*384,Math.floor(f/m.columns)*384,384,384,x-size/2,y-m.anchor[1]*size/384,size,size)
+}
+const bx=120,by=306
+let tx=520,ty=200,clock=0,start=850,prev=0,loop=true,speed=1
+const {rise,hidden,fall}=M.flightMs
+const flight=rise+hidden+fall,charge=8*1000/24,reload=charge+500+flight+210,end=reload+16000/24
+function fire(i,t){
+ if(t<0)return
+ const [mx,my]=M.openings[i],x=bx+(mx-192)/4,y=by+(my-360+M.ammo.launchOffset)/4
+ let top,dest,down=false
+ if(t<rise){
+  let q=t/rise
+  top=y-14-(y+13)*(.36*q+.64*q*q);dest=x
+ }else if(t>=rise+hidden&&t<flight){
+  let q=(t-rise-hidden)/fall
+  top=-26+(ty+4)*(.33*q+.67*q*q);dest=tx;down=true
+ }
+ if(dest!==undefined){
+  ctx.save()
+  if(!down){ctx.beginPath();ctx.ellipse(x,y,6.8,1.7,0,0,Math.PI);ctx.lineTo(x-7,-40);ctx.lineTo(x+7,-40);ctx.closePath();ctx.clip()}
+  ctx.drawImage(down?img.down:img.up,dest-7,top,14,24)
+  ctx.restore()
+ }
+ frame('launch',Math.floor(t*24/1000),x,y,47)
+ frame('impact',Math.floor((t-flight)*24/1000),tx,ty,102)
+}
+function paint(now){
+ clock+=Math.min(80,now-prev)*speed;prev=now
+ let t=clock-start
+ if(loop&&t>=end+1050){start=clock;t=0}
+ ctx.drawImage(lawn,0,0,720,400)
+ ctx.fillStyle='#2033165c';ctx.beginPath();ctx.ellipse(bx,by-4,32,7,0,0,Math.PI*2);ctx.fill()
+ const z=1+.034*Math.sin(clock*.006)
+ ctx.drawImage(img.target,tx-31*z,ty-22*z,62*z,50*z)
+ let label='等待选点'
+ if(t<0||t>=end)frame('idle',Math.floor(clock/100)%20,bx,by)
+ else if(t<charge){frame('aim',Math.floor(t*24/1000),bx,by);label='蓄力'}
+ else if(t<reload){
+  const k=t-charge
+  frame('volley',Math.min(19,Math.floor(k*24/1000)),bx,by)
+  label=k<500?'依次发射':k<rise+hidden?'升空':k<flight?'垂直落下':'命中'
+ }else{frame('reload',Math.min(15,Math.floor((t-reload)*24/1000)),bx,by);label='重新长笋'}
+ if(t>=charge && t<end)for(let shot of M.shots)fire(shot.tube,t-charge-shot.frame*1000/24)
+ $('status').textContent=label
+ requestAnimationFrame(paint)
+}
+function toggle(id,v){$(id).setAttribute('aria-pressed',String(v))}
+function manual(){loop=false;toggle('again',false);start=clock}
+$('play').onclick=manual
+$('slow').onclick=()=>{speed=speed===1?.35:1;toggle('slow',speed!==1)}
+$('again').onclick=()=>{loop=!loop;toggle('again',loop);if(loop)start=clock}
+field.onclick=e=>{
+ tx=40+80*Math.max(0,Math.min(8,Math.floor((e.offsetX/field.clientWidth)*9)))
+ ty=40+80*Math.max(0,Math.min(4,Math.floor((e.offsetY/field.clientHeight)*5)))
+ manual()
+}
+field.onkeydown=e=>{
+ if(e.key==='Enter'){manual();return}
+ if(!e.key.startsWith('Arrow'))return
+ e.preventDefault();loop=false;toggle('again',false);start=-10000
+ tx=Math.min(680,Math.max(40,tx+80*((e.key==='ArrowRight')-(e.key==='ArrowLeft'))))
+ ty=Math.min(360,Math.max(40,ty+80*((e.key==='ArrowDown')-(e.key==='ArrowUp'))))
+}
+Promise.all(assets).then(()=>{
+ for(const [key,label] of Object.entries({ready:'满装',empty:'空筒',up:'上升',down:'落下',splat:'命中'})){
+  let f=document.createElement('figure')
+  f.append(img[key],label);$('detail').append(f)
+ }
+ paint(performance.now())
+}).catch(()=>{$('status').textContent='图片解码失败'})
+</script></html>

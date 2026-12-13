@@ -92,6 +92,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 ## 最近更新
 
+- **2026-12-13 · 黄金间碧竹美术**　新增[三联装竹笋的分层、卡面与动作图集](design/golden-bamboo/README.md)。按说明生成离线预览后可手动选择落点，查看三枚竹笋依次升空和下落。尚未接入游戏。
 - **2026-12-13 · 仓库维护**　补全首次构建、试玩、中文打包和恢复说明，建立版本管理原则。后续更新将同步 README，推送后核对远端提交。
 - **2026-12-13 · 仓库整合**　统一正式冒险和编辑器的根目录入口，保存旧副本差异，并整理旋翼草莓生成工具。可从[差异表](docs/副本差异.tsv)和[工具说明](tools/strawberry/README.md)追溯。
 
