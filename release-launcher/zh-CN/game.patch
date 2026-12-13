@@ -509,7 +509,7 @@ index 2898dae..a9bf09f 100644
  	unsigned int aIndexStart = 0;
  	unsigned int aIndexInLine = 0;
 diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
-index 7be1a4e..c219824 100644
+index d9ca5d5..3f0ac97 100644
 --- a/Lawn/Plant.cpp
 +++ b/Lawn/Plant.cpp
 @@ -1,6 +1,7 @@
@@ -520,7 +520,7 @@ index 7be1a4e..c219824 100644
  #include "ScarletWaxcap.h"
  #include "DreamLantern.h"
  #include "Dandelion.h"
-@@ -9784,55 +9785,55 @@ int Plant::GetCost(SeedType theSeedType, SeedType theImitaterType)
+@@ -10005,59 +10006,59 @@ int Plant::GetCost(SeedType theSeedType, SeedType theImitaterType)
  SexyString Plant::GetNameString(SeedType theSeedType, SeedType theImitaterType)
  {
      if (theSeedType == SeedType::SEED_EASTER_EGG_PULT)
@@ -571,6 +571,11 @@ index 7be1a4e..c219824 100644
      if (theSeedType == SEED_DANDELION)
 -        return _S("Dandelion");
 +        return ChineseCampaign::Text(_S("Dandelion"));
+     if (theSeedType == SEED_GOLDEN_BAMBOO)
+-        return _S("Golden Bamboo Mortar");
++        return ChineseCampaign::Text(_S("Golden Bamboo Mortar"));
+     if (theSeedType == SEED_COTTON)
+         return _S("Cotton");
      if (theSeedType == SEED_WISP_SAPLING)
 -        return _S("Wisp Sapling");
 +        return ChineseCampaign::Text(_S("Wisp Sapling"));
@@ -601,7 +606,7 @@ index 7be1a4e..c219824 100644
  
      const PlantDefinition& aPlantDef = GetPlantDefinition(theSeedType);
      SexyString aName = StrFormat(_S("[%s]"), aPlantDef.mPlantName);
-@@ -9851,55 +9852,55 @@ SexyString Plant::GetNameString(SeedType theSeedType, SeedType theImitaterType)
+@@ -10076,59 +10077,59 @@ SexyString Plant::GetNameString(SeedType theSeedType, SeedType theImitaterType)
  SexyString Plant::GetToolTip(SeedType theSeedType)
  {
      if (theSeedType == SEED_FLYING_UMBRELLA)
@@ -610,6 +615,11 @@ index 7be1a4e..c219824 100644
      if (theSeedType == SEED_DANDELION)
 -        return _S("Wind or a Blover scatters eight seeds downwind. Each bursts like a Cherry Bomb on landing. Dandelion disappears after releasing them.");
 +        return ChineseCampaign::Text(_S("Wind or a Blover scatters eight seeds downwind. Each bursts like a Cherry Bomb on landing. Dandelion disappears after releasing them."));
+     if (theSeedType == SEED_GOLDEN_BAMBOO)
+-        return _S("Click Golden Bamboo, then a lawn tile. It keeps firing three shoots at that tile after each reload. Select a new tile to redirect the next volley.");
++        return ChineseCampaign::Text(_S("Click Golden Bamboo, then a lawn tile. It keeps firing three shoots at that tile after each reload. Select a new tile to redirect the next volley."));
+     if (theSeedType == SEED_COTTON)
+         return _S("Cotton puffs ride the wind along their lane. In still air they drift among nearby tiles in a 3x3 area. Puffs burst on contact with zombies.");
      if (theSeedType == SeedType::SEED_EASTER_EGG_PULT)
 -        return _S("Lobs seven random eggs, including Doom, Gift and Stink eggs. Plant on a Melon-pult.");
 +        return ChineseCampaign::Text(_S("Lobs seven random eggs, including Doom, Gift and Stink eggs. Plant on a Melon-pult."));

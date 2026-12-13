@@ -1,6 +1,6 @@
 # 黄金间碧竹 · 三联装美术
 
-美术预览版，未注册种子，也未修改冒险、游戏补丁或资源部署。只画了普通竹笋形态。选择一个落点后，三根竹秆按左、中、右依次送出竹笋。这个顺序和时长用于看动作，可独立调整。
+普通竹笋形态已接入游戏。[启动实机测试关](../../current/Start-GoldenBamboo-Test.cmd)后，点击第 3 行第 2 列预放的满装植株，再点击草坪格。三枚笋按左、中、右每隔 0.25 秒发射，在同一格先后落地。装填后会自动开始下一轮，直到植株被移除或关卡结束。再点本体并选新格即可改打下一轮，右键取消换点后继续攻击原格。游戏复用棉花命中的 30% 尺寸樱桃爆炸，染成黄色。下方离线预览保留原画的笋壳扬尘，可用于对照动作。
 
 ![满装合成图与组件拆解](assembly.png)
 
@@ -38,7 +38,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\golden-bamboo\Bu
 
 ## 单图与分层
 
-[满装](sprites/ready.png)、[空筒](sprites/empty.png)、[图鉴头像](sprites/portrait.png)、[普通卡面](sprites/card.png)与[模仿者卡面](sprites/card-imitater.png)均为透明 PNG。卡面为现有卡槽图集的 104 × 144 单格，未写入正式图集。头像为 128 × 128。独立卡面未印费用。
+[满装](sprites/ready.png)、[空筒](sprites/empty.png)、[图鉴头像](sprites/portrait.png)、[普通卡面](sprites/card.png)与[模仿者卡面](sprites/card-imitater.png)均为透明 PNG。游戏直接读取 104 × 144 的独立卡面。头像为 128 × 128。独立卡面未印费用。
 
 [14 个透明分件](sprites/parts/)都是 384 × 384。在图像编辑器中新建同尺寸画布，所有 PNG 对齐左上角即可还原[满装合成图](sprites/ready.png)。[清单](sprites/atlas.json)的 `assembly.layers` 按从底到顶排列。
 

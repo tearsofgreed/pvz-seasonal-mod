@@ -5,6 +5,7 @@
 | 我想做什么 | 从哪里开始 |
 | --- | --- |
 | 玩正式冒险 | 完成下方「首次构建」，双击根目录的 [Start-Mod.cmd](Start-Mod.cmd)，在主菜单进入「冒险模式」。 |
+| 试竹子迫击炮 | 双击 [Start-GoldenBamboo-Test.cmd](current/Start-GoldenBamboo-Test.cmd)。点第 3 行第 2 列的黄金间碧竹，再点目标格，装填后会自动重复三连发。再点本体可换目标，右键取消本次选点。 |
 | 直接试玩 10-1 | 双击 [Start-10-1.cmd](current/Start-10-1.cmd)，进入正式关卡表里的「大风屋顶」预览。 |
 | 编辑或试玩某一关 | 双击 [Start-AdventureEditor.cmd](Start-AdventureEditor.cmd)，选择目标关卡。正式路线可在[关卡表](current/adventure-editor/adventure-levels.tsv)中核对。 |
 | 接手开发或推送更新 | 先读[版本管理原则](docs/版本管理.md)，再按下方「开发与验证」选择入口。 |
@@ -92,7 +93,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 ## 最近更新
 
-- **2026-12-13 · 黄金间碧竹美术**　中筒比两侧宽约一成，三筒保留高低差。[合成与拆件图](design/golden-bamboo/assembly.png)可对照 14 个透明分件和草坪尺寸。打开[离线预览](design/golden-bamboo/README.md)，可用玉米加农与鞭炮共用的准星选格，查看竹笋三连发。当前为美术预览版。
+- **2026-12-13 · 黄金间碧竹实机试玩**　[独立测试关](current/Start-GoldenBamboo-Test.cmd)预放一株满装迫击炮。用玉米加农和爆竹共用的准星选格，三筒按左、中、右依次出笋，每枚落地触发棉花同尺寸的黄色樱桃爆炸。确认一次目标即可连续发射，中途换点从下一轮生效。游戏卡面和动作取自[这版分件美术](design/golden-bamboo/README.md)。
 - **2026-12-13 · 仓库维护**　补全首次构建、试玩、中文打包和恢复说明，建立版本管理原则。后续更新将同步 README，推送后核对远端提交。
 - **2026-12-13 · 仓库整合**　统一正式冒险和编辑器的根目录入口，保存旧副本差异，并整理旋翼草莓生成工具。可从[差异表](docs/副本差异.tsv)和[工具说明](tools/strawberry/README.md)追溯。
 

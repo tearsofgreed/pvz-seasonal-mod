@@ -1,0 +1,8 @@
+PVZ-ADVENTURE 2
+level	91051	0	0	1500	0	-1	0	5	0	0	0	0	Golden Bamboo - Target and Volley
+wave	3	0	0	2
+wave	4	0	2	0	2
+wave	5	0	2	4	0	2
+wave	5	2	4	0	2	4
+wave	6	0	2	4	2	4	0
+board	0	0

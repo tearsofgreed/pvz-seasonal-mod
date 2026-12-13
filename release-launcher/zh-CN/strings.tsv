@@ -1,4 +1,6 @@
 # 方括号内为资源键，其余为界面中的固定原文。使用 UTF-8，制表符分隔。
+Golden Bamboo Mortar	黄金间碧竹
+Click Golden Bamboo, then a lawn tile. It keeps firing three shoots at that tile after each reload. Select a new tile to redirect the next volley.	点黄金间碧竹，再点目标格。每轮三枚竹笋，装填后自动向同一格继续发射。再点本体选新格，从下一轮换点。
 [PEASHOOTER]	豌豆射手
 [PEASHOOTER_TOOLTIP]	向前发射豌豆。
 [SUNFLOWER]	向日葵

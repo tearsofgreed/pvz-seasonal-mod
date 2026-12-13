@@ -417,6 +417,14 @@ function Copy-WaterGhostArt {
         Copy-Item -LiteralPath (Join-Path $source $name) -Destination $destination -Force
     }
 }
+function Copy-GoldenBambooArt {
+    $source = Join-Path (Split-Path -Parent $PSScriptRoot) 'design/golden-bamboo/sprites'
+    $dest = Join-Path $binDir 'extension/images/golden-bamboo'
+    [IO.Directory]::CreateDirectory($dest) | Out-Null
+    foreach ($name in 'idle','aim','volley','reload','launch','up','down','card','card-imitater') {
+        Copy-Item -LiteralPath (Join-Path $source "$name.png") -Destination $dest -Force
+    }
+}
 function Copy-BambooFirecrackerArt {
     $source = Join-Path $PSScriptRoot 'art/bamboo-firecracker'
     $destination = Join-Path $binDir 'extension/images/bamboo-firecracker'
@@ -543,6 +551,7 @@ Copy-WaterGhostArt
 Copy-FestivalMarigoldArt
 Copy-ScarletWaxcapArt
 Copy-BambooFirecrackerArt
+Copy-GoldenBambooArt
 Copy-CanopyZombieArt
 Copy-RabbitZombieArt
 Copy-ChickZombieArt
