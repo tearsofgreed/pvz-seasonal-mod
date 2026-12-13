@@ -1,4 +1,4 @@
-// Build from repository root with Build.ps1. Coordinates below use the 1254px source.
+// Build from the repository root with tools/golden-bamboo/Build.ps1.
 using System;
 using System.IO;
 using System.Drawing;
@@ -8,16 +8,17 @@ using System.Runtime.InteropServices;
 using System.Collections.Generic;
 using System.Web.Script.Serialization;
 
-static class Pack {
+static partial class Pack {
     const string Root = "design/golden-bamboo/";
     const string Out = Root+"sprites/";
-    const float K=.33f, X=0f, Y=2f;
-    static readonly int[] cx={639,410,911}, cy={466,377,634}, rx={157,72,52}, ry={35,19,16};
-    static readonly int[] shootWidth={54,40,30}, exposed={60,45,33};
+    // Plant layers share a 384 px canvas. Openings and sizes are in its pixel space.
+    static readonly Point[] openings={new Point(200,137),new Point(128,117),new Point(273,153)};
+    static readonly int[] shootWidth={47,42,42}, exposed={51,46,46}, inset={10,8,8};
     static readonly string[] name={"center","left","right"};
-    static Bitmap[] stalk=new Bitmap[3], rim=new Bitmap[3];
-    static GraphicsPath stemClip=new GraphicsPath();
-    static Bitmap foot, ammo, pop, hit, leaf, target;
+    static readonly int[] backToFront={1,2,0};
+    static readonly Dictionary<string,Bitmap> layers=new Dictionary<string,Bitmap>();
+    static readonly List<string> layerOrder=new List<string>();
+    static Bitmap ammo, pop, hit, leaf;
     static Dictionary<string,object> tracks = new Dictionary<string,object>();
     static double Clamp(double v) {return Math.Max(0,Math.Min(1,v));}
     static double Ease(double v) { v=Clamp(v); return v*v*(3-2*v); }
@@ -57,72 +58,135 @@ static class Pack {
             return b.Clone(Rectangle.Intersect(new Rectangle(0,0,w,h),new Rectangle(x0-2,y0-2,x1-x0+5,y1-y0+5)),PixelFormat.Format32bppArgb);
         }
     }
-    static int Line(int x,params int[] p) {
-        for(int i=2;i<p.Length;i+=2) if(x<=p[i]) return p[i-1]+(p[i+1]-p[i-1])*(x-p[i-2])/(p[i]-p[i-2]);
-        return p[p.Length-1];
+    static void AddPart(string id, Bitmap part) {
+        // Interior pixels in the source have near-opaque alpha. Make them solid
+        // so repeated compositing cannot darken the gold by rounding each pass.
+        byte[] pixels=Pixels(part);
+        for(int i=0;i<pixels.Length;i+=4){
+            if(pixels[i+3]>238)pixels[i+3]=255;
+            else if(pixels[i+3]<8)Array.Clear(pixels,i,4);
+        }
+        Pixels(part,pixels);
+        layers.Add(id,part);
+        layerOrder.Add(id);
+        Save(part,"parts/"+id);
     }
-    static void Parts() {
-        using(Bitmap original=Read("clump")) {
-            int w=original.Width,h=original.Height;
-            byte[] a=Pixels(original);
-            byte[][] piece=new byte[7][];
-            for(int i=0;i<7;i++) piece[i]=new byte[a.Length];
-            if(w!=1254 || h!=1254) throw new InvalidDataException("Unexpected clump size");
-            // The two rear stalks have independent contours behind the foreground stem.
-            int[] left=new int[h],right=new int[h];
-            for(int y=0;y<h;y++) {
-                left[y]=Line(y,0,555,417,535,425,504,435,474,445,455,455,443,465,435,480,429,535,430,570,425,600,416,640,401,690,390,755,392,775,391,795,379,810,375,855,384,900,389,925,399,948,419);
-                right[y]=Line(y,0,870,550,855,578,836,610,837,640,840,690,850,755,858,790,856,810,862,825,864,855,854,890,847,920,815,970,749);
-            }
-            // Clip the moving stems just below the leaf line, even at maximum recoil.
-            var clip=new List<PointF>{new PointF(0,0)};
-            for(int x=0;x<w;x++) {
-                int seam=Line(x,0,853,337,851,362,855,386,870,397,912,419,946,452,928,481,921,506,925,542,945,589,944,610,952,624,973,634,980,681,978,742,969,768,950,803,929,840,893,875,870,920,851,1254,850);
-                clip.Add(new PointF(X+x*K,Y+seam*K+4));
-                for(int y=0;y<h;y++) {
-                    int t=4*(y*w+x);
-                    if(a[t+3]<36) Array.Clear(a,t,4);
-                    else if(a[t+3]>206) a[t+3]=255;
-                    if(y>=seam) Buffer.BlockCopy(a,t,piece[6],t,4);
-                    if(y>=seam+40)continue;
-                    int l=left[y],r=right[y];
-                    int id=x<l?1:(x>r?2:0);
-                    int src=y>=seam?4*((seam-6)*w+x):t;
-                    if(y>=seam && (x<310 || x>968)) continue;
-                    Buffer.BlockCopy(a,src,piece[id],t,4);
-                    // Continue the rear color beneath the moving center silhouette.
-                    if(id==0 && y>=425 && y<899 && x<502) {
-                        int row=Math.Min(y,842);
-                        Buffer.BlockCopy(a,4*(row*w+left[row]-5),piece[1],t,4);
-                    }
-                    if(id==0 && y>=622 && y<893 && x>813) {
-                        int row=Math.Min(y,846);
-                        Buffer.BlockCopy(a,4*(row*w+right[row]+5),piece[2],t,4);
-                    }
-                    // The forward half of each lip occludes the loaded shoot.
-                    double dx=(x-cx[id])/(double)rx[id];
-                    if(Math.Abs(dx)<1 && y>=cy[id]+ry[id]*Math.Sqrt(1-dx*dx)-1 && y<cy[id]+80)
-                        Buffer.BlockCopy(piece[id],t,piece[id+3],t,4);
+
+    static Bitmap Place(Bitmap source, Rectangle sourceRect, Rectangle dest) {
+        var part=new Bitmap(384,384);
+        using(Graphics g=G(part))
+            g.DrawImage(source,dest,sourceRect,GraphicsUnit.Pixel);
+        return part;
+    }
+
+    // Keep each expression on transparent pixels. Extend the neighboring gold
+    // across its small painted area on the underlying stem so it can be hidden.
+    static Bitmap LiftFeature(Bitmap stem, Rectangle region) {
+        var feature=new Bitmap(stem.Width,stem.Height);
+        for(int y=region.Top;y<region.Bottom;y++){
+            Color left=stem.GetPixel(region.Left,y),right=stem.GetPixel(region.Right,y);
+            int first=region.Right,last=region.Left-1;
+            for(int x=region.Left+1;x<region.Right;x++){
+                if(stem.GetPixel(x,y).R<Math.Min(left.R,right.R)-18){
+                    first=Math.Min(first,x);last=x;
                 }
             }
-            clip.Add(new PointF(384,0));
-            stemClip.AddPolygon(clip.ToArray());
-            for(int j=0;j<7;j++) {
-                using(Bitmap full=new Bitmap(w,h)) {
-                    Pixels(full,piece[j]);
-                    Bitmap b=new Bitmap(384,384);
-                    using(Graphics g=G(b))g.DrawImage(full,X,Y,K*w,K*h);
-                    if(j<3) stalk[j]=b;else if(j<6) rim[j-3]=b;else foot=b;
-                    Save(b,"parts/"+(j==6?"base":name[j%3]+(j<3?"-stem":"-lip")));
-                }
+            if(first>last)continue;
+            for(int x=first-1;x<=last+1;x++){
+                float t=(float)(x-region.Left)/region.Width;
+                Color old=stem.GetPixel(x,y);
+                feature.SetPixel(x,y,old);
+                stem.SetPixel(x,y,Color.FromArgb(old.A,
+                    (int)(left.R+(right.R-left.R)*t),(int)(left.G+(right.G-left.G)*t),
+                    (int)(left.B+(right.B-left.B)*t)));
             }
         }
+        return feature;
+    }
+
+    // The lower half of the rim sits in front of the ammunition.
+    static Bitmap FrontLip(Bitmap stem, Point hole, Size inner, Size outer) {
+        var lip=new Bitmap(stem.Width,stem.Height);
+        for(int x=hole.X-outer.Width;x<=hole.X+outer.Width;x++){
+            double dx=x-hole.X;
+            double innerDepth=inner.Height*Math.Sqrt(Math.Max(0,1-dx*dx/(inner.Width*inner.Width)));
+            double outerDepth=outer.Height*Math.Sqrt(Math.Max(0,1-dx*dx/(outer.Width*outer.Width)));
+            for(int y=hole.Y+(int)Math.Floor(innerDepth);y<=hole.Y+outerDepth;y++)
+                lip.SetPixel(x,y,stem.GetPixel(x,y));
+        }
+        return lip;
+    }
+
+    // The front tube flares below the mouth. Taper just that lower body so
+    // both its belly and its opening remain close in width to the side tubes.
+    static void TaperCenter(Bitmap stem) {
+        byte[] source=Pixels(stem),result=(byte[])source.Clone();
+        double middle=(stem.Width-1)*.5;
+        for(int y=70;y<stem.Height;y++){
+            double scale=1-.11*Ease((y-70)/210.0);
+            for(int x=0;x<stem.Width;x++){
+                int dest=(y*stem.Width+x)*4;
+                double u=middle+(x-middle)/scale;
+                int left=(int)Math.Floor(u);
+                if(left<0 || left+1>=stem.Width){Array.Clear(result,dest,4);continue;}
+                int lo=(y*stem.Width+left)*4;
+                for(int c=0;c<4;c++)result[dest+c]=(byte)Math.Round(
+                    source[lo+c]+(source[lo+4+c]-source[lo+c])*(u-left));
+            }
+        }
+        Pixels(stem,result);
+    }
+
+    static void DrawShoot(Graphics g,int j,double loaded,int offset){
+        int width=shootWidth[j], x=openings[j].X, y=openings[j].Y+offset;
+        float top=y+(float)(inset[j]-(inset[j]+exposed[j])*loaded);
+        GraphicsState saved=g.Save();
+        g.SetClip(new Rectangle(x-width,y-exposed[j]-1,width*2,exposed[j]+inset[j]+2),CombineMode.Intersect);
+        g.DrawImage(ammo,x-width/2f,top,width,width*82f/44f);
+        g.Restore(saved);
+    }
+
+    static void Parts() {
         using(Bitmap src=Read("shoot-source"))ammo=Crop(src,0,0,src.Width,src.Height);
+        using(Bitmap src=Read("components-source")){
+            if(src.Width!=1536 || src.Height!=1024)throw new InvalidDataException("Unexpected component sheet size");
+            // Each source island has its own complete silhouette, including the hidden foot.
+            Rectangle[] bounds={new Rectangle(629,65,277,472),new Rectangle(157,32,167,501),new Rectangle(1204,149,168,388)};
+            Point[] mouths={new Point(765,110),new Point(239,72),new Point(1288,187)};
+            Size[] inner={new Size(75,18),new Size(49,15),new Size(49,14)};
+            Size[] outer={new Size(109,34),new Size(74,31),new Size(77,30)};
+            Rectangle[] placed={new Rectangle(146,117,110,212),new Rectangle(84,100,89,216),new Rectangle(228,136,90,179)};
+            AddPart("sprig",Place(src,new Rectangle(94,646,279,268),new Rectangle(34,125,80,77)));
+            foreach(int j in backToFront){
+                Rectangle box=bounds[j];
+                using(Bitmap stem=src.Clone(box,PixelFormat.Format32bppArgb)){
+                    Rectangle local=new Rectangle(0,0,box.Width,box.Height);
+                    Point hole=new Point(mouths[j].X-box.X,mouths[j].Y-box.Y);
+                    var features=new List<Bitmap>();
+                    if(j==0){
+                        foreach(Rectangle area in new[]{new Rectangle(778,164,51,34),new Rectangle(760,208,43,80),new Rectangle(832,221,32,63)}){
+                            Rectangle r=area;r.Offset(-box.X,-box.Y);
+                            using(Bitmap f=LiftFeature(stem,r)) features.Add(Place(f,local,placed[j]));
+                        }
+                        TaperCenter(stem);
+                    }
+                    AddPart(name[j]+"-stem",Place(stem,local,placed[j]));
+                    Bitmap shoot=new Bitmap(384,384);
+                    using(Graphics g=G(shoot))DrawShoot(g,j,1,0);
+                    AddPart(name[j]+"-shoot",shoot);
+                    using(Bitmap lip=FrontLip(stem,hole,inner[j],outer[j]))
+                        AddPart(name[j]+"-lip",Place(lip,local,placed[j]));
+                    string[] labels={"brow","eye-left","eye-right"};
+                    for(int i=0;i<features.Count;i++)AddPart(labels[i],features[i]);
+                }
+            }
+            AddPart("base",Place(src,new Rectangle(489,694,550,170),new Rectangle(56,272,282,87)));
+        }
         using(Bitmap fx=Read("effects-source")){
-            target=Crop(fx,0,0,627,627);pop=Crop(fx,627,0,627,627);
+            pop=Crop(fx,627,0,627,627);
             hit=Crop(fx,0,627,627,627);leaf=Crop(fx,627,627,627,627);
         }
-        Save(leaf,"leaf");Save(target,"target");Save(pop,"puff");Save(hit,"splat");
+        Save(leaf,"leaf");Save(pop,"puff");Save(hit,"splat");
         using(Bitmap b=new Bitmap(56,96)){
             using(Graphics g=G(b))g.DrawImage(ammo,6,7,44,82);
             Save(b,"up"); b.RotateFlip(RotateFlipType.Rotate180FlipNone); Save(b,"down");
@@ -140,8 +204,7 @@ static class Pack {
     static Bitmap Plant(string state,int f,int mask) {
         Bitmap b=new Bitmap(384,384);
         using(Graphics g=G(b)) {
-            g.SetClip(stemClip);
-            foreach(int j in new int[]{1,2,0}){
+            foreach(int j in backToFront){
                 int offset=0;
                 double loaded=(mask>>j)&1;
                 int t=f-Fire(j);
@@ -157,19 +220,17 @@ static class Pack {
                     loaded=Ease((f-2*Array.IndexOf(turn,j))/9.0);
                     offset=(int)Math.Round(-4*Math.Sin(loaded*Math.PI));
                 }
-                g.DrawImageUnscaled(stalk[j],0,offset);
+                if(j==1)g.DrawImageUnscaled(layers["sprig"],0,offset);
+                g.DrawImageUnscaled(layers[name[j]+"-stem"],0,offset);
                 if(loaded>0){
-                    float x=X+K*cx[j],y=Y+K*cy[j]+offset;
-                    float width=shootWidth[j], v=(float)(8-(8+exposed[j])*loaded);
-                    GraphicsState clip=g.Save();
-                    g.SetClip(new RectangleF(x-width/2-1,y-64,width+2,80),CombineMode.Intersect);
-                    g.DrawImage(ammo,x-width/2,y+v,width,width*82/44);
-                    g.Restore(clip);
-                    g.DrawImageUnscaled(rim[j],0,offset);
+                    if(loaded==1)g.DrawImageUnscaled(layers[name[j]+"-shoot"],0,offset);
+                    else DrawShoot(g,j,loaded,offset);
+                    g.DrawImageUnscaled(layers[name[j]+"-lip"],0,offset);
                 }
+                if(j==0)foreach(string feature in new[]{"brow","eye-left","eye-right"})
+                    g.DrawImageUnscaled(layers[feature],0,offset);
             }
-            g.ResetClip();
-            g.DrawImageUnscaled(foot,0,0);
+            g.DrawImageUnscaled(layers["base"],0,0);
         }
         return b;
     }
@@ -229,10 +290,11 @@ static class Pack {
         Sheet("aim",8,4,24,false); Sheet("volley",20,5,24,false); Sheet("reload",16,4,24,false);
         Sheet("launch",8,4,24,true); Sheet("impact",12,4,24,true);
         Icons();
-        stemClip.Dispose();
+        AssemblySheet();
         var meta=new {
             scale=4, animations=tracks, bits=new {center=1,left=2,right=4},
-            openings=Array.ConvertAll(new[]{0,1,2},j=>new[]{(int)Math.Round(X+K*cx[j]),(int)Math.Round(Y+K*cy[j])}),
+            openings=Array.ConvertAll(openings,point=>new[]{point.X,point.Y}),
+            assembly=new {canvas=new[]{384,384},layers=layerOrder.ConvertAll(id=>"parts/"+id+".png")},
             shots=new[]{new {frame=0,tube=1},new {frame=6,tube=0},new {frame=12,tube=2}},
             ammo=new {size=new[]{56,96},center=new[]{28,48},shootWidth,exposed,launchOffset=9},
             flightMs=new {rise=440,hidden=190,fall=400}

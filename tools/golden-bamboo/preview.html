@@ -5,7 +5,7 @@
 *{box-sizing:border-box}body{margin:0;background:#192f25;color:#fff6d3;font-family:"Microsoft YaHei",sans-serif}main{margin:3vh auto;max-width:940px;padding:0 18px}
 header,footer,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;margin:22px 0 14px}
 h1{font-size:clamp(22px,4vw,32px);margin:0;letter-spacing:.06em}small,footer{font-size:14px;color:#bfd3ac}
-canvas{width:100%;display:block;border-radius:18px;border:3px solid #91a46c;background:#88af50;touch-action:manipulation;cursor:crosshair}
+canvas{width:100%;display:block;border-radius:18px;border:3px solid #91a46c;background:#88af50;touch-action:manipulation;cursor:pointer}
 nav{margin:16px 0}button{font:inherit;cursor:pointer;border:1px solid #728760;border-radius:22px;padding:.52em 1.1em;background:#2e4938;color:#fff6d3}
 button:hover,button[aria-pressed=true],#play{background:#f3c45c;color:#362907;border-color:#f3c45c}#status{font-weight:700;color:#ffd976;margin-left:auto}
 footer{line-height:1.6;justify-content:space-between}#detail{background:#243e30;border:1px solid #466044;display:flex;justify-content:space-around;align-items:center;gap:10px;padding:12px 0;margin-top:16px;border-radius:16px}
@@ -51,6 +51,7 @@ function frame(id,f,x,y,size=96){
 }
 const bx=120,by=306
 let tx=520,ty=200,clock=0,start=850,prev=0,loop=true,speed=1
+let hover=null
 const {rise,hidden,fall}=M.flightMs
 const flight=rise+hidden+fall,charge=8*1000/24,reload=charge+500+flight+210,end=reload+16000/24
 function fire(i,t){
@@ -85,8 +86,8 @@ function paint(now){
  if(loop&&t>=end+1050){start=clock;t=0}
  ctx.drawImage(lawn,0,0,720,400)
  ctx.fillStyle='#2033165c';ctx.beginPath();ctx.ellipse(bx,by-4,32,7,0,0,Math.PI*2);ctx.fill()
- const z=1+.034*Math.sin(clock*.006)
- ctx.drawImage(img.target,tx-31*z,ty-22*z,62*z,50*z)
+ const [aimX,aimY]=hover||[tx,ty]
+ ctx.drawImage(img.target,aimX-img.target.naturalWidth/2,aimY-img.target.naturalHeight/2)
  let label='等待选点'
  if(t<0||t>=end)frame('idle',Math.floor(clock/100)%20,bx,by)
  else if(t<charge){frame('aim',Math.floor(t*24/1000),bx,by);label='蓄力'}
@@ -104,14 +105,21 @@ function manual(){loop=false;toggle('again',false);start=clock}
 $('play').onclick=manual
 $('slow').onclick=()=>{speed=speed===1?.35:1;toggle('slow',speed!==1)}
 $('again').onclick=()=>{loop=!loop;toggle('again',loop);if(loop)start=clock}
+function cellAt(e){
+ return [40+80*Math.max(0,Math.min(8,Math.floor(e.offsetX/field.clientWidth*9))),
+         40+80*Math.max(0,Math.min(4,Math.floor(e.offsetY/field.clientHeight*5)))]
+}
+field.onpointermove=e=>{hover=cellAt(e)}
+field.onpointerleave=()=>{hover=null}
 field.onclick=e=>{
- tx=40+80*Math.max(0,Math.min(8,Math.floor((e.offsetX/field.clientWidth)*9)))
- ty=40+80*Math.max(0,Math.min(4,Math.floor((e.offsetY/field.clientHeight)*5)))
+ [tx,ty]=cellAt(e)
+ hover=null
  manual()
 }
 field.onkeydown=e=>{
- if(e.key==='Enter'){manual();return}
+ if(e.key==='Enter'){hover=null;manual();return}
  if(!e.key.startsWith('Arrow'))return
+ hover=null
  e.preventDefault();loop=false;toggle('again',false);start=-10000
  tx=Math.min(680,Math.max(40,tx+80*((e.key==='ArrowRight')-(e.key==='ArrowLeft'))))
  ty=Math.min(360,Math.max(40,ty+80*((e.key==='ArrowDown')-(e.key==='ArrowUp'))))

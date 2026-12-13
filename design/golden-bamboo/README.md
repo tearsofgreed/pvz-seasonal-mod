@@ -2,15 +2,19 @@
 
 美术预览版，未注册种子，也未修改冒险、游戏补丁或资源部署。只画了普通竹笋形态。选择一个落点后，三根竹秆按左、中、右依次送出竹笋。这个顺序和时长用于看动作，可独立调整。
 
+![满装合成图与组件拆解](assembly.png)
+
+中筒最宽 94 像素，左、右筒分别为 85、86 像素。左筒略高，右筒略低，方便在草坪尺寸下辨认三次发射。
+
 ## 预览
 
-解压素材包，打开 GoldenBamboo.html。点击草坪格就会手动指定落点。可切换慢动作、自动演示，或用方向键选格后按回车。从仓库重建时，在根目录运行下方命令，需要 Windows 自带的 .NET Framework 4.x 编译器和 Node.js 18 或更新版本。
+解压素材包，打开 GoldenBamboo.html。移动指针即可用玉米加农与爆竹鞭炮共用的准星预选草坪格，点击后确认落点。可切换慢动作、自动演示，或用方向键选格后按回车。从仓库重建时，在根目录运行下方命令，需要 Windows 自带的 .NET Framework 4.x 编译器、Node.js 18 或更新版本，以及本机 GOTY 的 main.pak。脚本默认使用本仓库游戏构建缓存中的资源包，也可追加 `-GameDir 'D:\Games\PvZ-GOTY'` 指定安装目录。
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\golden-bamboo\Build.ps1
 ```
 
-脚本重建 sprites、output/GoldenBamboo.html 和 output/GoldenBamboo.zip。图集采用透明 RGBA，按行从左至右排列。[清单](sprites/atlas.json)使用像素坐标，原点为帧左上角。图集最大边 1920 像素，四倍图按 96 × 96 绘制。角色脚点为 (192, 360)，影子由预览单独绘制。
+脚本重建 sprites、assembly.png、output/GoldenBamboo.html 和 output/GoldenBamboo.zip。选点使用游戏资源 `IMAGE_COBCANNON_TARGET` 的原图（70 × 63），从 main.pak 读入本机生成的 HTML，解压后可直接离线预览。图集采用透明 RGBA，按行从左至右排列。[清单](sprites/atlas.json)使用像素坐标，原点为帧左上角。图集最大边 1920 像素，四倍图按 96 × 96 绘制。角色脚点为 (192, 360)，影子由预览单独绘制。
 
 | 文件 | 格数与帧率 | 用法 |
 | --- | --- | --- |
@@ -26,20 +30,29 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\golden-bamboo\Bu
 
 | 竹筒 | 静止筒口中心 | 笋身宽度 | 笋尖高出筒口中心 |
 | --- | --- | ---: | ---: |
-| 中 | (211, 156) | 54 | 60 |
-| 左 | (135, 126) | 40 | 45 |
-| 右 | (301, 211) | 30 | 33 |
+| 中 | (200, 137) | 47 | 51 |
+| 左 | (128, 117) | 42 | 46 |
+| 右 | (273, 153) | 42 | 46 |
 
-[上升](sprites/up.png)与[下落](sprites/down.png)各 56 × 96，中心 (28, 48)，其中笋身宽 44 像素。按清单中的 `ammo.shootWidth` 除以 44 做等比缩放。每枚先沿本筒的横坐标上升 440 毫秒，完全离屏 190 毫秒后从指定格正上方出现，400 毫秒落地。屏内无横移。绿色竹环为[选点标记](sprites/target.png)。
+[上升](sprites/up.png)与[下落](sprites/down.png)各 56 × 96，中心 (28, 48)，其中笋身宽 44 像素。按清单中的 `ammo.shootWidth` 除以 44 做等比缩放。每枚先沿本筒的横坐标上升 440 毫秒，完全离屏 190 毫秒后从指定格正上方出现，400 毫秒落地。屏内无横移。
 
 ## 单图与分层
 
 [满装](sprites/ready.png)、[空筒](sprites/empty.png)、[图鉴头像](sprites/portrait.png)、[普通卡面](sprites/card.png)与[模仿者卡面](sprites/card-imitater.png)均为透明 PNG。卡面为现有卡槽图集的 104 × 144 单格，未写入正式图集。头像为 128 × 128。独立卡面未印费用。
 
-[分件](sprites/parts/)在同一画布上。先画左、右两支，再画中间主竹，最后覆盖前景底叶。各支先画 stem，接着对筒口上方的笋尖做局部裁切，再用 lip 覆盖笋根。图集已处理遮挡，具体装配见仓库 tools/golden-bamboo/Pack.cs。
+[14 个透明分件](sprites/parts/)都是 384 × 384。在图像编辑器中新建同尺寸画布，所有 PNG 对齐左上角即可还原[满装合成图](sprites/ready.png)。[清单](sprites/atlas.json)的 `assembly.layers` 按从底到顶排列。
+
+| 从底到顶 | 分件 |
+| --- | --- |
+| 左侧叶枝 | sprig |
+| 左筒 | left-stem、left-shoot、left-lip |
+| 右筒 | right-stem、right-shoot、right-lip |
+| 中筒 | center-stem、center-shoot、center-lip |
+| 中筒表情 | brow、eye-left、eye-right |
+| 前景底叶 | base |
+
+每支竹筒都保留完整筒身。shoot 分件保留装填时露出筒口的部分，lip 遮住笋根。[完整竹笋原画](shoot-source.png)用于生成飞行贴图。
 
 ## 原画
 
-[三筒本体](clump.png) · [竹笋](shoot-source.png) · [落点与特效](effects-source.png) · [绘图提示](prompts.txt)
-
-本体重绘时直接使用本机的原版纹理对照图、双子向日葵参考图、豌豆射手前叶、西瓜投手瓜身与坚果本体作为图像参考。主竹加宽，左侧保留一枝竹叶，右侧短竹露出小笋。三根竹秆保持竖直。按草坪尺寸检查了满装、空筒和连续回弹时的遮挡。原版植物与草坪贴图仅用于对照，未收录进素材包。
+[分件源稿](components-source.png)沿用[上一版整株参考](clump-reference.png)的金黄竹节、单侧叶枝和中筒表情。装配工具统一筒宽，单独分出筒口前缘与眉眼，再按同一套分件生成卡面和动作图集。[特效源稿](effects-source.png)用于发射气团、落地碎屑和飞叶。[绘图提示](prompts.txt)
