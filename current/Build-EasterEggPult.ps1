@@ -559,7 +559,7 @@ Copy-SantaSleighArt
 Copy-GiftImpArt
 Copy-CatrinaZombieArt
 Copy-WeatherHudArt
-Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'art/large-pool-courtyard.png') -Destination (Join-Path $binDir 'extension/images') -Force
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'art/large-pool-right-wing.png') -Destination (Join-Path $binDir 'extension/images') -Force
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'art/mod-seed-card-portraits.png') -Destination (Join-Path $binDir 'extension/images') -Force
 
 if ($Action -eq 'Build') {

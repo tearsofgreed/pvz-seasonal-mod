@@ -93,7 +93,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 ## 最近更新
 
-- **2026-12-14 · 大型泳池试玩**　用一张完整的[自家庭院底图](current/art/large-pool-courtyard.png)画出住宅后门、泳池、两岸围栏与树篱。五波僵尸走中间四条水路，上下草地最右的第 9 格由围栏占用，第 1 至 8 格可种植。[打开独立试玩](current/Start-LargePool-Test.cmd)。
+- **2026-12-14 · 大型泳池试玩**　沿用原版房门、露台和草坪。上下两段短木栅栏对齐草坪最右一格。上段从后院墙的木托接到池沿，下段收在前墙后面。右侧沿用原院落树篱，四条水路沿用动态水面。五波僵尸走中间四条水路，上下草地最右的第 9 格由围栏占用，第 1 至 8 格可种植。[打开独立试玩](current/Start-LargePool-Test.cmd)。
 
 - **2026-12-14 · 四株植物的材质调整**　黄金间碧竹的筒口和竹节略有起伏，底叶加入浅折面。梦灯芽的茎叶、棉花的花萼与叶片、万圣节南瓜灯的瓜皮与双翼同步调整了局部高光。[查看同尺寸对照](design/paint-review/four-plants.png)。
 
