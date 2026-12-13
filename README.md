@@ -93,6 +93,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 ## 最近更新
 
+- **2026-12-14 · 大型泳池试玩**　[打开独立试玩](current/Start-LargePool-Test.cmd)。第 2 至 5 行连成一片泳池，上下各留一行草地。四行各有一片睡莲，可直接种豌豆。池岸和动态水面全部复用现有素材。
+
 - **2026-12-14 · 四株植物的材质调整**　黄金间碧竹的筒口和竹节略有起伏，底叶加入浅折面。梦灯芽的茎叶、棉花的花萼与叶片、万圣节南瓜灯的瓜皮与双翼同步调整了局部高光。[查看同尺寸对照](design/paint-review/four-plants.png)。
 
 - **2026-12-13 · 迫击炮爆竹装填**　爆竹按左、中、右入筒，装满后继续点本体不会扣阳光。手动确认落点时打出一枚，其他爆竹留在筒中。炮射爆竹命中沿用爆竹自己的爆炸、音效和震屏。爆竹单独种下时引线为 2 秒。游戏里可从贴着筒口的红帽尖识别装填状态。[查看四档装填对照图](design/golden-bamboo/sprites/firecracker-loads.png)。
