@@ -111,7 +111,17 @@ static partial class Pack {
             double dx=x-hole.X;
             double innerDepth=inner.Height*Math.Sqrt(Math.Max(0,1-dx*dx/(inner.Width*inner.Width)));
             double outerDepth=outer.Height*Math.Sqrt(Math.Max(0,1-dx*dx/(outer.Width*outer.Width)));
-            for(int y=hole.Y+(int)Math.Floor(innerDepth);y<=hole.Y+outerDepth;y++)
+            int front=hole.Y+(int)Math.Floor(innerDepth);
+            if(Math.Abs(dx)<inner.Width*.94){
+                // Follow the painted transition from the dark bore to the golden front rim.
+                int guess=front, best=12;
+                for(int y=guess-6;y<=guess+6;y++){
+                    Color above=stem.GetPixel(x,y-1),below=stem.GetPixel(x,y+1);
+                    int edge=below.G-above.G+(below.R-above.R)/2-Math.Abs(y-guess);
+                    if(edge>best){front=y;best=edge;}
+                }
+            }
+            for(int y=front;y<=hole.Y+outerDepth;y++)
                 lip.SetPixel(x,y,stem.GetPixel(x,y));
         }
         return lip;
