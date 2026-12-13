@@ -8864,7 +8864,7 @@ index 45c34b7..bb598a1 100644
          aName += StrFormat(_S("userdata\\game%d_%d_replay_%d.dat"), theProfileId, (int)theGameMode, theLevel);
      else
 diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
-index bb57b45..dab79a8 100644
+index bb57b45..30dd5fa 100644
 --- a/Lawn/Plant.cpp
 +++ b/Lawn/Plant.cpp
 @@ -1,6 +1,25 @@
@@ -16000,7 +16000,7 @@ index bb57b45..dab79a8 100644
 +    if (theSeedType == SEED_GHOSTFIRE)
 +        return _S("Lights like Torchwood. Its wandering flames can hit flying zombies and freeze slowed targets. Cyan peas slow their target. Snow peas thaw into normal peas.");
 +    if (theSeedType == SEED_BAMBOO_FIRECRACKER)
-+        return _S("Click to aim during the three-second fuse. Lands at a random tile if you do not pick one.");
++        return _S("Click to aim during the two-second fuse. Lands at a random tile if you do not pick one.");
 +    if (theSeedType == SEED_WATER_GHOST)
 +        return _S("Plant in an empty pool tile. Zombies pass through. Only a shovel can remove it. Its tips burn when planted at night.");
 +    if (theSeedType == SEED_FESTIVAL_MARIGOLD)
@@ -16277,7 +16277,7 @@ index bb57b45..dab79a8 100644
 +    }
 +}
 diff --git a/Lawn/Plant.h b/Lawn/Plant.h
-index 04c7b49..7e117e6 100644
+index 04c7b49..83e4482 100644
 --- a/Lawn/Plant.h
 +++ b/Lawn/Plant.h
 @@ -6,6 +6,12 @@
@@ -16286,7 +16286,7 @@ index 04c7b49..7e117e6 100644
  
 +namespace BambooFirecracker
 +{
-+    constexpr int FuseTicks = 300;
++    constexpr int FuseTicks = 200;
 +    constexpr int OriginalFuseTicks = 500;
 +}
 +
@@ -20638,7 +20638,7 @@ index f68cccb..71d38e4 100644
  };
  
 diff --git a/Lawn/System/SaveGame.cpp b/Lawn/System/SaveGame.cpp
-index ce65675..596d573 100644
+index ce65675..e972aa7 100644
 --- a/Lawn/System/SaveGame.cpp
 +++ b/Lawn/System/SaveGame.cpp
 @@ -1,5 +1,8 @@
@@ -20658,13 +20658,14 @@ index ce65675..596d573 100644
  
  #ifdef _GOTY
  static const char* FILE_COMPILE_TIME_STRING = "Dec 10 201014:56:46";
-@@ -28,7 +32,34 @@ static const char* FILE_COMPILE_TIME_STRING = "Feb 16 200923:03:38";
+@@ -28,7 +32,35 @@ static const char* FILE_COMPILE_TIME_STRING = "Feb 16 200923:03:38";
  // "Jul  2 201011:47:03"; // OLD GOTY
  // "Dec 10 201014:56:46"; // GOTY Steam
  static const unsigned int SAVE_FILE_MAGIC_NUMBER = 0xFEEDDEAD;
 -static const unsigned int SAVE_FILE_VERSION = 2U;
 +// Version 5 adds Sun-Praying Lily and quality bonuses on sky sun.
-+static const unsigned int SAVE_FILE_VERSION = 28U;
++static const unsigned int SAVE_FILE_VERSION = 29U;
++static const unsigned int SAVE_FILE_VERSION_WITH_THREE_SECOND_FUSE = 28U;
 +static const unsigned int SAVE_FILE_VERSION_BEFORE_SHORT_FUSE = 27U;
 +static const unsigned int SAVE_FILE_VERSION_BEFORE_MORTAR_AMMO = 26U;
 +static const unsigned int SAVE_FILE_VERSION_BEFORE_GOLDEN_BAMBOO = 25U;
@@ -20694,7 +20695,7 @@ index ce65675..596d573 100644
  static unsigned int SAVE_FILE_DATE = crc32(0, (Bytef*)FILE_COMPILE_TIME_STRING, strlen(FILE_COMPILE_TIME_STRING));  //[0x6AA7EC]
  #ifdef _GOTY
  static unsigned int SAVE_FILE_DATE2 = crc32(0, (Bytef*)FILE_COMPILE_TIME_STRING2, strlen(FILE_COMPILE_TIME_STRING2));
-@@ -204,32 +235,32 @@ void SaveGameContext::SyncTrailDef(TrailDefinition*& theDefinition)
+@@ -204,32 +236,32 @@ void SaveGameContext::SyncTrailDef(TrailDefinition*& theDefinition)
  //0x481690
  void SaveGameContext::SyncImage(Image*& theImage)
  {
@@ -20745,7 +20746,7 @@ index ce65675..596d573 100644
  }
  
  //0x481710
-@@ -366,22 +397,271 @@ void SyncTrail(Board* theBoard, Trail* theTrail, SaveGameContext& theContext)
+@@ -366,22 +398,271 @@ void SyncTrail(Board* theBoard, Trail* theTrail, SaveGameContext& theContext)
  	}
  }
  
@@ -21021,7 +21022,7 @@ index ce65675..596d573 100644
  	SyncDataArray(theContext, theBoard->mCoins);													//0x482460
  	SyncDataArray(theContext, theBoard->mLawnMowers);												//0x482550
  	SyncDataArray(theContext, theBoard->mGridItems);												//0x482650
-@@ -415,11 +695,35 @@ void SyncBoard(SaveGameContext& theContext, Board* theBoard)
+@@ -415,11 +696,35 @@ void SyncBoard(SaveGameContext& theContext, Board* theBoard)
  	}
  
  	theContext.SyncBytes(theBoard->mCursorObject, sizeof(CursorObject));
@@ -21058,7 +21059,7 @@ index ce65675..596d573 100644
  
  	if (theContext.mReading)
  	{
-@@ -448,6 +752,21 @@ void FixBoardAfterLoad(Board* theBoard)
+@@ -448,6 +753,21 @@ void FixBoardAfterLoad(Board* theBoard)
  		{
  			aPlant->mApp = theBoard->mApp;
  			aPlant->mBoard = theBoard;
@@ -21080,7 +21081,7 @@ index ce65675..596d573 100644
  		}
  	}
  	{
-@@ -507,6 +826,10 @@ void FixBoardAfterLoad(Board* theBoard)
+@@ -507,6 +827,10 @@ void FixBoardAfterLoad(Board* theBoard)
  	theBoard->mChallenge->mBoard = theBoard;
  	theBoard->mApp->mMusic->mApp = theBoard->mApp;
  	theBoard->mApp->mMusic->mMusicInterface = theBoard->mApp->mMusicInterface;
@@ -21091,13 +21092,14 @@ index ce65675..596d573 100644
  }
  
  //0x481FE0
-@@ -522,21 +845,73 @@ bool LawnLoadGame(Board* theBoard, const SexyString& theFilePath)
+@@ -522,21 +846,76 @@ bool LawnLoadGame(Board* theBoard, const SexyString& theFilePath)
  
  	SaveFileHeader aHeader;
  	aContext.SyncBytes(&aHeader, sizeof(aHeader));
 -	if (aHeader.mMagicNumber != SAVE_FILE_MAGIC_NUMBER || aHeader.mBuildVersion != SAVE_FILE_VERSION || aHeader.mBuildDate != SAVE_FILE_DATE
 +	if (aContext.mFailed || aHeader.mMagicNumber != SAVE_FILE_MAGIC_NUMBER ||
 +		(aHeader.mBuildVersion != SAVE_FILE_VERSION &&
++		aHeader.mBuildVersion != SAVE_FILE_VERSION_WITH_THREE_SECOND_FUSE &&
 +		aHeader.mBuildVersion != SAVE_FILE_VERSION_BEFORE_SHORT_FUSE &&
 +		aHeader.mBuildVersion != SAVE_FILE_VERSION_BEFORE_MORTAR_AMMO &&
 +		aHeader.mBuildVersion != SAVE_FILE_VERSION_BEFORE_GOLDEN_BAMBOO &&
@@ -21143,13 +21145,15 @@ index ce65675..596d573 100644
  
 +	if (aContext.mBuildVersion <= SAVE_FILE_VERSION_BEFORE_GOLDEN_BAMBOO)
 +		UpdateLegacySeedIDs(theBoard, aContext.mBuildVersion);
-+	if (aContext.mBuildVersion <= SAVE_FILE_VERSION_BEFORE_SHORT_FUSE)
++	if (aContext.mBuildVersion <= SAVE_FILE_VERSION_WITH_THREE_SECOND_FUSE)
 +	{
++		const int oldFuseTicks = aContext.mBuildVersion == SAVE_FILE_VERSION_WITH_THREE_SECOND_FUSE ?
++			300 : BambooFirecracker::OriginalFuseTicks;
 +		Plant* plant = nullptr;
 +		while (theBoard->mPlants.IterateNext(plant))
 +			if (plant->mSeedType == SEED_BAMBOO_FIRECRACKER && plant->mStateCountdown > 0)
 +				plant->mStateCountdown = (plant->mStateCountdown * BambooFirecracker::FuseTicks +
-+					BambooFirecracker::OriginalFuseTicks - 1) / BambooFirecracker::OriginalFuseTicks;
++					oldFuseTicks - 1) / oldFuseTicks;
 +	}
 +	if (aContext.mBuildVersion == SAVE_FILE_VERSION_WITH_SEPARATE_PUMPKIN_WISP)
 +	{
@@ -21167,7 +21171,7 @@ index ce65675..596d573 100644
  	TodTrace("Loaded save game");
  	FixBoardAfterLoad(theBoard);
  	theBoard->mApp->mGameScene = GameScenes::SCENE_PLAYING;
-@@ -549,13 +924,14 @@ bool LawnSaveGame(Board* theBoard, const SexyString& theFilePath)
+@@ -549,13 +928,14 @@ bool LawnSaveGame(Board* theBoard, const SexyString& theFilePath)
  	SaveGameContext aContext;
  	aContext.mFailed = false;
  	aContext.mReading = false;
