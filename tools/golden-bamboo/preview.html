@@ -56,21 +56,27 @@ const flight=rise+hidden+fall,charge=8*1000/24,reload=charge+500+flight+210,end=
 function fire(i,t){
  if(t<0)return
  const [mx,my]=M.openings[i],x=bx+(mx-192)/4,y=by+(my-360+M.ammo.launchOffset)/4
+ const scale=M.ammo.shootWidth[i]/44/M.scale
+ const w=M.ammo.size[0]*scale,h=M.ammo.size[1]*scale
+ const startTop=y-M.ammo.exposed[i]/M.scale-7*scale
  let top,dest,down=false
  if(t<rise){
   let q=t/rise
-  top=y-14-(y+13)*(.36*q+.64*q*q);dest=x
+  top=startTop-(startTop+h+2)*(.36*q+.64*q*q);dest=x
  }else if(t>=rise+hidden&&t<flight){
   let q=(t-rise-hidden)/fall
-  top=-26+(ty+4)*(.33*q+.67*q*q);dest=tx;down=true
+  top=-h-2+(ty+2+7*scale)*(.33*q+.67*q*q);dest=tx;down=true
  }
  if(dest!==undefined){
   ctx.save()
-  if(!down){ctx.beginPath();ctx.ellipse(x,y,6.8,1.7,0,0,Math.PI);ctx.lineTo(x-7,-40);ctx.lineTo(x+7,-40);ctx.closePath();ctx.clip()}
-  ctx.drawImage(down?img.down:img.up,dest-7,top,14,24)
+  if(!down){
+   ctx.beginPath();ctx.ellipse(x,y,w/2,w/7,0,0,Math.PI)
+   ctx.lineTo(x-w/2,-h-4);ctx.lineTo(x+w/2,-h-4);ctx.closePath();ctx.clip()
+  }
+  ctx.drawImage(down?img.down:img.up,dest-w/2,top,w,h)
   ctx.restore()
  }
- frame('launch',Math.floor(t*24/1000),x,y,47)
+ frame('launch',Math.floor(t*24/1000),x,y,34+w)
  frame('impact',Math.floor((t-flight)*24/1000),tx,ty,102)
 }
 function paint(now){

@@ -11,10 +11,12 @@ using System.Web.Script.Serialization;
 static class Pack {
     const string Root = "design/golden-bamboo/";
     const string Out = Root+"sprites/";
-    const float K=.28f, X=18.4f, Y=46f;
-    static readonly int[] cx={618,385,852}, cy={162,414,415}, rx={109,83,85}, ry={29,24,25};
+    const float K=.33f, X=0f, Y=2f;
+    static readonly int[] cx={639,410,911}, cy={466,377,634}, rx={157,72,52}, ry={35,19,16};
+    static readonly int[] shootWidth={54,40,30}, exposed={60,45,33};
     static readonly string[] name={"center","left","right"};
     static Bitmap[] stalk=new Bitmap[3], rim=new Bitmap[3];
+    static GraphicsPath stemClip=new GraphicsPath();
     static Bitmap foot, ammo, pop, hit, leaf, target;
     static Dictionary<string,object> tracks = new Dictionary<string,object>();
     static double Clamp(double v) {return Math.Max(0,Math.Min(1,v));}
@@ -65,26 +67,37 @@ static class Pack {
             byte[] a=Pixels(original);
             byte[][] piece=new byte[7][];
             for(int i=0;i<7;i++) piece[i]=new byte[a.Length];
-            // Move rigid stems behind a fixed foreground of sheaths and leaves.
+            if(w!=1254 || h!=1254) throw new InvalidDataException("Unexpected clump size");
+            // The two rear stalks have independent contours behind the foreground stem.
+            int[] left=new int[h],right=new int[h];
+            for(int y=0;y<h;y++) {
+                left[y]=Line(y,0,555,417,535,425,504,435,474,445,455,455,443,465,435,480,429,535,430,570,425,600,416,640,401,690,390,755,392,775,391,795,379,810,375,855,384,900,389,925,399,948,419);
+                right[y]=Line(y,0,870,550,855,578,836,610,837,640,840,690,850,755,858,790,856,810,862,825,864,855,854,890,847,920,815,970,749);
+            }
+            // Clip the moving stems just below the leaf line, even at maximum recoil.
+            var clip=new List<PointF>{new PointF(0,0)};
             for(int x=0;x<w;x++) {
-                int seam=Line(x,0,947,271,947,310,931,356,924,410,947,458,945,496,961,525,986,535,933,565,951,607,991,650,1011,678,998,709,964,753,944,788,939,817,945,875,930,934,934,965,950,1254,950);
+                int seam=Line(x,0,853,337,851,362,855,386,870,397,912,419,946,452,928,481,921,506,925,542,945,589,944,610,952,624,973,634,980,681,978,742,969,768,950,803,929,840,893,875,870,920,851,1254,850);
+                clip.Add(new PointF(X+x*K,Y+seam*K+4));
                 for(int y=0;y<h;y++) {
                     int t=4*(y*w+x);
                     if(a[t+3]<36) Array.Clear(a,t,4);
                     else if(a[t+3]>206) a[t+3]=255;
                     if(y>=seam) Buffer.BlockCopy(a,t,piece[6],t,4);
-                    if(y>=seam+68)continue;
-                    int l=Line(y,0,460,181,460,209,475,530,475,553,465,575,465,591,475,790,475,818,465,832,472,848,476);
-                    int r=1230-l;
+                    if(y>=seam+40)continue;
+                    int l=left[y],r=right[y];
                     int id=x<l?1:(x>r?2:0);
                     int src=y>=seam?4*((seam-6)*w+x):t;
-                    if(y>=seam && (x<275 || x>962)) continue;
-                    if(id!=0 && y<350)continue;
+                    if(y>=seam && (x<310 || x>968)) continue;
                     Buffer.BlockCopy(a,src,piece[id],t,4);
-                    if(id==0 && y>=385 && (x<510||x>730)) {
-                        int side=x<620?1:2;
-                        int sample=side==1?l-5:r+5;
-                        Buffer.BlockCopy(a,4*(Math.Min(y,905)*w+sample),piece[side],t,4);
+                    // Continue the rear color beneath the moving center silhouette.
+                    if(id==0 && y>=425 && y<899 && x<502) {
+                        int row=Math.Min(y,842);
+                        Buffer.BlockCopy(a,4*(row*w+left[row]-5),piece[1],t,4);
+                    }
+                    if(id==0 && y>=622 && y<893 && x>813) {
+                        int row=Math.Min(y,846);
+                        Buffer.BlockCopy(a,4*(row*w+right[row]+5),piece[2],t,4);
                     }
                     // The forward half of each lip occludes the loaded shoot.
                     double dx=(x-cx[id])/(double)rx[id];
@@ -92,6 +105,8 @@ static class Pack {
                         Buffer.BlockCopy(piece[id],t,piece[id+3],t,4);
                 }
             }
+            clip.Add(new PointF(384,0));
+            stemClip.AddPolygon(clip.ToArray());
             for(int j=0;j<7;j++) {
                 using(Bitmap full=new Bitmap(w,h)) {
                     Pixels(full,piece[j]);
@@ -125,6 +140,7 @@ static class Pack {
     static Bitmap Plant(string state,int f,int mask) {
         Bitmap b=new Bitmap(384,384);
         using(Graphics g=G(b)) {
+            g.SetClip(stemClip);
             foreach(int j in new int[]{1,2,0}){
                 int offset=0;
                 double loaded=(mask>>j)&1;
@@ -144,14 +160,15 @@ static class Pack {
                 g.DrawImageUnscaled(stalk[j],0,offset);
                 if(loaded>0){
                     float x=X+K*cx[j],y=Y+K*cy[j]+offset;
-                    float v=(float)(8-59*loaded);
+                    float width=shootWidth[j], v=(float)(8-(8+exposed[j])*loaded);
                     GraphicsState clip=g.Save();
-                    g.SetClip(new RectangleF(x-24,y-54,48,68));
-                    g.DrawImage(ammo,x-22,y+v,44,82);
+                    g.SetClip(new RectangleF(x-width/2-1,y-64,width+2,80),CombineMode.Intersect);
+                    g.DrawImage(ammo,x-width/2,y+v,width,width*82/44);
                     g.Restore(clip);
                     g.DrawImageUnscaled(rim[j],0,offset);
                 }
             }
+            g.ResetClip();
             g.DrawImageUnscaled(foot,0,0);
         }
         return b;
@@ -212,11 +229,12 @@ static class Pack {
         Sheet("aim",8,4,24,false); Sheet("volley",20,5,24,false); Sheet("reload",16,4,24,false);
         Sheet("launch",8,4,24,true); Sheet("impact",12,4,24,true);
         Icons();
+        stemClip.Dispose();
         var meta=new {
             scale=4, animations=tracks, bits=new {center=1,left=2,right=4},
-            openings=new[]{new[]{191,91},new[]{126,162},new[]{257,162}},
+            openings=Array.ConvertAll(new[]{0,1,2},j=>new[]{(int)Math.Round(X+K*cx[j]),(int)Math.Round(Y+K*cy[j])}),
             shots=new[]{new {frame=0,tube=1},new {frame=6,tube=0},new {frame=12,tube=2}},
-            ammo=new {size=new[]{56,96},center=new[]{28,48},topWhenReady=-51,launchOffset=9},
+            ammo=new {size=new[]{56,96},center=new[]{28,48},shootWidth,exposed,launchOffset=9},
             flightMs=new {rise=440,hidden=190,fall=400}
         };
         File.WriteAllText(Out+"atlas.json",new JavaScriptSerializer().Serialize(meta)+"\n");
