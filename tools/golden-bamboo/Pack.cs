@@ -234,6 +234,67 @@ static partial class Pack {
         }
         return b;
     }
+    // Rows use the game's firing order (left, center, right). Each tile includes its own
+    // lip, so loaded and growing projectiles sort correctly even when tubes recoil.
+    static void FirecrackerParts() {
+        const int w=160, h=312, top=32, rocketStage=10;
+        int[] left={32,140,220};
+        using(Bitmap source=Read("firecracker-source"))
+        using(Bitmap rocket=Crop(source,0,0,source.Width,source.Height))
+        using(Bitmap capSource=Read("firecracker-cap-source"))
+        using(Bitmap cap=Crop(capSource,0,0,capSource.Width,capSource.Height))
+        using(Bitmap parts=new Bitmap(11*w,3*h+96))
+        using(Bitmap comparison=new Bitmap(4*192,192))
+        using(Graphics atlas=G(parts))
+        using(Graphics poses=G(comparison)) {
+            using(Bitmap flight=new Bitmap(56,96)){
+                using(Graphics g=G(flight))g.DrawImage(rocket,6,7,44,68);
+                Save(flight,"firecracker-up");
+                flight.RotateFlip(RotateFlipType.Rotate180FlipNone);
+                Save(flight,"firecracker-down");
+            }
+            for(int i=0;i<3;i++){
+                int j=turn[i];
+                for(int stage=0;stage<=rocketStage;stage++){
+                    using(Bitmap tile=new Bitmap(384,384))
+                    using(Graphics g=G(tile)){
+                        if(j==1)g.DrawImageUnscaled(layers["sprig"],0,0);
+                        g.DrawImageUnscaled(layers[name[j]+"-stem"],0,0);
+                        if(stage==rocketStage){
+                            int bore=shootWidth[j], width=(int)Math.Round(bore*1.19);
+                            int height=(int)Math.Round(width*.80), y=openings[j].Y;
+                            GraphicsState saved=g.Save();
+                            g.SetClip(new Rectangle(0,0,384,y+inset[j]+1));
+                            g.DrawImage(cap,openings[j].X-width/2f,y-(float)Math.Round(bore*.76),width,height);
+                            g.Restore(saved);
+                        } else if(stage==9)g.DrawImageUnscaled(layers[name[j]+"-shoot"],0,0);
+                        else if(stage>0)DrawShoot(g,j,Ease(stage/9.0),0);
+                        if(stage>0)g.DrawImageUnscaled(layers[name[j]+"-lip"],0,0);
+                        if(j==0)foreach(string part in new[]{"brow","eye-left","eye-right"})
+                            g.DrawImageUnscaled(layers[part],0,0);
+                        using(Bitmap trimmed=tile.Clone(new Rectangle(left[i],top,w,h),PixelFormat.Format32bppArgb))
+                            atlas.DrawImageUnscaled(trimmed,stage*w,i*h);
+                    }
+                }
+            }
+            using(Bitmap foot=layers["base"].Clone(new Rectangle(32,264,320,96),PixelFormat.Format32bppArgb))
+                atlas.DrawImageUnscaled(foot,0,3*h);
+            Save(parts,"tube-parts");
+            for(int count=0;count<=3;count++){
+                using(Bitmap pose=new Bitmap(384,384))
+                using(Graphics g=G(pose)){
+                    foreach(int i in new[]{0,2,1}){
+                        int stage=i<count?rocketStage:9;
+                        g.DrawImage(parts,new Rectangle(left[i],top,w,h),new Rectangle(stage*w,i*h,w,h),GraphicsUnit.Pixel);
+                    }
+                    g.DrawImageUnscaled(layers["base"],0,0);
+                    poses.DrawImage(pose,count*192,0,192,192);
+                }
+            }
+            Save(comparison,"firecracker-loads");
+        }
+    }
+
     static Bitmap Effect(string id,int f) {
         bool impact=id=="impact";
         Bitmap b=new Bitmap(384,384);
@@ -286,6 +347,7 @@ static partial class Pack {
     static void Main() {
         Directory.CreateDirectory(Out+"parts");
         Parts();
+        FirecrackerParts();
         Sheet("loads",8,4,0,false); Sheet("idle",20,5,10,false);
         Sheet("aim",8,4,24,false); Sheet("volley",20,5,24,false); Sheet("reload",16,4,24,false);
         Sheet("launch",8,4,24,true); Sheet("impact",12,4,24,true);

@@ -421,7 +421,7 @@ function Copy-GoldenBambooArt {
     $source = Join-Path (Split-Path -Parent $PSScriptRoot) 'design/golden-bamboo/sprites'
     $dest = Join-Path $binDir 'extension/images/golden-bamboo'
     [IO.Directory]::CreateDirectory($dest) | Out-Null
-    foreach ($name in 'idle','aim','volley','reload','launch','up','down','card','card-imitater') {
+    foreach ($name in 'idle','aim','volley','reload','launch','up','down','card','card-imitater','tube-parts','firecracker-up','firecracker-down') {
         Copy-Item -LiteralPath (Join-Path $source "$name.png") -Destination $dest -Force
     }
 }

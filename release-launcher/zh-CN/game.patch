@@ -616,8 +616,8 @@ index d9ca5d5..3f0ac97 100644
 -        return _S("Wind or a Blover scatters eight seeds downwind. Each bursts like a Cherry Bomb on landing. Dandelion disappears after releasing them.");
 +        return ChineseCampaign::Text(_S("Wind or a Blover scatters eight seeds downwind. Each bursts like a Cherry Bomb on landing. Dandelion disappears after releasing them."));
      if (theSeedType == SEED_GOLDEN_BAMBOO)
--        return _S("Click Golden Bamboo, then a lawn tile. It keeps firing three shoots at that tile after each reload. Select a new tile to redirect the next volley.");
-+        return ChineseCampaign::Text(_S("Click Golden Bamboo, then a lawn tile. It keeps firing three shoots at that tile after each reload. Select a new tile to redirect the next volley."));
+-        return _S("Click the mortar, then a tile to aim. Empty tubes keep firing shoots. Plant a Bamboo Firecracker on the mortar to load one tube. Each confirmed target fires one loaded firecracker.");
++        return ChineseCampaign::Text(_S("Click the mortar, then a tile to aim. Empty tubes keep firing shoots. Plant a Bamboo Firecracker on the mortar to load one tube. Each confirmed target fires one loaded firecracker."));
      if (theSeedType == SEED_COTTON)
          return _S("Cotton puffs ride the wind along their lane. In still air they drift among nearby tiles in a 3x3 area. Puffs burst on contact with zombies.");
      if (theSeedType == SeedType::SEED_EASTER_EGG_PULT)
@@ -663,8 +663,8 @@ index d9ca5d5..3f0ac97 100644
 -        return _S("Lights like Torchwood. Its wandering flames can hit flying zombies and freeze slowed targets. Cyan peas slow their target. Snow peas thaw into normal peas.");
 +        return ChineseCampaign::Text(_S("Lights like Torchwood. Its wandering flames can hit flying zombies and freeze slowed targets. Cyan peas slow their target. Snow peas thaw into normal peas."));
      if (theSeedType == SEED_BAMBOO_FIRECRACKER)
--        return _S("Click to aim during the five-second fuse. Lands at a random tile if you do not pick one.");
-+        return ChineseCampaign::Text(_S("Click to aim during the five-second fuse. Lands at a random tile if you do not pick one."));
+-        return _S("Click to aim during the three-second fuse. Lands at a random tile if you do not pick one.");
++        return ChineseCampaign::Text(_S("Click to aim during the three-second fuse. Lands at a random tile if you do not pick one."));
      if (theSeedType == SEED_WATER_GHOST)
 -        return _S("Plant in an empty pool tile. Zombies pass through. Only a shovel can remove it. Its tips burn when planted at night.");
 +        return ChineseCampaign::Text(_S("Plant in an empty pool tile. Zombies pass through. Only a shovel can remove it. Its tips burn when planted at night."));

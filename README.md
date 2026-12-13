@@ -5,7 +5,7 @@
 | 我想做什么 | 从哪里开始 |
 | --- | --- |
 | 玩正式冒险 | 完成下方「首次构建」，双击根目录的 [Start-Mod.cmd](Start-Mod.cmd)，在主菜单进入「冒险模式」。 |
-| 试竹子迫击炮 | 双击 [Start-GoldenBamboo-Test.cmd](current/Start-GoldenBamboo-Test.cmd)。点第 3 行第 2 列的黄金间碧竹，再点目标格，装填后会自动重复三连发。再点本体可换目标，右键取消本次选点。 |
+| 试竹子迫击炮 | 双击 [Start-GoldenBamboo-Test.cmd](current/Start-GoldenBamboo-Test.cmd)。拿第二张爆竹卡点第 3 行第 2 列的黄金间碧竹，每次装一筒，最多三筒。点本体再点目标格，会优先打出一枚爆竹。空筒持续向目标发笋，右键可取消选点。 |
 | 直接试玩 10-1 | 双击 [Start-10-1.cmd](current/Start-10-1.cmd)，进入正式关卡表里的「大风屋顶」预览。 |
 | 编辑或试玩某一关 | 双击 [Start-AdventureEditor.cmd](Start-AdventureEditor.cmd)，选择目标关卡。正式路线可在[关卡表](current/adventure-editor/adventure-levels.tsv)中核对。 |
 | 接手开发或推送更新 | 先读[版本管理原则](docs/版本管理.md)，再按下方「开发与验证」选择入口。 |
@@ -93,6 +93,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 ## 最近更新
 
+- **2026-12-13 · 迫击炮爆竹装填**　爆竹按左、中、右入筒，装满后继续点本体不会扣阳光。手动确认落点时打出一枚，其他爆竹留在筒中。炮射爆竹命中沿用爆竹自己的爆炸、音效和震屏。爆竹单独种下时引线为 3 秒。游戏里可从贴着筒口的红帽尖识别装填状态。[查看四档装填对照图](design/golden-bamboo/sprites/firecracker-loads.png)。
 - **2026-12-13 · 黄金间碧竹实机试玩**　[独立测试关](current/Start-GoldenBamboo-Test.cmd)预放一株满装迫击炮。用玉米加农和爆竹共用的准星选格，三筒按左、中、右依次出笋，每枚落地触发棉花同尺寸的黄色樱桃爆炸。确认一次目标即可连续发射，中途换点从下一轮生效。游戏卡面和动作取自[这版分件美术](design/golden-bamboo/README.md)。
 - **2026-12-13 · 仓库维护**　补全首次构建、试玩、中文打包和恢复说明，建立版本管理原则。后续更新将同步 README，推送后核对远端提交。
 - **2026-12-13 · 仓库整合**　统一正式冒险和编辑器的根目录入口，保存旧副本差异，并整理旋翼草莓生成工具。可从[差异表](docs/副本差异.tsv)和[工具说明](tools/strawberry/README.md)追溯。

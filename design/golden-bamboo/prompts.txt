@@ -23,3 +23,7 @@ TOP RIGHT: a little upward launch POP of two small creamy white cartoon puffs of
 BOTTOM LEFT: compact cartoon ground impact, energetic ochre dust cloud billowing low on both sides of a sharp yellow starburst at center, a couple of small splintered tan bamboo husk pieces and two green bamboo leaves fly outward. No specific object at center, just the bright burst. NO ground line or shadow.
 BOTTOM RIGHT: one isolated long slightly curved pointed bamboo leaf, folded once down the midrib, sweeping up diagonally to the right, lime green lit left plane, olive green shadow plane, a single clear simple dark contour. Only one leaf.
 Keep each self contained, no cast shadows. This is a sheet of inventory assets on true transparent alpha. Use solid color interiors and sharp readable edges, no atmospheric illumination or glow, no background.
+
+Mortar firecracker, in flight — use the original bamboo firecracker card as the character reference. Retain its pointed red paper hat, gold body, white eyes and stern brows. Taper the lower body and omit the side rod for the flying cartridge. Isolated sprite with transparent alpha.
+
+Seated firecracker — paint only the cap visible above the tube. Shorten and widen the original vermilion conical paper hat, with one folded seam and a narrow olive-gold edge. Match the perspective of the tube openings. Hide the face and body below the front rim. Transparent alpha.

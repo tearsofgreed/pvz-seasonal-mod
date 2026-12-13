@@ -10,16 +10,19 @@ nav{margin:16px 0}button{font:inherit;cursor:pointer;border:1px solid #728760;bo
 button:hover,button[aria-pressed=true],#play{background:#f3c45c;color:#362907;border-color:#f3c45c}#status{font-weight:700;color:#ffd976;margin-left:auto}
 footer{line-height:1.6;justify-content:space-between}#detail{background:#243e30;border:1px solid #466044;display:flex;justify-content:space-around;align-items:center;gap:10px;padding:12px 0;margin-top:16px;border-radius:16px}
 figure{margin:0;text-align:center;font-size:13px;color:#e0eac8}figure img{display:block;object-fit:contain;width:min(17vw,128px);height:min(17vw,128px);margin:0 auto 7px}
+#ammo-states{margin:16px auto}#ammo-states img{width:min(100%,768px);height:auto}
 </style>
 <main>
 <header><h1>黄金间碧竹</h1><small>三联装 · 竹笋形态</small></header>
 <canvas id="field" width="1440" height="800" tabindex="0" aria-label="点选草坪上的落点，或用方向键选择后回车发射"></canvas>
 <nav><button id="play">发射一轮</button><button id="slow" aria-pressed="false">慢动作</button><button id="again" aria-pressed="true">自动演示</button><span id="status">加载中</span></nav>
 <footer><span>点击任意草坪格，或用方向键选格后按回车。</span><span>左筒 → 中筒 → 右筒</span></footer>
-<section id="detail"></section></main>
+<section id="detail"></section>
+<figure id="ammo-states"><img id="load-poses" alt="按左、中、右装填爆竹，红色帽尖从筒口露出"><figcaption>爆竹装填 · 从左到右为零、一、二、三枚</figcaption></figure></main>
 <script>
 const M=__META__, data=__FILES__, img={}
 const $=id=>document.getElementById(id),field=$('field'),ctx=field.getContext('2d')
+$('load-poses').src=data['firecracker-loads']
 ctx.scale(2,2)
 ctx.imageSmoothingQuality='high'
 const assets=Object.entries(data).map(([key,src])=>{

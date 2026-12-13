@@ -1,6 +1,6 @@
 # 方括号内为资源键，其余为界面中的固定原文。使用 UTF-8，制表符分隔。
 Golden Bamboo Mortar	黄金间碧竹
-Click Golden Bamboo, then a lawn tile. It keeps firing three shoots at that tile after each reload. Select a new tile to redirect the next volley.	点黄金间碧竹，再点目标格。每轮三枚竹笋，装填后自动向同一格继续发射。再点本体选新格，从下一轮换点。
+Click the mortar, then a tile to aim. Empty tubes keep firing shoots. Plant a Bamboo Firecracker on the mortar to load one tube. Each confirmed target fires one loaded firecracker.	点本体再点草坪格，空筒会持续向该格发笋。把爆竹鞭炮种在本体上，每枚占一筒，最多三枚。每次确认选点时优先发射一枚爆竹。
 [PEASHOOTER]	豌豆射手
 [PEASHOOTER_TOOLTIP]	向前发射豌豆。
 [SUNFLOWER]	向日葵
@@ -467,7 +467,7 @@ Upgrades four empty Lily Pads in a 2x2 square. Supports plants, including Cob Ca
 Lights one green wisp per second and automatically releases all five when charged. The wisps light fog and can hit flying zombies.	每秒点亮一团绿火，五团蓄满后自动齐射。鬼火能驱雾并攻击空中目标。
 Burns for 20 seconds and lights like Torchwood. Wisps move three times as fast, grow 50% larger, and deal double damage. Bonuses do not stack.	燃烧 20 秒，照明范围与火炬树桩相同。鬼火速度变为 3 倍，大小变为 1.5 倍，伤害翻倍。加成不叠加。
 Lights like Torchwood. Its wandering flames can hit flying zombies and freeze slowed targets. Cyan peas slow their target. Snow peas thaw into normal peas.	照亮雾区，青火能攻击空中目标并冻结已经减速的敌人。青焰豌豆可减速，冰豌豆穿过花冠会解冻。
-Click to aim during the five-second fuse. Lands at a random tile if you do not pick one.	点燃后的五秒内可选择落点。超时后随机落下。
+Click to aim during the three-second fuse. Lands at a random tile if you do not pick one.	点燃后的三秒内可选择落点。超时后随机落下。
 Plant in an empty pool tile. Zombies pass through. Only a shovel can remove it. Its tips burn when planted at night.	种在空水格，减速穿过同格的水中僵尸。夜间被减速的目标死亡时生成粉火。
 Plant on a Marigold. Click notes to collect seven pitches. Repeated pitches fire a melody. With all seven, sings and fires to the lawn music. Limit one.	在金盏花上升级。拾齐七种音符后随乐曲主旋律发射穿透弹。全场限一株。
 Puts an awake mushroom to sleep, day or night. Coffee Bean wakes it.	让清醒的蘑菇入睡，咖啡豆可将其唤醒。
