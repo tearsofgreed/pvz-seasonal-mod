@@ -60,7 +60,7 @@ if ($ChineseCampaign) {
         }
         if ($keep) { $columns -join "`t" }
     }
-    if ($seen.Count -ne 20 -or $seen.Count -ne $names.Count) { throw 'The Chinese release requires all twenty festival levels.' }
+    if ($seen.Count -ne 26 -or $seen.Count -ne $names.Count) { throw 'The Chinese release requires all 26 festival levels from 6-1 to 10-5.' }
     $campaign = Join-Path $stage 'adventure-levels.tsv'
     [IO.File]::WriteAllLines($campaign, [string[]]$localized, [Text.UTF8Encoding]::new($false))
     $files['zh-CN/strings.tsv'] = Join-Path $locale 'strings.tsv'
