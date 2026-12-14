@@ -7,172 +7,135 @@ using System.Runtime.InteropServices;
 
 internal static class BuildFrames
 {
-    // The original 25-frame idle is authored at 12 fps. Use its two head lifts
-    // and one left-right sway as timing cues for this separate character.
-    private const double CycleSeconds = 2.08;
-    private const double LockAt = 1.48;
-    // Fit the larger lion silhouette to the existing on-board footprint.
-    private const double ArtScale = .90;
-    private const double ArtLeft = .065;
-    private const double ArtTop = .048;
-    private const double SpadixBaseX = .488;
-    private const double SpadixBaseY = .427;
-    private const double SpadixTipX = .704;
-    private const double SpadixTipY = .361;
-    private static byte[] sprite;
-    private static int sourceWidth, sourceHeight;
 
-    private sealed class Pose
+    const int Cell=160, Columns=8, Canvas=1254;
+    const float ArtScale=.90f, ArtLeft=.065f, ArtTop=.048f;
+    const float TipX=895, TipY=462;
+    static readonly Rectangle Flower=new Rectangle(138,27,980,833);
+    static readonly Rectangle FlowerSource=new Rectangle(45,18,1306,1097);
+    static readonly Rectangle Spike=new Rectangle(586,420,310,165);
+    static readonly Rectangle SpikeSource=new Rectangle(431,198,945,499);
+
+    static double Smooth(double t)
     {
-        public double Lift, Splay, Sway, Pitch, Turn, OuterLeaf, InnerLeaf, Lock;
-        public double SecondsSinceLock;
+        t=Math.Max(0,Math.Min(1,t)); return t*t*(3-2*t);
+    }
+    const double Tau=2*Math.PI;
+    static void Body(double phase,out double x,out double lift,out double angle)
+    {
+        double s=Math.Sin(Tau*phase);
+        x=-8*Math.Cos(Tau*(phase+.125));
+        lift=11*s*s*(.965-.035*s);
+        angle=.82*Math.Sin(Tau*(phase+.085));
+    }
+    static PointF RestPose(double x,double y,double phase)
+    {
+        double side=x<590 ? -1:1, free=Smooth((Math.Abs(x-590)-44)/425);
+        double front=Smooth((y-880)/225);
+        double wave=Math.Sin(Tau*(phase-.06-.09*front-(side>0 ? .09:0)));
+        double sx,lift,angle;
+        Body(phase,out sx,out lift,out angle);
+        double neck=(1-Smooth((y-793)/280))*(1-Smooth((Math.Abs(x-517)-71)/168));
+        double dx=sx*neck+3.6*free*wave;
+        double dy=-lift*neck+side*(15-3*front)*free*wave;
+        return new PointF((float)(x-dx),(float)(y-dy));
     }
 
-    private static double Ramp(double left, double right, double value)
+    sealed class Pixels
     {
-        double t = Math.Max(0.0, Math.Min(1.0, (value - left) / (right - left)));
-        return t * t * (3.0 - 2.0 * t);
-    }
-
-    private static double Bob(double phase)
-    {
-        double stroke = Math.Sin(2 * Math.PI * phase);
-        return stroke * stroke * (.965 - .035 * stroke);
-    }
-
-    private static Pose At(double time, bool controlled)
-    {
-        double phase = (time % CycleSeconds) / CycleSeconds;
-        // Stagger the horizontal reversal and the vertical trough. When
-        // the flower finishes turning right, it is already drifting down.
-        double swayAngle = (phase + .125) * 2 * Math.PI;
-        double lift = Bob(phase);
-        double leafFollow = Bob((phase + .945) % 1);
-        double stemFollow = Bob((phase + .912) % 1);
-        var p = new Pose
+        public readonly byte[] Data;
+        public readonly int Width,Height;
+        public Pixels(Bitmap source)
         {
-            Lift = -.024 * lift,
-            Splay = .018 * lift,
-            Sway = -.016 * Math.Cos(swayAngle),
-            Pitch = .012 * Math.Sin(swayAngle - .25),
-            OuterLeaf = .005 * leafFollow,
-            InnerLeaf = .004 * stemFollow
-        };
-        if (!controlled)
-            return p;
-
-        double gather = Ramp(.38, .69, time) * (1 - Ramp(2.43, 3.18, time));
-        double aim = Ramp(1.36, 1.56, time) * (1 - Ramp(2.37, 3.02, time));
-        p.Lift = p.Lift * (1 - .28 * aim) - .005 * gather;
-        p.Sway = p.Sway * (1 - .38 * aim) + .011 * aim;
-        p.Pitch = p.Pitch * (1 - .38 * aim) + .024 * aim;
-        p.Turn = .023 * aim;
-        p.Splay += .003 * gather;
-        p.SecondsSinceLock = time - LockAt;
-        p.Lock = Ramp(1.46, 1.57, time) * (.23 + .77 * (1 - Ramp(1.64, 2.00, time))) * (1 - Ramp(2.22, 2.67, time));
-        return p;
-    }
-
-    private static void Motion(double u, double v, Pose p, out double dx, out double dy)
-    {
-        double head = 1 - Ramp(.52, .73, v);
-        double stalk = 1 - Ramp(.63, .87, v);
-        double lowLeaf = Ramp(.67, .78, v) * (1 - Ramp(.80, .91, v));
-        double outer = Ramp(.16, .39, Math.Abs(u - .48));
-        double inner = Ramp(.06, .25, Math.Abs(u - .48)) * (1 - outer);
-        double anchored = (1 - Ramp(.84, .92, v));
-        dx = (u - .50) * head * (p.Splay - p.Turn)
-            + stalk * p.Sway + head * (v - .53) * -p.Pitch * .76
-            + (u - .48) * lowLeaf * p.OuterLeaf * .45;
-        dy = stalk * p.Lift + head * ((u - .50) * p.Pitch + (v - .53) * p.Splay)
-            + lowLeaf * (outer * p.OuterLeaf + inner * p.InnerLeaf) * anchored;
-    }
-
-    private static byte[] Read(Bitmap image)
-    {
-        var data = image.LockBits(new Rectangle(0, 0, image.Width, image.Height),
-            ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
-        var bytes = new byte[data.Stride * data.Height];
-        Marshal.Copy(data.Scan0, bytes, 0, bytes.Length);
-        image.UnlockBits(data);
-        return bytes;
-    }
-
-    private static void Write(Bitmap image, byte[] bytes)
-    {
-        var data = image.LockBits(new Rectangle(0, 0, image.Width, image.Height),
-            ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb);
-        Marshal.Copy(bytes, 0, data.Scan0, bytes.Length);
-        image.UnlockBits(data);
-    }
-
-    private static void Pixel(byte[] buffer, int offset, double u, double v, Pose pose)
-    {
-        double sampleX = u, sampleY = v;
-        for (int step = 0; step < 3; step++)
-        {
-            double dx, dy;
-            Motion(sampleX, sampleY, pose, out dx, out dy);
-            sampleX = u - dx;
-            sampleY = v - dy;
+            Width=source.Width; Height=source.Height; Data=new byte[Width*Height*4];
+            var data=source.LockBits(new Rectangle(0,0,Width,Height),ImageLockMode.ReadOnly,PixelFormat.Format32bppPArgb);
+            Marshal.Copy(data.Scan0,Data,0,Data.Length); source.UnlockBits(data);
         }
-        double artX = (sampleX - ArtLeft) / ArtScale;
-        double artY = (sampleY - ArtTop) / ArtScale;
-        if (artX < 0 || artY < 0 || artX >= .999 || artY >= .999)
-            return;
-        double fx = artX * (sourceWidth - 1), fy = artY * (sourceHeight - 1);
-        int ix = (int)fx, iy = (int)fy;
-        double tx = fx - ix, ty = fy - iy;
-        int a = (iy * sourceWidth + ix) * 4, b = a + 4;
-        int c = a + sourceWidth * 4, d = c + 4;
-        double wa = (1 - tx) * (1 - ty) * sprite[a + 3];
-        double wb = tx * (1 - ty) * sprite[b + 3];
-        double wc = (1 - tx) * ty * sprite[c + 3];
-        double wd = tx * ty * sprite[d + 3];
-        double sum = wa + wb + wc + wd;
-        if (sum < .25)
-            return;
-
-        double blue = (wa * sprite[a] + wb * sprite[b] + wc * sprite[c] + wd * sprite[d]) / sum;
-        double green = (wa * sprite[a + 1] + wb * sprite[b + 1] + wc * sprite[c + 1] + wd * sprite[d + 1]) / sum;
-        double red = (wa * sprite[a + 2] + wb * sprite[b + 2] + wc * sprite[c + 2] + wd * sprite[d + 2]) / sum;
-        if (pose.Lock > 0 && red > 120)
+        public void Sample(double x,double y,byte[] dst,int offset)
         {
-            // Light the gold along the spadix, leaving the lion markings readable.
-            double along = (artX - SpadixBaseX) / (SpadixTipX - SpadixBaseX);
-            double center = SpadixBaseY + along * (SpadixTipY - SpadixBaseY);
-            double spadix = Ramp(-.10, .14, along) * (1 - Ramp(.94, 1.09, along))
-                * (1 - Ramp(.033, .058, Math.Abs(artY - center)));
-            double warmGold = Ramp(.44, .64, green / red) * Ramp(41, 90, green - blue);
-            double glow = Math.Min(.94, pose.Lock * warmGold * spadix);
-            red += (255 - red) * glow;
-            green += (250 - green) * glow;
-            blue += (188 - blue) * glow;
+            int ix=(int)Math.Floor(x), iy=(int)Math.Floor(y);
+            if(ix<0 || iy<0 || ix>=Width-1 || iy>=Height-1) return;
+            double fx=x-ix, fy=y-iy;
+            int a=4*(iy*Width+ix), b=a+Width*4;
+            for(int c=0;c<4;c++)
+                dst[offset+c]=(byte)(.5+(1-fy)*((1-fx)*Data[a+c]+fx*Data[a+4+c])
+                                       +fy*((1-fx)*Data[b+c]+fx*Data[b+4+c]));
         }
-        buffer[offset] = (byte)Math.Round(blue);
-        buffer[offset + 1] = (byte)Math.Round(green);
-        buffer[offset + 2] = (byte)Math.Round(red);
-        buffer[offset + 3] = (byte)Math.Round(sum);
+    }
+    static Bitmap Warp(Pixels input,int size,Func<double,double,PointF> map)
+    {
+        int step=5, count=size/step+2;
+        var grid=new PointF[count,count];
+        int firstRow=(int)(size*.52)/step;
+        for(int j=firstRow;j<count;j++)
+            for(int i=0;i<count;i++) grid[j,i]=map(i*step*1254.0/size,j*step*1254.0/size);
+        var buffer=new byte[size*size*4];
+        for(int y=firstRow*step;y<size;y++)
+        {
+            int j=y/step; double fy=(y%step)/(double)step;
+            for(int x=0;x<size;x++)
+            {
+                int i=x/step; double fx=(x%step)/(double)step;
+                PointF a=grid[j,i], b=grid[j,i+1], c=grid[j+1,i], d=grid[j+1,i+1];
+                double sx=(1-fy)*(a.X+(b.X-a.X)*fx)+fy*(c.X+(d.X-c.X)*fx);
+                double sy=(1-fy)*(a.Y+(b.Y-a.Y)*fx)+fy*(c.Y+(d.Y-c.Y)*fx);
+                input.Sample(sx,sy,buffer,4*(y*size+x));
+            }
+        }
+        var image=new Bitmap(size,size,PixelFormat.Format32bppPArgb);
+        var bits=image.LockBits(new Rectangle(0,0,size,size),ImageLockMode.WriteOnly,PixelFormat.Format32bppPArgb);
+        Marshal.Copy(buffer,0,bits.Scan0,buffer.Length); image.UnlockBits(bits);
+        return image;
     }
 
-    private static float F(double n) { return (float)n; }
-    private static byte Opacity(double value) { return (byte)Math.Min(255, Math.Round(Math.Max(0, value))); }
-
-    private static void DrawPulse(Graphics g, Pose p, int x, int y, int span)
+    static void Configure(Graphics g)
     {
-        if (p.SecondsSinceLock <= 0 || p.SecondsSinceLock >= .63)
-            return;
-        double u = ArtLeft + SpadixTipX * ArtScale;
-        double v = ArtTop + SpadixTipY * ArtScale;
-        double dx, dy;
-        Motion(u, v, p, out dx, out dy);
-        float tx = x + F((u + dx) * span), ty = y + F((v + dy) * span);
-        var state = g.Save();
-        g.TranslateTransform(tx, ty);
-        g.RotateTransform(F(Math.Atan2(SpadixTipY - SpadixBaseY, SpadixTipX - SpadixBaseX) * 180 / Math.PI));
+        g.InterpolationMode=InterpolationMode.HighQualityBicubic;
+        g.PixelOffsetMode=PixelOffsetMode.HighQuality;
+        g.CompositingQuality=CompositingQuality.HighQuality;
+    }
+
+    static void DrawPlant(Graphics g, Bitmap foliage, Bitmap flower, Bitmap spike, double phase)
+    {
+        g.DrawImage(foliage,new Rectangle(0,0,Canvas,Canvas));
+        double dx,lift,angle;
+        Body(phase,out dx,out lift,out angle);
+        g.TranslateTransform((float)(480+dx),(float)(752-lift));
+        g.RotateTransform((float)angle);
+        g.TranslateTransform(-480,-752);
+        g.DrawImage(flower,Flower,FlowerSource,GraphicsUnit.Pixel);
+        g.DrawImage(spike,Spike,SpikeSource,GraphicsUnit.Pixel);
+    }
+
+    static double Ramp(double lo,double hi,double t) { return Smooth((t-lo)/(hi-lo)); }
+    static float F(double n) { return (float)n; }
+    static byte Opacity(double n) { return (byte)Math.Round(Math.Min(255,Math.Max(0,n))); }
+
+    // Timings, spacing and strokes of the original three gold pulses, authored
+    // on a 320px supersampled cell. The overlay origin follows the live spadix.
+    static void Signal(Graphics g, Bitmap spike, double seconds)
+    {
+        g.TranslateTransform(Cell,Cell);
+        float units=2*Cell*ArtScale/Canvas;
+        var state=g.Save();
+        g.ScaleTransform(units,units);
+        g.TranslateTransform(-TipX,-TipY);
+        double time=1.48+seconds;
+        float glow=(float)(Ramp(1.46,1.57,time)*(.23+.77*(1-Ramp(1.64,2,time))));
+        var tint=new ColorMatrix();
+        tint.Matrix00=tint.Matrix11=tint.Matrix22=0;
+        tint.Matrix40=1; tint.Matrix41=.98f; tint.Matrix42=.74f;
+        tint.Matrix33=.91f*glow;
+        using(var settings=new ImageAttributes())
+        {
+            settings.SetColorMatrix(tint);
+            g.DrawImage(spike,Spike,SpikeSource.X,SpikeSource.Y,SpikeSource.Width,SpikeSource.Height,GraphicsUnit.Pixel,settings);
+        }
+        g.Restore(state);
+        g.RotateTransform((float)(Math.Atan2(TipY-548,TipX-599)*180/Math.PI));
         for (int i = 0; i < 3; i++)
         {
-            double age = p.SecondsSinceLock - i * .078;
+            double age = seconds - i * .078;
             double progress = Math.Max(0, Math.Min(1, age / .47));
             double amount = Ramp(0, .068, age) * (1 - Ramp(.23, .47, age)) * (1 - .12 * i);
             if (amount < .035)
@@ -195,7 +158,7 @@ internal static class BuildFrames
                 g.DrawArc(core, layout, -51, 102);
             }
         }
-        double glint = Ramp(.012, .076, p.SecondsSinceLock) * (1 - Ramp(.104, .236, p.SecondsSinceLock));
+        double glint = Ramp(.012, .076, seconds) * (1 - Ramp(.104, .236, seconds));
         if (glint > .02)
         {
             float extent = F(3 + glint * 6);
@@ -207,54 +170,50 @@ internal static class BuildFrames
             using (var star = new SolidBrush(Color.FromArgb(Opacity(243 * glint), 255, 248, 213)))
                 g.FillPolygon(star, flare);
         }
-        g.Restore(state);
+
     }
 
-
-    private static void SaveSheet(string file, int count, bool signaling)
+    static void SaveAtlas(string file,int count,Action<Graphics,int> draw)
     {
-        const int columns = 8, cell = 160, resolution = cell * 2;
-        using (var sheet = new Bitmap(cell * columns, cell * ((count + columns - 1) / columns), PixelFormat.Format32bppArgb))
-        using (var graphics = Graphics.FromImage(sheet))
+        using(var sheet=new Bitmap(Columns*Cell,(count+Columns-1)/Columns*Cell))
+        using(var output=Graphics.FromImage(sheet))
         {
-            graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
-            graphics.PixelOffsetMode = PixelOffsetMode.Half;
-            for (int index = 0; index < count; index++)
+            Configure(output);
+            for(int i=0;i<count;i++)
             {
-                var pose = At(signaling ? LockAt + index * .04 : index * .08, signaling);
-                var pixels = new byte[resolution * resolution * 4];
-                for (int y = 0; y < resolution; y++)
-                    for (int x = 0; x < resolution; x++)
-                        Pixel(pixels, (y * resolution + x) * 4, (x + .5) / resolution, (y + .5) / resolution, pose);
-
-                using (var frame = new Bitmap(resolution, resolution, PixelFormat.Format32bppArgb))
+                using(var frame=new Bitmap(2*Cell,2*Cell))
                 {
-                    Write(frame, pixels);
-                    if (signaling)
+                    using(var g=Graphics.FromImage(frame))
                     {
-                        using (var overlay = Graphics.FromImage(frame))
-                        {
-                            overlay.SmoothingMode = SmoothingMode.AntiAlias;
-                            DrawPulse(overlay, pose, 0, 0, resolution);
-                        }
+                        Configure(g);
+                        g.SmoothingMode=SmoothingMode.AntiAlias;
+                        draw(g,i);
                     }
-                    graphics.DrawImage(frame, (index % columns) * cell, (index / columns) * cell, cell, cell);
+                    output.DrawImage(frame,new Rectangle((i%Columns)*Cell,(i/Columns)*Cell,Cell,Cell));
                 }
             }
-            sheet.Save(file, ImageFormat.Png);
+            sheet.Save(file,ImageFormat.Png);
         }
     }
 
     public static void Main(string[] args)
     {
-        using (var image = (Bitmap)Image.FromFile(args[0]))
-        {
-            sourceWidth = image.Width;
-            sourceHeight = image.Height;
-            sprite = Read(image);
-        }
         Directory.CreateDirectory(args[1]);
-        SaveSheet(Path.Combine(args[1], "idle.png"), 26, false);
-        SaveSheet(Path.Combine(args[1], "signal.png"), 16, true);
+        using(var leaves=new Bitmap(Path.Combine(args[0],"foliage.png")))
+        using(var flower=new Bitmap(Path.Combine(args[0],"dish.png")))
+        using(var spike=new Bitmap(Path.Combine(args[0],"spadix.png")))
+        {
+            var rest=new Pixels(leaves);
+            SaveAtlas(Path.Combine(args[1],"idle.png"),52,(g,i)=>{
+                double phase=i/52.0;
+                using(var layer=Warp(rest,720,(x,y)=>RestPose(x,y,phase)))
+                {
+                    g.TranslateTransform(2*Cell*ArtLeft,2*Cell*ArtTop);
+                    g.ScaleTransform(2*Cell*ArtScale/Canvas,2*Cell*ArtScale/Canvas);
+                    DrawPlant(g,layer,flower,spike,phase);
+                }
+            });
+            SaveAtlas(Path.Combine(args[1],"signal.png"),16,(g,i)=>Signal(g,spike,i*.04));
+        }
     }
 }

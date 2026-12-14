@@ -1,12 +1,12 @@
 # 红掌
 
-[醒狮版单姿势源稿](source.png)使用内置 ImageGen 绘制，参考原版贴图的描边和柔和阴影。金眉下的珊瑚红色块勾出狮眼轮廓，多层叶座贴地展开。待机参考原版向日葵的两次抬头和一次左右摆动，完整循环 208 个逻辑帧。发令时花盘轻偏，花穗亮起并从穗尖逐道扩出三条金色弧线。
+[醒狮红掌合成稿](source.png)保留金眉、珊瑚红眼纹和白色狮鬃。两片宽前叶在小脸下交叠，叶根固定，叶尖错开轻晃。花盘每轮抬起两次，整轮 2.08 秒。
 
-[图集生成工具](../../tools/anthurium-radar/BuildFrames.cs)从透明源稿生成运行图，并在打包时对齐叶座落点和花穗信号。两张图均为 8 列，单格 160 × 160。待机 26 格，以 8 个逻辑帧播放一格。命令 16 格，以 4 个逻辑帧播放一格。
+[图集生成工具](../../tools/anthurium-radar/BuildFrames.cs)使用[对齐后的叶座、花盘和花穗](parts/)。两张图集均为 8 列，单格 160 × 160，每 4 个逻辑帧换一格。待机的 52 格连续循环。指挥信号另用 16 格透明叠层，以花穗尖端为中心绘制亮光和三道金弧。游戏按当前待机姿势定位叠层，连续发令时叶片也会接着晃动。
 
 ```powershell
 $csc = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
 New-Item -ItemType Directory -Path tmp -Force | Out-Null
 & $csc /nologo /optimize+ /r:System.Drawing.dll '/out:.\tmp\BuildAnthuriumFrames.exe' '.\tools\anthurium-radar\BuildFrames.cs'
-& .\tmp\BuildAnthuriumFrames.exe .\design\anthurium-radar\source.png .\current\art\anthurium-radar
+& .\tmp\BuildAnthuriumFrames.exe .\design\anthurium-radar\parts .\current\art\anthurium-radar
 ```

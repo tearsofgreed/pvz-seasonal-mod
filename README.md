@@ -97,7 +97,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 ## 最近更新
 
-- **2026-12-15 · 醒狮红掌**　红掌换上带珊瑚红眼纹和多层叶座的醒狮造型。待机沿用每轮两次抬头、一次左右摆动的节拍，花穗发令时亮起并向外扩出三道金色信号。[夜屋顶试玩](current/Start-AnthuriumRadar-Test.cmd) · [美术源稿](design/anthurium-radar/README.md)。
+- **2026-12-15 · 醒狮红掌**　宽前叶在小脸下交叠。待机每轮 2.08 秒，叶尖错开轻晃。发令时叶片继续摆动，花穗点亮，三道金色波纹从穗尖传出。[夜屋顶试玩](current/Start-AnthuriumRadar-Test.cmd) · [美术源稿](design/anthurium-radar/README.md)。
 
 - **2026-12-14 · 红掌**　新增全场限一株的金卡。自动为周围九宫格的爆竹、玉米加农和竹炮选择弹着点，并按日冕原有费用启动它。发出命令时花穗会闪出金色信号。[夜屋顶试玩](current/Start-AnthuriumRadar-Test.cmd) · [玩法与规则](docs/模组现状.md)。
 
