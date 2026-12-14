@@ -675,8 +675,8 @@ index 68acb41..d0477d3 100644
 -        return _S("Plant in an empty pool tile. Zombies pass through. Only a shovel can remove it. Its tips burn when planted at night.");
 +        return ChineseCampaign::Text(_S("Plant in an empty pool tile. Zombies pass through. Only a shovel can remove it. Its tips burn when planted at night."));
      if (theSeedType == SEED_FESTIVAL_MARIGOLD)
--        return _S("Plant on a Marigold. Click notes to collect seven pitches. Repeated pitches fire a melody. With all seven, sings and fires to the lawn music. Limit one.");
-+        return ChineseCampaign::Text(_S("Plant on a Marigold. Click notes to collect seven pitches. Repeated pitches fire a melody. With all seven, sings and fires to the lawn music. Limit one."));
+-        return _S("Plant directly. Click notes to collect seven pitches. Repeated pitches fire a melody. With all seven, sings and fires to the lawn music. Limit one.");
++        return ChineseCampaign::Text(_S("Plant directly. Click notes to collect seven pitches. Repeated pitches fire a melody. With all seven, sings and fires to the lawn music. Limit one."));
      if (theSeedType == SEED_SLEEP_BEAN)
 -        return _S("Puts an awake mushroom to sleep, day or night. Coffee Bean wakes it.");
 +        return ChineseCampaign::Text(_S("Puts an awake mushroom to sleep, day or night. Coffee Bean wakes it."));

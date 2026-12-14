@@ -97,7 +97,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 ## 最近更新
 
-- **2026-12-15 · 金卡卡面**　金卡的底图上方保留暖色渐变，卡框从亮金渐变到铜红。底图下半部用绿色标示直种，用紫色标示升级。[醒狮红掌试玩](current/Start-AnthuriumRadar-Test.cmd) · [万寿菊试玩](current/Start-FestivalMarigold-Test.cmd)。
+- **2026-12-15 · 金卡卡面与万寿菊**　两类金卡共用原有的金红渐变风景。绿框可直接种植，紫框需要基础植物。节日万寿菊改为绿框，可在空地花费 125 阳光直接种下，全场限一株。[红掌试玩](current/Start-AnthuriumRadar-Test.cmd) · [万寿菊试玩](current/Start-FestivalMarigold-Test.cmd)。
 
 - **2026-12-15 · 醒狮红掌**　宽前叶在小脸下交叠。待机每轮 2.08 秒，叶尖错开轻晃。发令时叶片继续摆动，花穗点亮，三道金色波纹从穗尖传出。[夜屋顶试玩](current/Start-AnthuriumRadar-Test.cmd) · [美术源稿](design/anthurium-radar/README.md)。
 
