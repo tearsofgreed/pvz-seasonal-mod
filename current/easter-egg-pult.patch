@@ -19723,7 +19723,7 @@ index 0000000..85d92f1
 +    }
 +}
 diff --git a/Lawn/SeedPacket.cpp b/Lawn/SeedPacket.cpp
-index 44a6c1d..30bbcd2 100644
+index 44a6c1d79fc3db5e0e3544a6fec1bf7cf033d9c3..8d016a5475aa5ff327a08802ca8578c55c84dfc9 100644
 --- a/Lawn/SeedPacket.cpp
 +++ b/Lawn/SeedPacket.cpp
 @@ -2,6 +2,8 @@
@@ -19845,12 +19845,13 @@ index 44a6c1d..30bbcd2 100644
  		g->PopState();
  	}
  }
-@@ -305,9 +392,13 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
+@@ -305,9 +392,14 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
  		theSeedType == SeedType::SEED_ZOMBIQUARIUM_SNORKLE ? 7 :
  		theSeedType == SeedType::SEED_ZOMBIQUARIUM_TROPHY ? 8 : 2;
  
 +	Image* aGoldBackground = Plant::IsLimitedToOne(aSeedType)
-+		? FilterEffectGetImage(Sexy::IMAGE_SEEDPACKETUPGRADE_LARGER, FILTER_EFFECT_GOLD_SEED_PACKET)
++		? FilterEffectGetImage(Plant::IsUpgrade(aSeedType) ? Sexy::IMAGE_SEEDPACKETUPGRADE_LARGER : Sexy::IMAGE_SEEDPACKET_LARGER,
++			FILTER_EFFECT_GOLD_SEED_PACKET)
 +		: nullptr;
  	//if (g->mScaleX > 1 || g->mScaleY > 1)
  	{
@@ -19860,7 +19861,7 @@ index 44a6c1d..30bbcd2 100644
  		else if (aPacketBackground == 1) TodDrawImageScaledF(g, Sexy::IMAGE_SEEDPACKETUPGRADE_LARGER, x, y, g->mScaleX * 0.5f, g->mScaleY * 0.5f);
  		else if (aPacketBackground == 2) TodDrawImageScaledF(g, Sexy::IMAGE_SEEDPACKET_LARGER, x, y, g->mScaleX * 0.5f, g->mScaleY * 0.5f);
  		else
-@@ -336,7 +427,104 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
+@@ -336,7 +428,104 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
  		aOffsetY = 22.0f;
  		break;
  
@@ -19965,7 +19966,7 @@ index 44a6c1d..30bbcd2 100644
  		aScale = 0.55f;
  		aOffsetX = 0;
  		aOffsetY = 9.0f;
-@@ -363,6 +551,36 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
+@@ -363,6 +552,36 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
  		aOffsetY = 12.0f;
  		break;
  
@@ -20002,7 +20003,7 @@ index 44a6c1d..30bbcd2 100644
  	case SeedType::SEED_PUMPKINSHELL:
  	case SeedType::SEED_CHOMPER:
  	case SeedType::SEED_HYPNOSHROOM:
-@@ -376,6 +594,17 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
+@@ -376,6 +595,17 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
  	case SeedType::SEED_DOOMSHROOM:
  	case SeedType::SEED_SQUASH:
  	case SeedType::SEED_SPIKEWEED:
@@ -20020,7 +20021,7 @@ index 44a6c1d..30bbcd2 100644
  	case SeedType::SEED_PLANTERN:
  	case SeedType::SEED_TORCHWOOD:
  	case SeedType::SEED_TANGLEKELP:
-@@ -421,6 +650,7 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
+@@ -421,6 +651,7 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
  
  	case SeedType::SEED_MELONPULT:
  	case SeedType::SEED_WINTERMELON:
@@ -20028,7 +20029,7 @@ index 44a6c1d..30bbcd2 100644
  		aScale = 0.35f;
  		aOffsetX = 18.0f;
  		aOffsetY = 19.0f;
-@@ -563,7 +793,10 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
+@@ -563,7 +794,10 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
  		g->SetColor(Color(64, 64, 64, 255));
  		g->SetColorizeImages(true);
  		g->ClipRect(x, y, SEED_PACKET_WIDTH * g->mScaleX, aDarknessHeight * g->mScaleY);
@@ -20040,7 +20041,7 @@ index 44a6c1d..30bbcd2 100644
  		if (aDrawSeedInMiddle)
  		{
  			SeedPacketDrawSeed(g, x, y, theSeedType, theImitaterType, aOffsetX, aOffsetY, aScale);
-@@ -846,7 +1079,31 @@ void SeedPacket::MouseDown(int x, int y, int theClickCount)
+@@ -846,7 +1080,31 @@ void SeedPacket::MouseDown(int x, int y, int theClickCount)
  			{
  				mBoard->DisplayAdvice(_S("[ADVICE_PLANT_NEEDS_REPEATER]"), MessageStyle::MESSAGE_STYLE_HINT_LONG, AdviceType::ADVICE_PLANT_NEEDS_REPEATER);
  			}
@@ -27627,10 +27628,10 @@ index da45155..f3508d7 100644
 \ No newline at end of file
 +#endif	// __LAWNAPP_H__
 diff --git a/Sexy.TodLib/FilterEffect.cpp b/Sexy.TodLib/FilterEffect.cpp
-index 8aaddf52c39f4996dec53679b81c39a7cb331685..55e1239696d34256e862766b510b5d490b150ebb 100644
+index 8aaddf52c39f4996dec53679b81c39a7cb331685..985027c9b1bd693d5b35dc9a3ef72beb028f18d2 100644
 --- a/Sexy.TodLib/FilterEffect.cpp
 +++ b/Sexy.TodLib/FilterEffect.cpp
-@@ -134,6 +134,62 @@ void FilterEffectDoWhite(MemoryImage* theImage)
+@@ -134,6 +134,88 @@ void FilterEffectDoWhite(MemoryImage* theImage)
  			*ptr++ |= 0x00FFFFFF;
  }
  
@@ -27639,20 +27640,46 @@ index 8aaddf52c39f4996dec53679b81c39a7cb331685..55e1239696d34256e862766b510b5d49
 +	const int aCount = theImage->mWidth * theImage->mHeight;
 +	for (int i = 0; i < aCount; ++i)
 +	{
-+		auto& aPixel = theImage->mBits[i];
-+		float r = ((aPixel >> 16) & 255u) / 255.0f;
-+		float g = ((aPixel >> 8) & 255u) / 255.0f;
-+		float b = (aPixel & 255u) / 255.0f;
-+		float h = 0.0f, s = 0.0f, l = 0.0f;
-+		RGB_to_HSL(r, g, b, h, s, l);
-+		// Recolor the cool purple card tint and leave the warm markings and neutral details alone.
-+		if (h < 0.57f || h > 0.86f || s < 0.04f)
++		// Both 2x seed packets share the same border layout on a 100 x 140 canvas.
++		const int x = (i % theImage->mWidth) * 100 / theImage->mWidth;
++		const int y = (i / theImage->mWidth) * 140 / theImage->mHeight;
++		const bool aOuterRim = x < 4 || x >= 96 || y < 3 || y >= 135;
++		const bool aPortraitRim = y >= 13 && y <= 109 &&
++			(x < 7 || x >= 92 || y <= 17 || y >= 103);
++		const bool aPortraitBackground = x >= 7 && x < 92 && y >= 18 && y <= 102;
++		if (!aOuterRim && !aPortraitRim && !aPortraitBackground)
 +			continue;
 +
-+		const float aGoldHue = 0.128f + (h - 0.72f) * 0.13f;
-+		HSL_to_RGB(aGoldHue, s, l, r, g, b);
-+		aPixel = (aPixel & 0xFF000000u) | (ClampInt(r * 255, 0, 255) << 16) |
-+			(ClampInt(g * 255, 0, 255) << 8) | ClampInt(b * 255, 0, 255);
++		auto& aPixel = theImage->mBits[i];
++		const float r = ((aPixel >> 16) & 255u) / 255.0f;
++		const float g = ((aPixel >> 8) & 255u) / 255.0f;
++		const float b = (aPixel & 255u) / 255.0f;
++		const float aLightness = (max(max(r, g), b) + min(min(r, g), b)) * 0.5f;
++		float aRed, aGreen, aBlue;
++		if (aPortraitBackground)
++		{
++			// Restore the warm sky of the original gold packet above the plant.
++			// Fade into the base packet's green or purple landscape below it.
++			const float aHeight = (y - 18) / 85.0f;
++			const float aTintStrength = ClampFloat(0.88f - 1.05f * aHeight, 0.0f, 1.0f);
++			if (aTintStrength == 0.0f)
++				continue;
++			HSL_to_RGB(0.015f + 0.115f * aHeight, 0.72f, aLightness, aRed, aGreen, aBlue);
++			aRed = r + (aRed - r) * aTintStrength;
++			aGreen = g + (aGreen - g) * aTintStrength;
++			aBlue = b + (aBlue - b) * aTintStrength;
++		}
++		else
++		{
++			// Keep the honey-gold highlights and shade the rim into copper-red.
++			const float aDiagonal = 0.0023f * x + 0.0055f * y;
++			const float aCopper = ClampFloat((aDiagonal - 0.19f) / 0.72f, 0.0f, 1.0f);
++			const float aHue = 0.124f - 0.107f * aCopper + 0.025f * aLightness;
++			const float aMetalLightness = aLightness * (1.13f - 0.15f * aCopper);
++			HSL_to_RGB(aHue, 0.79f, ClampFloat(aMetalLightness, 0.0f, 1.0f), aRed, aGreen, aBlue);
++		}
++		aPixel = (aPixel & 0xFF000000u) | (ClampInt(aRed * 255, 0, 255) << 16) |
++			(ClampInt(aGreen * 255, 0, 255) << 8) | ClampInt(aBlue * 255, 0, 255);
 +	}
 +}
 +
@@ -27693,7 +27720,7 @@ index 8aaddf52c39f4996dec53679b81c39a7cb331685..55e1239696d34256e862766b510b5d49
  //0x4471D0
  MemoryImage* FilterEffectCreateImage(Image* theImage, FilterEffect theFilterEffect)
  {
-@@ -156,6 +212,12 @@ MemoryImage* FilterEffectCreateImage(Image* theImage, FilterEffect theFilterEffe
+@@ -156,6 +238,12 @@ MemoryImage* FilterEffectCreateImage(Image* theImage, FilterEffect theFilterEffe
  	case FilterEffect::FILTER_EFFECT_WASHED_OUT:		FilterEffectDoWashedOut(aImage);		break;
  	case FilterEffect::FILTER_EFFECT_LESS_WASHED_OUT:	FilterEffectDoLessWashedOut(aImage);	break;
  	case FilterEffect::FILTER_EFFECT_WHITE:				FilterEffectDoWhite(aImage);			break;
@@ -27706,7 +27733,7 @@ index 8aaddf52c39f4996dec53679b81c39a7cb331685..55e1239696d34256e862766b510b5d49
  	}
  
  	aImage->mBitsChangedCount++;
-@@ -177,4 +239,4 @@ Image* FilterEffectGetImage(Image* theImage, FilterEffect theFilterEffect)
+@@ -177,4 +265,4 @@ Image* FilterEffectGetImage(Image* theImage, FilterEffect theFilterEffect)
  	MemoryImage* aImage = FilterEffectCreateImage(theImage, theFilterEffect);
  	aFilterMap.insert(ImageFilterMap::value_type(theImage, aImage));
  	return aImage;
