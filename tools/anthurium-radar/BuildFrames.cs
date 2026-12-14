@@ -11,6 +11,14 @@ internal static class BuildFrames
     // and one left-right sway as timing cues for this separate character.
     private const double CycleSeconds = 2.08;
     private const double LockAt = 1.48;
+    // Fit the larger lion silhouette to the existing on-board footprint.
+    private const double ArtScale = .90;
+    private const double ArtLeft = .065;
+    private const double ArtTop = .048;
+    private const double SpadixBaseX = .488;
+    private const double SpadixBaseY = .427;
+    private const double SpadixTipX = .704;
+    private const double SpadixTipY = .361;
     private static byte[] sprite;
     private static int sourceWidth, sourceHeight;
 
@@ -108,9 +116,11 @@ internal static class BuildFrames
             sampleX = u - dx;
             sampleY = v - dy;
         }
-        if (sampleX < 0 || sampleY < 0 || sampleX >= .999 || sampleY >= .999)
+        double artX = (sampleX - ArtLeft) / ArtScale;
+        double artY = (sampleY - ArtTop) / ArtScale;
+        if (artX < 0 || artY < 0 || artX >= .999 || artY >= .999)
             return;
-        double fx = sampleX * (sourceWidth - 1), fy = sampleY * (sourceHeight - 1);
+        double fx = artX * (sourceWidth - 1), fy = artY * (sourceHeight - 1);
         int ix = (int)fx, iy = (int)fy;
         double tx = fx - ix, ty = fy - iy;
         int a = (iy * sourceWidth + ix) * 4, b = a + 4;
@@ -126,23 +136,18 @@ internal static class BuildFrames
         double blue = (wa * sprite[a] + wb * sprite[b] + wc * sprite[c] + wd * sprite[d]) / sum;
         double green = (wa * sprite[a + 1] + wb * sprite[b + 1] + wc * sprite[c + 1] + wd * sprite[d + 1]) / sum;
         double red = (wa * sprite[a + 2] + wb * sprite[b + 2] + wc * sprite[c + 2] + wd * sprite[d + 2]) / sum;
-        if (pose.Lock > 0 && sampleY < .64 && red > 120)
+        if (pose.Lock > 0 && red > 120)
         {
-            // Bind the light to the original gold paint. Follow the curled stripes and spadix
-            // with moving illumination in source space so the highlights stay on the dish.
-            double warmGold = Ramp(.34, .65, green / red) * Ramp(36, 95, green - blue);
-            double lowRim = Ramp(.08, .16, sampleY);
-            double inVeins = Ramp(.17, .23, sampleX) * (1 - Ramp(.50, .57, sampleX))
-                  * Ramp(.22, .28, sampleY) * (1 - Ramp(.45, .52, sampleY));
-            double topCurl = Ramp(.49, .52, sampleX) * (1 - Ramp(.61, .64, sampleX))
-                  * Ramp(.15, .20, sampleY) * (1 - Ramp(.34, .39, sampleY));
-            double spadix = Ramp(.49, .53, sampleX) * (1 - Ramp(.70, .73, sampleX))
-                  * Ramp(.27, .31, sampleY) * (1 - Ramp(.42, .46, sampleY));
-            double locked = pose.Lock * Math.Max(Math.Max(inVeins * .70, topCurl * .86), spadix);
-            double glow = Math.Min(.91, warmGold * lowRim * locked);
+            // Light the gold along the spadix, leaving the lion markings readable.
+            double along = (artX - SpadixBaseX) / (SpadixTipX - SpadixBaseX);
+            double center = SpadixBaseY + along * (SpadixTipY - SpadixBaseY);
+            double spadix = Ramp(-.10, .14, along) * (1 - Ramp(.94, 1.09, along))
+                * (1 - Ramp(.033, .058, Math.Abs(artY - center)));
+            double warmGold = Ramp(.44, .64, green / red) * Ramp(41, 90, green - blue);
+            double glow = Math.Min(.94, pose.Lock * warmGold * spadix);
             red += (255 - red) * glow;
-            green += (246 - green) * glow;
-            blue += (173 - blue) * glow;
+            green += (250 - green) * glow;
+            blue += (188 - blue) * glow;
         }
         buffer[offset] = (byte)Math.Round(blue);
         buffer[offset + 1] = (byte)Math.Round(green);
@@ -157,12 +162,14 @@ internal static class BuildFrames
     {
         if (p.SecondsSinceLock <= 0 || p.SecondsSinceLock >= .63)
             return;
+        double u = ArtLeft + SpadixTipX * ArtScale;
+        double v = ArtTop + SpadixTipY * ArtScale;
         double dx, dy;
-        Motion(.700, .308, p, out dx, out dy);
-        float tx = x + F((.700 + dx) * span), ty = y + F((.308 + dy) * span);
+        Motion(u, v, p, out dx, out dy);
+        float tx = x + F((u + dx) * span), ty = y + F((v + dy) * span);
         var state = g.Save();
         g.TranslateTransform(tx, ty);
-        g.RotateTransform(-26);
+        g.RotateTransform(F(Math.Atan2(SpadixTipY - SpadixBaseY, SpadixTipX - SpadixBaseX) * 180 / Math.PI));
         for (int i = 0; i < 3; i++)
         {
             double age = p.SecondsSinceLock - i * .078;
@@ -171,11 +178,11 @@ internal static class BuildFrames
             if (amount < .035)
                 continue;
             float offset = 9 + F(69 * progress);
-            float halfHeight = 9 + F(18 * progress);
+            float halfHeight = 11 + F(19 * progress);
             var layout = new RectangleF(offset - 10, -halfHeight, 17, halfHeight * 2);
             using (var warmEdge = new Pen(Color.FromArgb(Opacity(96 * amount), 243, 135, 46), 7.6f))
             using (var edge = new Pen(Color.FromArgb(Opacity(230 * amount), 208, 104, 29), 5.3f))
-            using (var light = new Pen(Color.FromArgb(Opacity(255 * amount), 255, 219, 130), 3.15f))
+            using (var light = new Pen(Color.FromArgb(Opacity(255 * amount), 255, 219, 130), 3.8f))
             using (var core = new Pen(Color.FromArgb(Opacity(182 * amount), 255, 247, 206), 1.15f))
             {
                 warmEdge.StartCap = warmEdge.EndCap = LineCap.Round;
