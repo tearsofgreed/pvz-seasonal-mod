@@ -433,6 +433,14 @@ function Copy-BambooFirecrackerArt {
         Copy-Item -LiteralPath (Join-Path $source "$name.png") -Destination $destination -Force
     }
 }
+function Copy-AnthuriumArt {
+    $source = Join-Path $PSScriptRoot 'art/anthurium-radar'
+    $dest = Join-Path $binDir 'extension/images/anthurium-radar'
+    [IO.Directory]::CreateDirectory($dest) | Out-Null
+    foreach ($name in 'idle.png', 'signal.png') {
+        Copy-Item -LiteralPath (Join-Path $source $name) -Destination $dest -Force
+    }
+}
 function Copy-ScarletWaxcapArt {
     $source = Join-Path $PSScriptRoot 'art/scarlet-waxcap'
     $dest = Join-Path $binDir 'extension/images/scarlet-waxcap'
@@ -557,6 +565,7 @@ Copy-FestivalMarigoldArt
 Copy-ScarletWaxcapArt
 Copy-BambooFirecrackerArt
 Copy-GoldenBambooArt
+Copy-AnthuriumArt
 Copy-CanopyZombieArt
 Copy-RabbitZombieArt
 Copy-ChickZombieArt

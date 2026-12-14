@@ -7,6 +7,7 @@
 | 看当前版本和旧包区别 | 打开[说明文件](说明文件.md)，核对开发版路线、中文打包范围和本机历史包。 |
 | 玩正式冒险 | 完成下方「首次构建」，双击根目录的 [Start-Mod.cmd](Start-Mod.cmd)，在主菜单进入「冒险模式」。 |
 | 试竹子迫击炮 | 双击 [Start-GoldenBamboo-Test.cmd](current/Start-GoldenBamboo-Test.cmd)。拿第二张爆竹卡点第 3 行第 2 列的黄金间碧竹，每次装一筒，最多三筒。点本体再点目标格，会优先打出一枚爆竹。空筒持续向目标发笋，右键可取消选点。 |
+| 试玩红掌自动操控 | 双击 [Start-AnthuriumRadar-Test.cmd](current/Start-AnthuriumRadar-Test.cmd)。红掌会指挥周围九宫格内的武器。屋顶已摆好玉米加农、黄金间碧竹和日冕猪笼草，把爆竹种进范围内或装进竹筒就能测试自动选点。 |
 | 试玩烟花屋顶 6-1 | 双击 [Start-6-1.cmd](current/Start-6-1.cmd)。第 10 波首旗清完后开始封路，叶子保护伞及旋翼莴苣可以护住阵地。 |
 | 直接试玩 11-1 | 双击 [Start-11-1.cmd](current/Start-11-1.cmd)，进入正式关卡表里的「大风屋顶」预览。 |
 | 编辑或试玩某一关 | 双击 [Start-AdventureEditor.cmd](Start-AdventureEditor.cmd)，选择目标关卡。正式路线可在[关卡表](current/adventure-editor/adventure-levels.tsv)中核对。 |
@@ -95,6 +96,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 | 想找旧包或旧副本的某项改动 | 按[归档提交和副本差异](docs/版本管理.md)在独立工作目录查看。历史文档中的测试结果和安装包名对应当时的版本。 |
 
 ## 最近更新
+
+- **2026-12-14 · 红掌**　新增全场限一株的金卡。自动为周围九宫格的爆竹、玉米加农和竹炮选择弹着点，并按日冕原有费用启动它。发出命令时花穗会闪出金色信号。[夜屋顶试玩](current/Start-AnthuriumRadar-Test.cmd) · [玩法与规则](docs/模组现状.md)。
 
 - **2026-12-14 · 当前版本整合**　[说明文件](说明文件.md)汇总烟花屋顶、章节顺延、独立试玩入口和历史发行范围，并注明哪些关卡仍为占位。中文打包的检查已同步到 26 个节日关。
 

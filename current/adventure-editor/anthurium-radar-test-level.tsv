@@ -1,0 +1,11 @@
+PVZ-ADVENTURE 2
+level	91053	0	5	1750	0	-1	0	8	0	0	0	0	Anthurium Radar - Automatic Aiming
+wave	4	0	2	2	4
+wave	6	0	0	2	2	4	4
+wave	6	0	2	2	4	4	4
+wave	7	0	2	3	4	4	4	7
+wave	7	2	2	4	4	7	4	7
+wave	8	2	4	4	4	4	7	7	23
+wave	9	2	4	4	7	7	7	4	4	23
+wave	9	1	4	4	4	7	7	7	23	23
+board	0	0

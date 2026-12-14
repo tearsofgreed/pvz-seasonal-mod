@@ -509,7 +509,7 @@ index 2898dae..a9bf09f 100644
  	unsigned int aIndexStart = 0;
  	unsigned int aIndexInLine = 0;
 diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
-index d9ca5d5..3f0ac97 100644
+index 68acb41..d0477d3 100644
 --- a/Lawn/Plant.cpp
 +++ b/Lawn/Plant.cpp
 @@ -1,6 +1,7 @@
@@ -520,7 +520,7 @@ index d9ca5d5..3f0ac97 100644
  #include "ScarletWaxcap.h"
  #include "DreamLantern.h"
  #include "Dandelion.h"
-@@ -10005,59 +10006,59 @@ int Plant::GetCost(SeedType theSeedType, SeedType theImitaterType)
+@@ -10258,61 +10259,61 @@ int Plant::GetCost(SeedType theSeedType, SeedType theImitaterType)
  SexyString Plant::GetNameString(SeedType theSeedType, SeedType theImitaterType)
  {
      if (theSeedType == SeedType::SEED_EASTER_EGG_PULT)
@@ -571,6 +571,9 @@ index d9ca5d5..3f0ac97 100644
      if (theSeedType == SEED_DANDELION)
 -        return _S("Dandelion");
 +        return ChineseCampaign::Text(_S("Dandelion"));
+     if (theSeedType == SEED_ANTHURIUM_RADAR)
+-        return _S("Anthurium Radar");
++        return ChineseCampaign::Text(_S("Anthurium Radar"));
      if (theSeedType == SEED_GOLDEN_BAMBOO)
 -        return _S("Golden Bamboo Mortar");
 +        return ChineseCampaign::Text(_S("Golden Bamboo Mortar"));
@@ -606,7 +609,7 @@ index d9ca5d5..3f0ac97 100644
  
      const PlantDefinition& aPlantDef = GetPlantDefinition(theSeedType);
      SexyString aName = StrFormat(_S("[%s]"), aPlantDef.mPlantName);
-@@ -10076,59 +10077,59 @@ SexyString Plant::GetNameString(SeedType theSeedType, SeedType theImitaterType)
+@@ -10331,61 +10332,61 @@ SexyString Plant::GetNameString(SeedType theSeedType, SeedType theImitaterType)
  SexyString Plant::GetToolTip(SeedType theSeedType)
  {
      if (theSeedType == SEED_FLYING_UMBRELLA)
@@ -615,6 +618,9 @@ index d9ca5d5..3f0ac97 100644
      if (theSeedType == SEED_DANDELION)
 -        return _S("Wind or a Blover scatters eight seeds downwind. Each bursts like a Cherry Bomb on landing. Dandelion disappears after releasing them.");
 +        return ChineseCampaign::Text(_S("Wind or a Blover scatters eight seeds downwind. Each bursts like a Cherry Bomb on landing. Dandelion disappears after releasing them."));
+     if (theSeedType == SEED_ANTHURIUM_RADAR)
+-        return _S("Directs ready artillery in a 3x3 area and starts Sun Corona at its usual sun cost. Limit one.");
++        return ChineseCampaign::Text(_S("Directs ready artillery in a 3x3 area and starts Sun Corona at its usual sun cost. Limit one."));
      if (theSeedType == SEED_GOLDEN_BAMBOO)
 -        return _S("Click the mortar, then a tile to aim. Empty tubes keep firing shoots. Plant a Bamboo Firecracker on the mortar to load one tube. Each confirmed target fires one loaded firecracker.");
 +        return ChineseCampaign::Text(_S("Click the mortar, then a tile to aim. Empty tubes keep firing shoots. Plant a Bamboo Firecracker on the mortar to load one tube. Each confirmed target fires one loaded firecracker."));
