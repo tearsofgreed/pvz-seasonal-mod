@@ -106,7 +106,7 @@ $version = (Get-FileHash -LiteralPath $manifest).Hash.Substring(0, 16)
 
 $framework = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319'
 $csc = Join-Path $framework 'csc.exe'
-$name = if ($ChineseCampaign) { 'PvZ-Seasonal-Mod-zh-CN-1-4-to-9-5.exe' } else { 'PvZ-Seasonal-Mod-6-1-to-9-5.exe' }
+$name = if ($ChineseCampaign) { 'PvZ-Seasonal-Mod-zh-CN-1-4-to-10-5.exe' } else { 'PvZ-Seasonal-Mod-6-1-to-11-5.exe' }
 $stagedLauncher = Join-Path $stage $name
 $arguments = @(
     '/nologo', '/target:winexe', '/platform:anycpu', '/optimize+', '/codepage:65001',

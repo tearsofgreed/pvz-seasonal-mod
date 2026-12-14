@@ -445,8 +445,13 @@ function Copy-WeatherHudArt {
     $source = Join-Path $PSScriptRoot 'art/weather-hud'
     $dest = Join-Path $binDir 'extension/images/weather-hud'
     [IO.Directory]::CreateDirectory($dest) | Out-Null
-    foreach ($icon in 'snow','sun-rain','haze','undead','wind') {
+    foreach ($icon in 'snow','sun-rain','haze','undead','wind','fireworks') {
         Copy-Item -LiteralPath (Join-Path $source "$icon.png") -Destination $dest -Force
+    }
+    $fireworks = Join-Path $binDir 'extension/images/roof-fireworks'
+    [IO.Directory]::CreateDirectory($fireworks) | Out-Null
+    foreach ($name in 'sky','sparks') {
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot "art/roof-fireworks/$name.png") -Destination $fireworks -Force
     }
 }
 

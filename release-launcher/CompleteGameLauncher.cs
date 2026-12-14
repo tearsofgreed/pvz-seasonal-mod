@@ -67,7 +67,7 @@ internal sealed class CampaignMenu : Form
         Font = SystemFonts.MessageBoxFont;
         AutoScaleMode = AutoScaleMode.Dpi;
         StartPosition = FormStartPosition.CenterScreen;
-        ClientSize = new Size(650, 392);
+        ClientSize = new Size(760, 490);
         MinimumSize = Size;
 
         menu.Dock = DockStyle.Fill;
@@ -109,8 +109,8 @@ internal sealed class CampaignMenu : Form
 
     private void BuildMenu(AdventureProject project)
     {
-        var route = project.GetRoute().Where(row => row.Custom != null).ToDictionary(row => row.Code);
-        var adventure = AddButton(menu, L("Start / Continue Adventure", "开始／继续冒险（1-4 至 9-5）"), 40);
+        var route = project.GetRoute().Where(row => row.Custom != null && !row.Code.Contains("+"));
+        var adventure = AddButton(menu, L("Start / Continue Adventure", "开始／继续冒险（1-4 至 10-5）"), 40);
         adventure.Click += async (sender, e) => await Launch(null);
         AcceptButton = adventure;
 
@@ -118,20 +118,17 @@ internal sealed class CampaignMenu : Form
         menu.RowStyles.Add(new RowStyle(SizeType.Absolute, 28));
         menu.Controls.Add(heading);
 
-        for (int chapter = 6; chapter <= 9; chapter++)
+        foreach (var chapter in route.GroupBy(row => row.Code.Split('-')[0]))
         {
-            var levels = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 5, RowCount = 1, Margin = Padding.Empty };
-            for (int i = 0; i < levels.ColumnCount; i++)
-                levels.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 20));
-            menu.RowStyles.Add(new RowStyle(SizeType.Percent, 25));
+            var rows = chapter.ToArray();
+            var levels = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = rows.Length, RowCount = 1, Margin = Padding.Empty };
+            foreach (var row in rows)
+                levels.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f / rows.Length));
+            menu.RowStyles.Add(new RowStyle(SizeType.Percent, 1));
             menu.Controls.Add(levels);
 
-            for (int number = 1; number <= levels.ColumnCount; number++)
+            foreach (var row in rows)
             {
-                string code = chapter + "-" + number;
-                RouteRow row;
-                if (!route.TryGetValue(code, out row))
-                    throw new InvalidDataException("Level " + code + " is missing from the campaign.");
                 var button = AddButton(levels, row.Code + "\r\n" + row.Custom.Title, 0);
                 button.AccessibleName = row.Code + " " + row.Custom.Title;
                 button.Click += async (sender, e) => await Launch(row);

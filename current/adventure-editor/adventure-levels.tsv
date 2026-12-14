@@ -1,4 +1,112 @@
 PVZ-ADVENTURE 2
+level	6001	50	5	350	0	-1	0	16	10	0	1	0	Fireworks Rooftop 6-1 (Placeholder)
+wave	1	0
+wave	1	0
+wave	1	0
+wave	2	0	0
+wave	2	0	0
+wave	2	0	0
+wave	2	0	0
+wave	2	0	0
+wave	2	0	0
+wave	4	1	0	0	2
+wave	3	0	2	0
+wave	3	0	2	0
+wave	3	0	2	0
+wave	3	0	2	0
+wave	3	0	2	0
+wave	3	0	2	0
+board	6	0
+level	6002	50	5	350	0	-1	0	16	10	0	1	0	Fireworks Rooftop 6-2 (Placeholder)
+wave	1	0
+wave	1	0
+wave	1	0
+wave	2	0	0
+wave	2	0	0
+wave	2	0	0
+wave	2	0	0
+wave	2	0	0
+wave	2	0	0
+wave	4	1	0	0	2
+wave	3	0	2	0
+wave	3	0	2	0
+wave	3	0	2	0
+wave	3	0	2	0
+wave	3	0	2	0
+wave	3	0	2	0
+board	6	0
+level	6003	50	5	350	0	-1	0	16	10	0	1	0	Fireworks Rooftop 6-3 (Placeholder)
+wave	1	0
+wave	1	0
+wave	1	0
+wave	2	0	0
+wave	2	0	0
+wave	2	0	0
+wave	2	0	0
+wave	2	0	0
+wave	2	0	0
+wave	4	1	0	0	2
+wave	3	0	2	0
+wave	3	0	2	0
+wave	3	0	2	0
+wave	3	0	2	0
+wave	3	0	2	0
+wave	3	0	2	0
+board	6	0
+level	6004	50	5	350	0	-1	0	16	10	0	1	0	Fireworks Rooftop 6-4 (Placeholder)
+wave	1	0
+wave	1	0
+wave	1	0
+wave	2	0	0
+wave	2	0	0
+wave	2	0	0
+wave	2	0	0
+wave	2	0	0
+wave	2	0	0
+wave	4	1	0	0	2
+wave	3	0	2	0
+wave	3	0	2	0
+wave	3	0	2	0
+wave	3	0	2	0
+wave	3	0	2	0
+wave	3	0	2	0
+board	6	0
+level	6005	50	5	350	0	-1	0	16	10	0	1	0	Fireworks Rooftop 6-5 (Placeholder)
+wave	1	0
+wave	1	0
+wave	1	0
+wave	2	0	0
+wave	2	0	0
+wave	2	0	0
+wave	2	0	0
+wave	2	0	0
+wave	2	0	0
+wave	4	1	0	0	2
+wave	3	0	2	0
+wave	3	0	2	0
+wave	3	0	2	0
+wave	3	0	2	0
+wave	3	0	2	0
+wave	3	0	2	0
+board	6	0
+level	6006	50	5	350	0	-1	0	16	10	0	1	0	Fireworks Rooftop 6-6 (Placeholder)
+wave	1	0
+wave	1	0
+wave	1	0
+wave	2	0	0
+wave	2	0	0
+wave	2	0	0
+wave	2	0	0
+wave	2	0	0
+wave	2	0	0
+wave	4	1	0	0	2
+wave	3	0	2	0
+wave	3	0	2	0
+wave	3	0	2	0
+wave	3	0	2	0
+wave	3	0	2	0
+wave	3	0	2	0
+board	6	0
 mod	51	51	0	50	4	103	0	8	8	0	1	0	0	0	First Frost
 wave	1	0
 wave	2	0	0
@@ -635,15 +743,15 @@ wave	5	0	2	2	4	4
 wave	6	0	0	2	2	4	4
 wave	10	1	0	0	0	2	2	2	4	4	4
 board	5	0
-level	10002	55	4	175	4	123	0	1	0	0	1	0	Roof Wind 10-2 (Placeholder)
+level	10002	55	4	175	4	123	0	1	0	0	1	0	Roof Wind 11-2 (Placeholder)
 wave	1	0
 board	5	0
-level	10003	55	4	175	0	-1	0	1	0	0	1	0	Roof Wind 10-3 (Placeholder)
+level	10003	55	4	175	0	-1	0	1	0	0	1	0	Roof Wind 11-3 (Placeholder)
 wave	1	0
 board	5	0
-level	10004	55	4	175	0	-1	0	1	0	0	1	0	Roof Wind 10-4 (Placeholder)
+level	10004	55	4	175	0	-1	0	1	0	0	1	0	Roof Wind 11-4 (Placeholder)
 wave	1	0
 board	5	0
-level	10005	55	4	175	0	-1	0	1	0	0	1	0	Roof Wind 10-5 (Placeholder)
+level	10005	55	4	175	0	-1	0	1	0	0	1	0	Roof Wind 11-5 (Placeholder)
 wave	1	0
 board	5	0

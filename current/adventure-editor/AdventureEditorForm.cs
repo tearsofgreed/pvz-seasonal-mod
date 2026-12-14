@@ -482,7 +482,7 @@ namespace AdventureEditor
             selected = row.Custom;
             heading.Text = testLevel == null ? "关卡 " + row.Code : selected.Title;
             subtitle.Text = testLevel != null ? "独立测试关 / 使用试玩存档" : selected == null ? Catalog.NativeDescription(row.Native) + " / 内置关卡" : selected.IsModSlot ?
-                "第六章 / 可修改配置" : selected.After == 0 ? "自定义关卡 / 冒险开头" : "自定义关卡 / 接在 " + Catalog.NativeCode(selected.After) + " 之后";
+                "第七章 / 可修改配置" : selected.After == 0 ? "自定义关卡 / 冒险开头" : "自定义关卡 / 接在 " + Catalog.NativeCode(selected.After) + " 之后";
             detail.Visible = selected != null;
             lockedDetails.Visible = selected == null;
             if (selected == null)
@@ -563,7 +563,8 @@ namespace AdventureEditor
             filling = true;
             var choices = Catalog.Weather.Where(choice =>
                 (choice.Id != (int)AdventureWeather.SunRain || Catalog.IsDayScene(selected.Scene)) &&
-                (choice.Id != (int)AdventureWeather.Undead || selected.Scene == 1)).ToArray();
+                (choice.Id != (int)AdventureWeather.Undead || selected.Scene == 1) &&
+                (choice.Id != (int)AdventureWeather.Fireworks || selected.Scene == 5)).ToArray();
             weather.Items.Clear();
             weather.Items.AddRange(choices);
             weather.SelectedItem = choices.FirstOrDefault(choice => choice.Id == (int)selected.Weather);
@@ -602,18 +603,19 @@ namespace AdventureEditor
             }
 
             bool clearSunRain = selected.Weather == AdventureWeather.SunRain && !Catalog.IsDayScene(newScene);
+            bool clearFireworks = selected.Weather == AdventureWeather.Fireworks && newScene != 5;
             bool clearUndead = selected.Weather == AdventureWeather.Undead && newScene != 1;
             Edit(level => {
                 level.Scene = newScene;
                 if (newScene != 1) level.Graves = false;
-                if (clearSunRain || clearUndead) level.Weather = AdventureWeather.None;
+                if (clearSunRain || clearUndead || clearFireworks) level.Weather = AdventureWeather.None;
                 foreach (var position in incompatible) level.Tiles[position.Y, position.X] = AdventureTileState.Default;
             });
             graves.Enabled = newScene == 1 && selected.Weather != AdventureWeather.Undead;
             graves.Checked = selected.Graves;
             LoadWeatherChoices();
             UpdateTileSummary();
-            if (clearSunRain || clearUndead) status.Text = "新场景不支持原来的天气，已改为「无特殊天气」。";
+            if (clearSunRain || clearUndead || clearFireworks) status.Text = "新场景不支持原来的天气，已改为「无特殊天气」。";
         }
 
         private void UpdateWaveLabels()

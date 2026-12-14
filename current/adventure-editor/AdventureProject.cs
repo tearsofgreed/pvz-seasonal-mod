@@ -10,7 +10,7 @@ using System.Text;
 namespace AdventureEditor
 {
     internal enum AdventureTileState { Default, Clear, Frozen, Grave, Crater }
-    internal enum AdventureWeather { None, Snow, SunRain, Haze, Undead, Wind }
+    internal enum AdventureWeather { None, Snow, SunRain, Haze, Undead, Wind, Fireworks }
 
     internal sealed class Choice
     {
@@ -36,7 +36,7 @@ namespace AdventureEditor
             "无掉落 · 自动继续", "奖杯 · 含一颗钻石", "金币袋", "钻石袋", "解锁的植物卡"
         };
 
-        public static readonly Choice[] Weather = Choices(0, "无特殊天气|雪天|太阳雨|雾霭|亡灵|大风").ToArray();
+        public static readonly Choice[] Weather = Choices(0, "无特殊天气|雪天|太阳雨|雾霭|亡灵|大风|烟花").ToArray();
 
         public static bool IsDayScene(int scene) { return scene == 0 || scene == 2 || scene == 4; }
 
@@ -61,13 +61,14 @@ namespace AdventureEditor
 
         public static string NativeCode(int level)
         {
+            if (AdventureProject.IsModSlot(level)) return "7-" + (level - 50);
             return level == 0 ? "冒险开头" : String.Format("{0}-{1}", (level - 1) / 10 + 1, (level - 1) % 10 + 1);
         }
 
         public static string NativeDescription(int level)
         {
             if (level == 50) return "屋顶 · 首领战";
-            if (AdventureProject.IsModSlot(level)) return "Mod 关卡 · 第六章";
+            if (AdventureProject.IsModSlot(level)) return "Mod 关卡 · 第七章";
             return Scenes[(level - 1) / 10];
         }
 
@@ -190,14 +191,16 @@ namespace AdventureEditor
                     string prefix = anchor == 0 ? "0" : Catalog.NativeCode(anchor);
                     order++;
                     string code = prefix + "+" + order;
-                    if (level.Id >= FirstUndeadSlot && level.Id <= LastUndeadSlot)
-                        code = "7-" + (level.Id - FirstUndeadSlot + 1);
+                    if (level.Id >= 6001 && level.Id <= 6006)
+                        code = "6-" + (level.Id - 6000);
+                    else if (level.Id >= FirstUndeadSlot && level.Id <= LastUndeadSlot)
+                        code = "8-" + (level.Id - FirstUndeadSlot + 1);
                     else if (level.Id >= FirstEasterSlot && level.Id <= LastEasterSlot)
-                        code = "8-" + (level.Id - FirstEasterSlot + 1);
+                        code = "9-" + (level.Id - FirstEasterSlot + 1);
                     else if (level.Id >= FirstHalloweenSlot && level.Id <= LastHalloweenSlot)
-                        code = "9-" + (level.Id - FirstHalloweenSlot + 1);
+                        code = "10-" + (level.Id - FirstHalloweenSlot + 1);
                     else if (level.Id >= FirstRoofWindSlot && level.Id <= LastRoofWindSlot)
-                        code = "10-" + (level.Id - FirstRoofWindSlot + 1);
+                        code = "11-" + (level.Id - FirstRoofWindSlot + 1);
                     yield return new RouteRow { Custom = level, Code = code };
                 }
             }
@@ -335,7 +338,7 @@ namespace AdventureEditor
             string[] board = (reader.ReadLine() ?? String.Empty).Split('\t');
             if (board.Length != 3 || board[0] != "board") throw new InvalidDataException("天气与开局格子记录格式错误。");
             int weather = Number(board[1]);
-            if (weather < (int)AdventureWeather.None || weather > (int)AdventureWeather.Wind)
+            if (weather < (int)AdventureWeather.None || weather > (int)AdventureWeather.Fireworks)
                 throw new InvalidDataException("未知的天气设置。");
             level.Weather = (AdventureWeather)weather;
             int count = Number(board[2]);
@@ -387,6 +390,8 @@ namespace AdventureEditor
                     level.Drop < 0 || level.Drop >= Catalog.Drops.Length || !Catalog.Seeds.Any(seed => seed.Id == level.Seed) ||
                     level.ModeUnlocks < 0 || level.ModeUnlocks > 7 || (level.Graves && level.Scene != 1))
                     throw new InvalidDataException(title + " 的关卡选项无效。");
+                if (level.Weather == AdventureWeather.Fireworks && level.Scene != 5)
+                    throw new InvalidDataException(title + " 的烟花天气需要夜晚屋顶。");
                 if (level.Weather == AdventureWeather.SunRain && !Catalog.IsDayScene(level.Scene))
                     throw new InvalidDataException(title + " 的太阳雨需要白天场景。");
                 if (level.Weather == AdventureWeather.Undead)
