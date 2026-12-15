@@ -108,6 +108,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 ## 最近更新
 
+- **2026-12-15 · 黄金间碧竹**　支架下层的间碧竹暂停发笋和发射爆竹。拆掉支架后恢复，原来的落点和已装爆竹都会保留。[支架规则](docs/模组现状.md)
 - **2026-12-15 · 文档整理**　更新[版本说明](说明文件.md)和[启动指南](docs/构建与启动.md)，按现行章节列出[尚未完成的关卡和实战检查](docs/后续开发.md)。
 - **2026-12-15 · 金卡与万寿菊**　绿底直种、紫底升级，两种金卡都保留原版风景并循环扫光。[节日万寿菊](current/Start-FestivalMarigold-Test.cmd)可花 125 阳光直接种下，全场限一株。
 - **2026-12-15 · 醒狮红掌**　[夜屋顶试玩](current/Start-AnthuriumRadar-Test.cmd)可观察九宫格内四种自动联动。新版叶座前暖后冷，待机每轮 2.08 秒，发令时穗尖传出三道金色波纹。[分件与图集](design/anthurium-radar/README.md)
