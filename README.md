@@ -99,7 +99,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 - **2026-12-15 · 金卡卡面与万寿菊**　金卡直接复用原版绿色直种卡和紫色升级卡的风景。选卡页与战斗卡槽里的金属包边常驻，斜向扫光自动循环。节日万寿菊改为绿框，可在空地花费 125 阳光直接种下，全场限一株。[红掌试玩](current/Start-AnthuriumRadar-Test.cmd) · [万寿菊试玩](current/Start-FestivalMarigold-Test.cmd)。
 
-- **2026-12-15 · 醒狮红掌**　右前叶沿叶脉绘有暖金如意云纹，纹尾点朱红。待机每轮 2.08 秒，叶尖错开轻晃。发令时叶片继续摆动，花穗点亮，三道金色波纹从穗尖传出。[夜屋顶试玩](current/Start-AnthuriumRadar-Test.cmd) · [美术源稿](design/anthurium-radar/README.md)。
+- **2026-12-15 · 醒狮红掌**　叶座由后排的冷青绿过渡到前排的暖黄绿，卷起的叶尖带一点琥珀色。待机每轮 2.08 秒，叶尖错开轻晃。发令时叶片继续摆动，花穗点亮，三道金色波纹从穗尖传出。[夜屋顶试玩](current/Start-AnthuriumRadar-Test.cmd) · [美术源稿](design/anthurium-radar/README.md)。
 
 - **2026-12-14 · 红掌**　新增全场限一株的金卡。自动为周围九宫格的爆竹、玉米加农和竹炮选择弹着点，并按日冕原有费用启动它。发出命令时花穗会闪出金色信号。[夜屋顶试玩](current/Start-AnthuriumRadar-Test.cmd) · [玩法与规则](docs/模组现状.md)。
 
