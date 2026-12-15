@@ -19719,7 +19719,7 @@ index 0000000..85d92f1
 +    }
 +}
 diff --git a/Lawn/SeedPacket.cpp b/Lawn/SeedPacket.cpp
-index 44a6c1d79fc3db5e0e3544a6fec1bf7cf033d9c3..8d016a5475aa5ff327a08802ca8578c55c84dfc9 100644
+index 44a6c1d..d1fb80f 100644
 --- a/Lawn/SeedPacket.cpp
 +++ b/Lawn/SeedPacket.cpp
 @@ -2,6 +2,8 @@
@@ -19829,7 +19829,7 @@ index 44a6c1d79fc3db5e0e3544a6fec1bf7cf033d9c3..8d016a5475aa5ff327a08802ca8578c5
  	{
  		TodDrawImageCelScaledF(g, aImage, x, y, 11, 0, g->mScaleX, g->mScaleY);
  	}
-@@ -267,7 +351,10 @@ void SeedPacketDrawSeed(Graphics* g, float x, float y, SeedType theSeedType, See
+@@ -267,11 +351,35 @@ void SeedPacketDrawSeed(Graphics* g, float x, float y, SeedType theSeedType, See
  		{
  			g->SetClipRect(x + theOffsetX + 25, g->mClipRect.mY, 40, g->mClipRect.mHeight);
  		}
@@ -19841,13 +19841,37 @@ index 44a6c1d79fc3db5e0e3544a6fec1bf7cf033d9c3..8d016a5475aa5ff327a08802ca8578c5
  		g->PopState();
  	}
  }
-@@ -305,9 +392,14 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
+ 
++// The foil atlas has two rim cells followed by 27 transparent sweep frames.
++static void DrawGoldPacketFoil(Graphics* g, float x, float y, SeedType theSeedType)
++{
++	Image* aFoil = gLawnApp->mGoldSeedFoil;
++	if (!aFoil || aFoil->mWidth != 832 || aFoil->mHeight != 576)
++		return;
++
++	const Rect aDest(FloatRoundToInt(x), FloatRoundToInt(y),
++		FloatRoundToInt(SEED_PACKET_WIDTH * g->mScaleX), FloatRoundToInt(SEED_PACKET_HEIGHT * g->mScaleY));
++	const auto DrawCell = [&](int theCell)
++	{
++		const Rect aSrc(theCell % 8 * 104 + 2, theCell / 8 * 144 + 2, 100, 140);
++		g->DrawImage(aFoil, aDest, aSrc);
++	};
++
++	DrawCell(Plant::IsUpgrade(theSeedType) ? 1 : 0);
++	const unsigned int aTick = static_cast<unsigned int>(gLawnApp->mUpdateCount) % 320;
++	if (aTick < 27 * 5)
++		DrawCell(2 + aTick / 5);
++}
++
+ //0x4876F0
+ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedType theImitaterType, float thePercentDark, int theGrayness, bool theDrawCost, bool theUseCurrentCost)
+ {
+@@ -305,9 +413,13 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
  		theSeedType == SeedType::SEED_ZOMBIQUARIUM_SNORKLE ? 7 :
  		theSeedType == SeedType::SEED_ZOMBIQUARIUM_TROPHY ? 8 : 2;
  
 +	Image* aGoldBackground = Plant::IsLimitedToOne(aSeedType)
-+		? FilterEffectGetImage(Plant::IsUpgrade(aSeedType) ? Sexy::IMAGE_SEEDPACKETUPGRADE_LARGER : Sexy::IMAGE_SEEDPACKET_LARGER,
-+			FILTER_EFFECT_GOLD_SEED_PACKET)
++		? (Plant::IsUpgrade(aSeedType) ? Sexy::IMAGE_SEEDPACKETUPGRADE_LARGER : Sexy::IMAGE_SEEDPACKET_LARGER)
 +		: nullptr;
  	//if (g->mScaleX > 1 || g->mScaleY > 1)
  	{
@@ -19857,7 +19881,7 @@ index 44a6c1d79fc3db5e0e3544a6fec1bf7cf033d9c3..8d016a5475aa5ff327a08802ca8578c5
  		else if (aPacketBackground == 1) TodDrawImageScaledF(g, Sexy::IMAGE_SEEDPACKETUPGRADE_LARGER, x, y, g->mScaleX * 0.5f, g->mScaleY * 0.5f);
  		else if (aPacketBackground == 2) TodDrawImageScaledF(g, Sexy::IMAGE_SEEDPACKET_LARGER, x, y, g->mScaleX * 0.5f, g->mScaleY * 0.5f);
  		else
-@@ -336,7 +428,104 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
+@@ -336,7 +448,104 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
  		aOffsetY = 22.0f;
  		break;
  
@@ -19962,7 +19986,7 @@ index 44a6c1d79fc3db5e0e3544a6fec1bf7cf033d9c3..8d016a5475aa5ff327a08802ca8578c5
  		aScale = 0.55f;
  		aOffsetX = 0;
  		aOffsetY = 9.0f;
-@@ -363,6 +552,36 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
+@@ -363,6 +572,36 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
  		aOffsetY = 12.0f;
  		break;
  
@@ -19999,7 +20023,7 @@ index 44a6c1d79fc3db5e0e3544a6fec1bf7cf033d9c3..8d016a5475aa5ff327a08802ca8578c5
  	case SeedType::SEED_PUMPKINSHELL:
  	case SeedType::SEED_CHOMPER:
  	case SeedType::SEED_HYPNOSHROOM:
-@@ -376,6 +595,17 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
+@@ -376,6 +615,17 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
  	case SeedType::SEED_DOOMSHROOM:
  	case SeedType::SEED_SQUASH:
  	case SeedType::SEED_SPIKEWEED:
@@ -20017,7 +20041,7 @@ index 44a6c1d79fc3db5e0e3544a6fec1bf7cf033d9c3..8d016a5475aa5ff327a08802ca8578c5
  	case SeedType::SEED_PLANTERN:
  	case SeedType::SEED_TORCHWOOD:
  	case SeedType::SEED_TANGLEKELP:
-@@ -421,6 +651,7 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
+@@ -421,6 +671,7 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
  
  	case SeedType::SEED_MELONPULT:
  	case SeedType::SEED_WINTERMELON:
@@ -20025,7 +20049,16 @@ index 44a6c1d79fc3db5e0e3544a6fec1bf7cf033d9c3..8d016a5475aa5ff327a08802ca8578c5
  		aScale = 0.35f;
  		aOffsetX = 18.0f;
  		aOffsetY = 19.0f;
-@@ -563,7 +794,10 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
+@@ -556,6 +807,8 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
+ 	{
+ 		SeedPacketDrawSeed(g, x, y, theSeedType, theImitaterType, aOffsetX, aOffsetY, aScale);
+ 	}
++	if (aGoldBackground)
++		DrawGoldPacketFoil(g, x, y, aSeedType);
+ 
+ 	if (thePercentDark > 0.0f)
+ 	{
+@@ -563,11 +816,16 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
  		g->SetColor(Color(64, 64, 64, 255));
  		g->SetColorizeImages(true);
  		g->ClipRect(x, y, SEED_PACKET_WIDTH * g->mScaleX, aDarknessHeight * g->mScaleY);
@@ -20037,7 +20070,13 @@ index 44a6c1d79fc3db5e0e3544a6fec1bf7cf033d9c3..8d016a5475aa5ff327a08802ca8578c5
  		if (aDrawSeedInMiddle)
  		{
  			SeedPacketDrawSeed(g, x, y, theSeedType, theImitaterType, aOffsetX, aOffsetY, aScale);
-@@ -846,7 +1080,31 @@ void SeedPacket::MouseDown(int x, int y, int theClickCount)
+ 		}
++		if (aGoldBackground)
++			DrawGoldPacketFoil(g, x, y, aSeedType);
+ 		g->SetColor(Color::White);
+ 		g->SetColorizeImages(false);
+ 		g->ClearClipRect();
+@@ -846,7 +1104,31 @@ void SeedPacket::MouseDown(int x, int y, int theClickCount)
  			{
  				mBoard->DisplayAdvice(_S("[ADVICE_PLANT_NEEDS_REPEATER]"), MessageStyle::MESSAGE_STYLE_HINT_LONG, AdviceType::ADVICE_PLANT_NEEDS_REPEATER);
  			}
@@ -26111,7 +26150,7 @@ index b33be2d..2b1a3d1 100644
 \ No newline at end of file
 +#endif
 diff --git a/LawnApp.cpp b/LawnApp.cpp
-index c7fd21a..a7b78f2 100644
+index c7fd21a..3f605d9 100644
 --- a/LawnApp.cpp
 +++ b/LawnApp.cpp
 @@ -1,6 +1,19 @@
@@ -26829,7 +26868,7 @@ index c7fd21a..a7b78f2 100644
  //0x4528E0
  void LawnApp::LoadingThreadProc()
  {
-@@ -2843,6 +3296,205 @@ void LawnApp::LoadingThreadProc()
+@@ -2843,6 +3296,206 @@ void LawnApp::LoadingThreadProc()
  	TodHesitationTrace("trail");
  
  	TodParticleLoadDefinitions(gLawnParticleArray, LENGTH(gLawnParticleArray));
@@ -26959,6 +26998,7 @@ index c7fd21a..a7b78f2 100644
 +	LoadPlantLayer("royal-water-lily/leaf", mRoyalWaterLily);
 +	LoadPlantLayer("wisp-sapling/sapling", mWispSapling);
 +	LoadPlantLayer("mod-seed-card-portraits", mModSeedCardPortraits);
++	LoadPlantLayer("gold-seed-foil", mGoldSeedFoil);
 +	LoadPlantLayer("dandelion/card", mDandelionCardPortrait);
 +	for (int i = 0; i < GoldenBamboo::ArtCount; ++i)
 +		LoadPlantLayer(GoldenBamboo::Files[i], mGoldenBambooArt[i]);
@@ -27035,7 +27075,7 @@ index c7fd21a..a7b78f2 100644
  	//aDuration = max(aTimer.GetDuration(), 0);
  	aTimer.Start();
  
-@@ -2857,7 +3509,20 @@ void LawnApp::LoadingThreadProc()
+@@ -2857,7 +3510,20 @@ void LawnApp::LoadingThreadProc()
  
  	//GetNumPreloadingTasks();
  	if (!IsParticleEditor())
@@ -27056,7 +27096,7 @@ index c7fd21a..a7b78f2 100644
  	TodHesitationTrace("finished loading");
  }
  
-@@ -2897,6 +3562,10 @@ void LawnApp::LoadingCompleted()
+@@ -2897,6 +3563,10 @@ void LawnApp::LoadingCompleted()
  		KillBoard();
  		ShowParticleEditor();
  	}
@@ -27067,7 +27107,7 @@ index c7fd21a..a7b78f2 100644
  	else
  	{
  		ShowGameSelector();
-@@ -3247,6 +3916,8 @@ void LawnApp::PlayFoleyPitch(FoleyType theFoleyType, float thePitch)
+@@ -3247,6 +3917,8 @@ void LawnApp::PlayFoleyPitch(FoleyType theFoleyType, float thePitch)
  //0x453670
  SexyString LawnApp::GetStageString(int theLevel)
  {
@@ -27076,7 +27116,7 @@ index c7fd21a..a7b78f2 100644
  	int aArea = ClampInt((abs(theLevel) - 1) / LEVELS_PER_AREA + 1, 1, ADVENTURE_AREAS + 1);
  	int aSub = abs(theLevel) - (aArea - 1) * LEVELS_PER_AREA;
  	SexyString aFormat;
-@@ -3379,7 +4050,7 @@ bool LawnApp::IsWallnutBowlingLevel()
+@@ -3379,7 +4051,7 @@ bool LawnApp::IsWallnutBowlingLevel()
  	if (mGameMode == GameMode::GAMEMODE_CHALLENGE_WALLNUT_BOWLING || mGameMode == GameMode::GAMEMODE_CHALLENGE_WALLNUT_BOWLING_2)
  		return true;
  
@@ -27085,7 +27125,7 @@ index c7fd21a..a7b78f2 100644
  }
  
  //0x453870
-@@ -3397,7 +4068,7 @@ bool LawnApp::IsWhackAZombieLevel()
+@@ -3397,7 +4069,7 @@ bool LawnApp::IsWhackAZombieLevel()
  	if (mGameMode == GameMode::GAMEMODE_CHALLENGE_WHACK_A_ZOMBIE)
  		return true;
  
@@ -27094,7 +27134,7 @@ index c7fd21a..a7b78f2 100644
  }
  
  //0x4538C0
-@@ -3406,7 +4077,7 @@ bool LawnApp::IsLittleTroubleLevel()
+@@ -3406,7 +4078,7 @@ bool LawnApp::IsLittleTroubleLevel()
  	if (mBoard == nullptr)
  		return false;
  
@@ -27103,7 +27143,7 @@ index c7fd21a..a7b78f2 100644
  }
  
  //0x4538F0
-@@ -3423,7 +4094,7 @@ bool LawnApp::IsScaryPotterLevel()
+@@ -3423,7 +4095,7 @@ bool LawnApp::IsScaryPotterLevel()
  	if (mBoard == nullptr)
  		return false;
  
@@ -27112,7 +27152,7 @@ index c7fd21a..a7b78f2 100644
  }
  
  //0x453920
-@@ -3435,7 +4106,7 @@ bool LawnApp::IsStormyNightLevel()
+@@ -3435,7 +4107,7 @@ bool LawnApp::IsStormyNightLevel()
  	if (mGameMode == GameMode::GAMEMODE_CHALLENGE_STORMY_NIGHT)
  		return true;
  
@@ -27121,7 +27161,7 @@ index c7fd21a..a7b78f2 100644
  }
  
  //0x453950
-@@ -3447,7 +4118,7 @@ bool LawnApp::IsBungeeBlitzLevel()
+@@ -3447,7 +4119,7 @@ bool LawnApp::IsBungeeBlitzLevel()
  	if (mGameMode == GameMode::GAMEMODE_CHALLENGE_BUNGEE_BLITZ)
  		return true;
  
@@ -27130,7 +27170,7 @@ index c7fd21a..a7b78f2 100644
  }
  
  //0x453980
-@@ -3457,10 +4128,10 @@ bool LawnApp::IsMiniBossLevel()
+@@ -3457,10 +4129,10 @@ bool LawnApp::IsMiniBossLevel()
  		return false;
  
  	return
@@ -27145,7 +27185,7 @@ index c7fd21a..a7b78f2 100644
  }
  
  //0x4539D0
-@@ -3472,7 +4143,7 @@ bool LawnApp::IsFinalBossLevel()
+@@ -3472,7 +4144,7 @@ bool LawnApp::IsFinalBossLevel()
  	if (mGameMode == GameMode::GAMEMODE_CHALLENGE_FINAL_BOSS)
  		return true;
  
@@ -27154,7 +27194,7 @@ index c7fd21a..a7b78f2 100644
  }
  
  //0x453A00
-@@ -3581,12 +4252,15 @@ SeedType LawnApp::GetAwardSeedForLevel(int theLevel)
+@@ -3581,12 +4253,15 @@ SeedType LawnApp::GetAwardSeedForLevel(int theLevel)
  //0x453AC0
  int LawnApp::GetSeedsAvailable()
  {
@@ -27171,7 +27211,7 @@ index c7fd21a..a7b78f2 100644
  		return maxPlants;
  	}
  
-@@ -3597,6 +4271,112 @@ int LawnApp::GetSeedsAvailable()
+@@ -3597,6 +4272,112 @@ int LawnApp::GetSeedsAvailable()
  //0x453B20
  bool LawnApp::HasSeedType(SeedType theSeedType)
  {
@@ -27284,7 +27324,7 @@ index c7fd21a..a7b78f2 100644
  	if (IsTrialStageLocked() && theSeedType >= SeedType::SEED_JALAPENO)
  		return false;
  
-@@ -3651,6 +4431,151 @@ bool LawnApp::SeedTypeAvailable(SeedType theSeedType)
+@@ -3651,6 +4432,151 @@ bool LawnApp::SeedTypeAvailable(SeedType theSeedType)
  	return HasSeedType(theSeedType);
  }
  
@@ -27436,7 +27476,7 @@ index c7fd21a..a7b78f2 100644
  //0x453C30
  Reanimation* LawnApp::AddReanimation(float theX, float theY, int theRenderOrder, ReanimationType theReanimationType)
  {
-@@ -3815,7 +4740,7 @@ bool LawnApp::HasFinishedAdventure()
+@@ -3815,7 +4741,7 @@ bool LawnApp::HasFinishedAdventure()
  //0x454190
  bool LawnApp::IsFirstTimeAdventureMode()
  {
@@ -27445,7 +27485,7 @@ index c7fd21a..a7b78f2 100644
  }
  
  //0x4541B0
-@@ -4503,7 +5428,6 @@ void LawnApp::EnforceCursor()
+@@ -4503,7 +5429,6 @@ void LawnApp::EnforceCursor()
  	{
  		switch (mCursorNum)
  		{
@@ -27453,7 +27493,7 @@ index c7fd21a..a7b78f2 100644
  			case CURSOR_HAND: newCursor = mSDLHandCursor; break;
  			case CURSOR_DRAGGING: newCursor = mSDLDraggingCursor; break;
  			case CURSOR_TEXT: newCursor = mSDLTextCursor; break;
-@@ -4651,7 +5575,7 @@ SexyString LawnGetCurrentLevelName()
+@@ -4651,7 +5576,7 @@ SexyString LawnGetCurrentLevelName()
  		return _S("Not Playing");
  	}
  
@@ -27462,7 +27502,7 @@ index c7fd21a..a7b78f2 100644
  	{
  		return gLawnApp->GetStageString(gLawnApp->mBoard->mLevel);
  	}
-@@ -4888,4 +5812,4 @@ void LawnApp::DoMoreSettingsDialog()
+@@ -4888,4 +5813,4 @@ void LawnApp::DoMoreSettingsDialog()
  {
  	MoreSettingsDialog* aDialog = new MoreSettingsDialog(this);
  	AddDialog(Dialogs::DIALOG_MORESETTINGS, aDialog);
@@ -27470,7 +27510,7 @@ index c7fd21a..a7b78f2 100644
 \ No newline at end of file
 +}
 diff --git a/LawnApp.h b/LawnApp.h
-index da45155..f3508d7 100644
+index da45155..1e7d39d 100644
 --- a/LawnApp.h
 +++ b/LawnApp.h
 @@ -2,7 +2,10 @@
@@ -27508,7 +27548,7 @@ index da45155..f3508d7 100644
  class ReanimatorCache;
  class ProfileMgr;
  class PlayerInfo;
-@@ -71,6 +77,89 @@ public:
+@@ -71,6 +77,90 @@ public:
  class LawnApp : public SexyApp
  {
  public:
@@ -27561,6 +27601,7 @@ index da45155..f3508d7 100644
 +	Sexy::SharedImageRef mCottonPlant;
 +	Sexy::SharedImageRef mCottonProjectile;
 +	Sexy::SharedImageRef mModSeedCardPortraits;
++	Sexy::SharedImageRef mGoldSeedFoil;
 +	Sexy::SharedImageRef mDandelionCardPortrait;
 +	Sexy::SharedImageRef mCandleKonjacBerries[4];
 +	Sexy::SharedImageRef mDreamLanternArt[5];
@@ -27598,7 +27639,7 @@ index da45155..f3508d7 100644
  	static SDL_Window*				mSDLWindow;
  	static SDL_Renderer*			mSDLRenderer;
  	static SDL_Cursor*				mSDLPointerCursor;
-@@ -83,6 +172,9 @@ public:
+@@ -83,6 +173,9 @@ public:
  
  public:
  	Board*							mBoard;											//+0x768
@@ -27608,7 +27649,7 @@ index da45155..f3508d7 100644
  	TitleScreen*					mTitleScreen;									//+0x76C
  	GameSelector*					mGameSelector;									//+0x770
  	SeedChooserScreen*				mSeedChooserScreen;								//+0x774
-@@ -311,6 +403,7 @@ public:
+@@ -311,6 +404,7 @@ public:
  	void							CrazyDaveDie();
  	void							CrazyDaveStopTalking();
  	void							PreloadForUser();
@@ -27616,7 +27657,7 @@ index da45155..f3508d7 100644
  	int								GetNumPreloadingTasks();
  	int								LawnMessageBox(int theDialogId, const SexyChar* theHeaderName, const SexyChar* theLinesName, const SexyChar* theButton1Name, const SexyChar* theButton2Name, int theButtonMode);
  	virtual void					EnforceCursor();
-@@ -394,4 +487,4 @@ extern bool gFastMo;  //0x6A9EAB
+@@ -394,4 +488,4 @@ extern bool gFastMo;  //0x6A9EAB
  extern bool gSlowMo;  //0x6A9EAA
  extern LawnApp* gLawnApp;  //0x6A9EC0
  extern int gSlowMoCounter;  //0x6A9EC4
@@ -27624,48 +27665,13 @@ index da45155..f3508d7 100644
 \ No newline at end of file
 +#endif	// __LAWNAPP_H__
 diff --git a/Sexy.TodLib/FilterEffect.cpp b/Sexy.TodLib/FilterEffect.cpp
-index 8aaddf52c39f4996dec53679b81c39a7cb331685..985027c9b1bd693d5b35dc9a3ef72beb028f18d2 100644
+index 8aaddf5..ee5eea1 100644
 --- a/Sexy.TodLib/FilterEffect.cpp
 +++ b/Sexy.TodLib/FilterEffect.cpp
-@@ -4,3 +4,4 @@
- #include "../SexyAppFramework/MemoryImage.h"
- #include "../LawnApp.h"
-+#include "../Resources.h"
- #include "../SexyAppFramework/SDL3Image.h"
-@@ -134,6 +135,70 @@ void FilterEffectDoWhite(MemoryImage* theImage)
+@@ -134,6 +134,40 @@ void FilterEffectDoWhite(MemoryImage* theImage)
  			*ptr++ |= 0x00FFFFFF;
  }
  
-+static void FilterEffectDoGoldSeedPacket(MemoryImage* theImage)
-+{
-+	// Both packet templates share this portrait window on their 100 x 140 artwork.
-+	if (theImage->mWidth != 100 || theImage->mHeight != 140)
-+		return;
-+	const Rect aPortrait(7, 18, 85, 85);
-+	Graphics aGraphics(theImage);
-+	aGraphics.DrawImage(Sexy::IMAGE_SEEDPACKETUPGRADE_LARGER, aPortrait, aPortrait);
-+	for (int y = aPortrait.mY; y < aPortrait.mY + aPortrait.mHeight; ++y)
-+	{
-+		for (int x = aPortrait.mX; x < aPortrait.mX + aPortrait.mWidth; ++x)
-+		{
-+			auto& aPixel = theImage->mBits[y * theImage->mWidth + x];
-+			float r = ((aPixel >> 16) & 255u) / 255.0f;
-+			float g = ((aPixel >> 8) & 255u) / 255.0f;
-+			float b = (aPixel & 255u) / 255.0f;
-+			float h = 0.0f, s = 0.0f, l = 0.0f;
-+			RGB_to_HSL(r, g, b, h, s, l);
-+			// Recolor the cool purple card tint and leave the warm markings and neutral details alone.
-+			if (h < 0.57f || h > 0.86f || s < 0.04f)
-+				continue;
-+
-+			const float aGoldHue = 0.128f + (h - 0.72f) * 0.13f;
-+			HSL_to_RGB(aGoldHue, s, l, r, g, b);
-+			aPixel = (aPixel & 0xFF000000u) | (ClampInt(r * 255, 0, 255) << 16) |
-+				(ClampInt(g * 255, 0, 255) << 8) | ClampInt(b * 255, 0, 255);
-+		}
-+	}
-+}
-+
 +static constexpr int GhostfirePalette[5][3] = {
 +	{7, 83, 101}, {9, 101, 121}, {22, 156, 156}, {50, 220, 201}, {106, 233, 223}
 +};
@@ -27703,11 +27709,10 @@ index 8aaddf52c39f4996dec53679b81c39a7cb331685..985027c9b1bd693d5b35dc9a3ef72beb
  //0x4471D0
  MemoryImage* FilterEffectCreateImage(Image* theImage, FilterEffect theFilterEffect)
  {
-@@ -156,6 +221,12 @@ MemoryImage* FilterEffectCreateImage(Image* theImage, FilterEffect theFilterEffe
+@@ -156,6 +190,11 @@ MemoryImage* FilterEffectCreateImage(Image* theImage, FilterEffect theFilterEffe
  	case FilterEffect::FILTER_EFFECT_WASHED_OUT:		FilterEffectDoWashedOut(aImage);		break;
  	case FilterEffect::FILTER_EFFECT_LESS_WASHED_OUT:	FilterEffectDoLessWashedOut(aImage);	break;
  	case FilterEffect::FILTER_EFFECT_WHITE:				FilterEffectDoWhite(aImage);			break;
-+	case FilterEffect::FILTER_EFFECT_GOLD_SEED_PACKET:	FilterEffectDoGoldSeedPacket(aImage);	break;
 +	case FilterEffect::FILTER_EFFECT_GHOSTFIRE:		FilterEffectApplyPalette(aImage, GhostfirePalette);	break;
 +	case FilterEffect::FILTER_EFFECT_PUMPKIN_WISP:	FilterEffectApplyPalette(aImage, PumpkinWispPalette);	break;
 +	case FilterEffect::FILTER_EFFECT_PINK_WISP:	FilterEffectApplyPalette(aImage, PinkWispPalette);	break;
@@ -27716,7 +27721,7 @@ index 8aaddf52c39f4996dec53679b81c39a7cb331685..985027c9b1bd693d5b35dc9a3ef72beb
  	}
  
  	aImage->mBitsChangedCount++;
-@@ -177,4 +248,4 @@ Image* FilterEffectGetImage(Image* theImage, FilterEffect theFilterEffect)
+@@ -177,4 +216,4 @@ Image* FilterEffectGetImage(Image* theImage, FilterEffect theFilterEffect)
  	MemoryImage* aImage = FilterEffectCreateImage(theImage, theFilterEffect);
  	aFilterMap.insert(ImageFilterMap::value_type(theImage, aImage));
  	return aImage;
@@ -27724,14 +27729,13 @@ index 8aaddf52c39f4996dec53679b81c39a7cb331685..985027c9b1bd693d5b35dc9a3ef72beb
 \ No newline at end of file
 +}
 diff --git a/Sexy.TodLib/FilterEffect.h b/Sexy.TodLib/FilterEffect.h
-index 9ae53b114c9df6e8fa046c893c351be8236405c6..a3bd341b26030127fcc44e2bad24dd5fc1ad3277 100644
+index 9ae53b1..84649f6 100644
 --- a/Sexy.TodLib/FilterEffect.h
 +++ b/Sexy.TodLib/FilterEffect.h
-@@ -17,6 +17,12 @@ enum FilterEffect
+@@ -17,6 +17,11 @@ enum FilterEffect
      FILTER_EFFECT_WASHED_OUT,
      FILTER_EFFECT_LESS_WASHED_OUT,
      FILTER_EFFECT_WHITE,
-+    FILTER_EFFECT_GOLD_SEED_PACKET,
 +    FILTER_EFFECT_GHOSTFIRE,
 +    FILTER_EFFECT_PUMPKIN_WISP,
 +    FILTER_EFFECT_PARTICLE_TINT,
