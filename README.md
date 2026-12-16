@@ -109,6 +109,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 ## 最近更新
 
+- **2026-12-17 · 烟花封路**　[夜屋顶 6-1](current/Start-6-1.cmd) 清完第一面旗后，烟花轰炸两路。整波僵尸集中从另外三路进场，指定行出怪和蹦极落点也会避开封路。
+
 - **2026-12-17 · 舞龙与龙珠旗手**　打开[舞龙试玩](current/Start-DragonDance-Test.cmd)。先看旗手在哪一行举起纸球。等破洞露出司机，点第 3 行蜂兰，再点司机的脸，观察整队倒车。编辑器编号 109 会自带旗手，110 可单放旗手。
 
 - **2026-12-17 · 炮仗车僵尸**　打开[夜屋顶试玩](current/Start-FirecrackerCart-Test.cmd)，看第 2 行的炮仗落地爆炸、第 4 行的炮仗被莴苣弹走。也可以把叶子保护伞升级成旋翼莴苣，调往另一行。编辑器选「炮仗车僵尸」即可单独编排。
