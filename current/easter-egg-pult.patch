@@ -10456,7 +10456,7 @@ index bb57b45..425bc7c 100644
  
      if (mSeedType == SeedType::SEED_IMITATER)
      {
-@@ -3108,44 +3687,590 @@ void Plant::UpdateBowling()
+@@ -3108,44 +3687,627 @@ void Plant::UpdateBowling()
      }
  }
  
@@ -10835,11 +10835,44 @@ index bb57b45..425bc7c 100644
 +    constexpr int OrchidHitInterval = 90;
 +    constexpr int OrchidDamage = 60;
 +
-+    // Only acquire on command or loss. A closer arrival never steals a live lock.
++    // Only acquire on command. A closer arrival never steals a live lock.
 +    bool OrchidCanTrack(Zombie& z)
 +    {
 +        constexpr unsigned mask = (1U << DAMAGES_GROUND) | (1U << DAMAGES_FLYING) | (1U << DAMAGES_OFF_GROUND);
 +        return !z.mDead && z.IsOnBoard() && !z.IsDeadOrDying() && !z.mMindControlled && z.EffectedByDamage(mask);
++    }
++
++    // Ease visual offsets separately from the flight path used for hit timing.
++    void UpdateOrchidSpacing(Plant& plant, float distance)
++    {
++        auto& f = plant.mOrchid;
++        float x = 0, y = 0;
++        if (plant.mTargetZombieID != ZOMBIEID_NULL && distance < 120.0f)
++        {
++            // Board iteration gives every flower on this target a distinct, stable slot.
++            int slot = 0, count = 0;
++            Plant* peer = nullptr;
++            while (plant.mBoard->IteratePlants(peer))
++            {
++                if (peer->mSeedType != SEED_BEE_ORCHID || peer->mTargetZombieID != plant.mTargetZombieID)
++                    continue;
++                if (peer == &plant) slot = count;
++                ++count;
++            }
++            if (count > 1)
++            {
++                const float angle = 2.0f * PI * slot / count - (count == 2 ? .36f : .5f * PI);
++                const float phase = plant.mBoard->mMainCounter * .061f + angle;
++                const float spread = ClampFloat((120.0f - distance) / 60.0f, 0.0f, 1.0f);
++                const float radius = ClampFloat(8.0f + 6.0f * count, 20.0f, 48.0f);
++                const float reach = f.cooldown > 10 ? radius : ClampFloat(13.0f + count, 15.0f, 22.0f);
++                x = spread * (reach * cosf(angle) + 2.5f * sinf(phase));
++                const float lift = ClampFloat(.86f * reach + 24.0f - f.y, 0.0f, reach);
++                y = spread * (.86f * reach * sinf(angle) + 4.0f * cosf(phase) + lift);
++            }
++        }
++        f.offsetX = static_cast<short>(.84f * f.offsetX + .16f * x * 16);
++        f.offsetY = static_cast<short>(.84f * f.offsetY + .16f * y * 16);
 +    }
 +
 +    ZombieID FindOrchidLock(Board& board, int aimX, int aimY)
@@ -10919,6 +10952,7 @@ index bb57b45..425bc7c 100644
 +    {
 +        f.x = homeX;
 +        f.y = homeY;
++        f.offsetX = f.offsetY = 0;
 +        f.airborne = 1;
 +    }
 +
@@ -10937,6 +10971,7 @@ index bb57b45..425bc7c 100644
 +    }
 +    const float dx = x - f.x, dy = y - f.y;
 +    const float distance = sqrtf(dx * dx + dy * dy);
++    UpdateOrchidSpacing(*this, distance);
 +    constexpr float speed = 5.8f;
 +    if (distance > speed)
 +    {
@@ -10958,9 +10993,11 @@ index bb57b45..425bc7c 100644
 +
 +void Plant::DrawOrchidFlight(Graphics* g)
 +{
-+    const int frame = (mBoard->mMainCounter / 2) % 12;
++    const int frame = (mBoard->mMainCounter / 2 + 5 * mPlantCol + 3 * mRow) % 12;
 +    const float tilt = mTargetZombieID == ZOMBIEID_NULL ? -.20f : mOrchid.cooldown <= 10 ? .32f : 0;
-+    DrawOrchidSprite(g, mApp->mBeeOrchidFlight[mOrchid.Palette()], frame, 112, 96, mOrchid.x, mOrchid.y, mImitaterType == SEED_IMITATER, tilt);
++    const float x = mOrchid.x + mOrchid.offsetX / 16.0f;
++    const float y = mOrchid.y + mOrchid.offsetY / 16.0f;
++    DrawOrchidSprite(g, mApp->mBeeOrchidFlight[mOrchid.Palette()], frame, 112, 96, x, y, mImitaterType == SEED_IMITATER, tilt);
 +}
 +
 +//0x463150
@@ -17116,7 +17153,7 @@ index 04c7b49..4efe4f7 100644
  
  class Plant : public GameObject
  {
-@@ -165,6 +197,17 @@ public:
+@@ -165,6 +197,19 @@ public:
      int                     mDoSpecialCountdown;            //+0x50
      int                     mStateCountdown;                //+0x54
      int                     mLaunchCounter;                 //+0x58
@@ -17124,7 +17161,9 @@ index 04c7b49..4efe4f7 100644
 +    struct OrchidFlight
 +    {
 +        float x, y;
-+        int paletteTag, reserved, airborne, cooldown;
++        int paletteTag;
++        short offsetX, offsetY; // Sixteenths of a pixel, in the former reserved word.
++        int airborne, cooldown;
 +        // Older saves stored nonnegative tile coordinates here. They keep the peach art.
 +        int Palette() const { return paletteTag == -1 ? 1 : paletteTag == -2 ? 2 : 0; }
 +    };

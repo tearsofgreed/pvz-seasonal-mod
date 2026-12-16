@@ -109,6 +109,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 ## 最近更新
 
+- **2026-12-16 · 蜂兰围攻**　在[夜间草坪试玩](current/Start-BeeOrchid-Test.cmd)中，指挥多株蜂兰追击同一只僵尸。花朵会错开位置和起伏节奏，俯冲时收拢，命中后重新散开。
 - **2026-12-16 · 蜂兰返航**　在[蜂兰试玩](current/Start-BeeOrchid-Test.cmd)中，每次指令只锁定一只僵尸。目标死亡或丢失后，蜂兰会返航待命。返航途中也可以手动改点。
 - **2026-12-16 · 蜂兰**　[夜间草坪试玩](current/Start-BeeOrchid-Test.cmd)支持自由瞄准，点选时不再显示九宫格。每株随机开淡紫、桃粉或白花，花苞同色，命中播放豌豆击中声。[玩法与数值](docs/模组现状.md)
 - **2026-12-15 · 黄金间碧竹**　支架下层的间碧竹暂停发笋和发射爆竹。拆掉支架后恢复，原来的落点和已装爆竹都会保留。[支架规则](docs/模组现状.md)
