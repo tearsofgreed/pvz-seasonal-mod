@@ -10,7 +10,7 @@
 | 试竹子迫击炮 | 双击 [Start-GoldenBamboo-Test.cmd](current/Start-GoldenBamboo-Test.cmd)。拿第二张爆竹卡点第 3 行第 2 列的黄金间碧竹，每次装一筒，最多三筒。点本体再点目标格，会优先打出一枚爆竹。空筒持续向目标发笋，右键可取消选点。 |
 | 试玩蜂兰 | 双击 [Start-BeeOrchid-Test.cmd](current/Start-BeeOrchid-Test.cmd)。点第 3 行第 2 列的蜂兰，再用玉米加农炮准星点击场上任意位置。蜂兰追击离落点最近的僵尸。把第六张卡的红掌种在草坪任意空格，就能测试自动出击和手动接管。 |
 | 试玩醒狮红掌 | 双击 [Start-AnthuriumRadar-Test.cmd](current/Start-AnthuriumRadar-Test.cmd)。第八张卡是蜂兰，把蜂兰种在屋顶任意空花盆里，即可让红掌自动指挥。屋顶已摆好玉米加农、黄金间碧竹和日冕猪笼草，把爆竹种进空花盆或装进竹筒就能测试自动选点。 |
-| 查看金卡与万寿菊 | 双击 [Start-FestivalMarigold-Test.cmd](current/Start-FestivalMarigold-Test.cmd)。绿底可直接种，紫底需升级。金属包边和循环扫光标识金卡。 |
+| 查看金卡与万寿菊 | 双击 [Start-FestivalMarigold-Test.cmd](current/Start-FestivalMarigold-Test.cmd)。绿底可直接种，紫底需升级。金属包边和循环扫光标识金卡。场上已有同种植物时，对应金卡变暗且无法拿起。 |
 | 试玩烟花屋顶 6-1 | 双击 [Start-6-1.cmd](current/Start-6-1.cmd)。第 10 波首旗清完后开始封路，叶子保护伞及旋翼莴苣可以护住阵地。 |
 | 直接试玩 11-1 | 双击 [Start-11-1.cmd](current/Start-11-1.cmd)，进入正式关卡表里的「大风屋顶」预览。 |
 | 编辑或试玩某一关 | 双击 [Start-AdventureEditor.cmd](Start-AdventureEditor.cmd)，选择目标关卡。正式路线可在[关卡表](current/adventure-editor/adventure-levels.tsv)中核对。 |
@@ -109,6 +109,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 ## 最近更新
 
+- **2026-12-16 · 金卡限种提示**　[红掌试玩](current/Start-AnthuriumRadar-Test.cmd)开局已有一株红掌，冷却结束后红掌卡仍会保持暗色。铲除红掌后，阳光充足且冷却完毕时即可再次拿起。
 - **2026-12-16 · 红掌全场指挥**　红掌种在角落也能指挥全场的蜂兰、爆竹、玉米加农炮、黄金间碧竹和日冕猪笼草。可在[夜间草坪](current/Start-BeeOrchid-Test.cmd)和[夜屋顶](current/Start-AnthuriumRadar-Test.cmd)分开放置测试。
 - **2026-12-16 · 红掌指挥蜂兰**　在[蜂兰试玩](current/Start-BeeOrchid-Test.cmd)或[红掌试玩](current/Start-AnthuriumRadar-Test.cmd)中，红掌会给空闲蜂兰指定目标。玩家可以随时改点，手动目标死亡或丢失后红掌再接管。
 - **2026-12-16 · 蜂兰围攻**　在[夜间草坪试玩](current/Start-BeeOrchid-Test.cmd)中，指挥多株蜂兰追击同一只僵尸。花朵会错开位置和起伏节奏，俯冲时收拢，命中后重新散开。

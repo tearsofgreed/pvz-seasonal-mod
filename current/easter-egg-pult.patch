@@ -2939,9 +2939,9 @@ index a73314a..e2c6ea4 100644
 +	{
 +		mToolTip->SetWarningText(CountPlantByType(SEED_CHRISTMAS_TREE) ? _S("Limit one Christmas Tree") : _S("Requires an available Snow Fir"));
 +	}
-+	else if (aUseSeedType == SEED_FESTIVAL_MARIGOLD && !PlantingRequirementsMet(aUseSeedType))
++	else if ((aUseSeedType == SEED_FESTIVAL_MARIGOLD || aUseSeedType == SEED_ANTHURIUM_RADAR) && !PlantingRequirementsMet(aUseSeedType))
 +	{
-+		mToolTip->SetWarningText(_S("Limit one Festival Marigold"));
++		mToolTip->SetWarningText(_S("Only one of this plant can be on the lawn."));
 +	}
 +	else if (aUseSeedType == SEED_SUN_BOUQUET && !PlantingRequirementsMet(aUseSeedType))
 +	{
@@ -5343,7 +5343,7 @@ index a73314a..e2c6ea4 100644
  		}
  
  		if (aGridItem->mGridItemType == GridItemType::GRIDITEM_CRATER && mApp->mGameScene == GameScenes::SCENE_PLAYING)
-@@ -11804,6 +14640,35 @@ bool Board::PlantingRequirementsMet(SeedType theSeedType)
+@@ -11804,6 +14640,36 @@ bool Board::PlantingRequirementsMet(SeedType theSeedType)
  	case SeedType::SEED_GLOOMSHROOM:		return CountPlantByType(SeedType::SEED_FUMESHROOM);
  	case SeedType::SEED_CATTAIL:			return CountEmptyPotsOrLilies(SeedType::SEED_LILYPAD);
  	case SeedType::SEED_WINTERMELON:		return CountPlantByType(SeedType::SEED_MELONPULT);
@@ -5356,8 +5356,9 @@ index a73314a..e2c6ea4 100644
 +				return true;
 +		return false;
 +	}
++	case SEED_ANTHURIUM_RADAR:
 +	case SEED_FESTIVAL_MARIGOLD:
-+		return CountPlantByType(SEED_FESTIVAL_MARIGOLD) == 0;
++		return CountPlantByType(theSeedType) == 0;
 +	case SeedType::SEED_EASTER_EGG_PULT:
 +	case SeedType::SEED_HALLOWEEN_LANTERN:
 +	case SeedType::SEED_CHRISTMAS_TREE:
@@ -20375,7 +20376,7 @@ index 44a6c1d..909ca37 100644
  		g->SetColor(Color::White);
  		g->SetColorizeImages(false);
  		g->ClearClipRect();
-@@ -846,7 +1105,31 @@ void SeedPacket::MouseDown(int x, int y, int theClickCount)
+@@ -846,7 +1105,35 @@ void SeedPacket::MouseDown(int x, int y, int theClickCount)
  			{
  				mBoard->DisplayAdvice(_S("[ADVICE_PLANT_NEEDS_REPEATER]"), MessageStyle::MESSAGE_STYLE_HINT_LONG, AdviceType::ADVICE_PLANT_NEEDS_REPEATER);
  			}
@@ -20397,6 +20398,10 @@ index 44a6c1d..909ca37 100644
 +				const SexyString aHint = mBoard->CountPlantByType(SEED_SUN_BOUQUET) ? _S("Only one Sun Bouquet at a time.") :
 +					_S("Plant on a Sun-Praying Lily when at least five are on the lawn.");
 +				mBoard->DisplayAdvice(aHint, MessageStyle::MESSAGE_STYLE_HINT_LONG, AdviceType::ADVICE_NONE);
++			}
++			else if (aUseSeedType == SEED_FESTIVAL_MARIGOLD || aUseSeedType == SEED_ANTHURIUM_RADAR)
++			{
++				mBoard->DisplayAdvice(_S("Only one of this plant can be on the lawn."), MESSAGE_STYLE_HINT_LONG, ADVICE_NONE);
 +			}
 +			else if (Plant::IsTrellisUpgrade(aUseSeedType))
 +			{
