@@ -109,6 +109,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 ## 最近更新
 
+- **2026-12-16 · 红掌指挥动效**　在[蜂兰试玩](current/Start-BeeOrchid-Test.cmd)种下红掌。蜂兰自动追击时花冠抬起，穗尖连续发出金弧。手动接管最后一株后，信号停止，花冠落回。叶片始终保持原来的轻摆。
 - **2026-12-16 · 金卡限种提示**　[红掌试玩](current/Start-AnthuriumRadar-Test.cmd)开局已有一株红掌，冷却结束后红掌卡仍会保持暗色。铲除红掌后，阳光充足且冷却完毕时即可再次拿起。
 - **2026-12-16 · 红掌全场指挥**　红掌种在角落也能指挥全场的蜂兰、爆竹、玉米加农炮、黄金间碧竹和日冕猪笼草。可在[夜间草坪](current/Start-BeeOrchid-Test.cmd)和[夜屋顶](current/Start-AnthuriumRadar-Test.cmd)分开放置测试。
 - **2026-12-16 · 红掌指挥蜂兰**　在[蜂兰试玩](current/Start-BeeOrchid-Test.cmd)或[红掌试玩](current/Start-AnthuriumRadar-Test.cmd)中，红掌会给空闲蜂兰指定目标。玩家可以随时改点，手动目标死亡或丢失后红掌再接管。

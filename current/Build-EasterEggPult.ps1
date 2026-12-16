@@ -437,7 +437,7 @@ function Copy-AnthuriumArt {
     $source = Join-Path $PSScriptRoot 'art/anthurium-radar'
     $dest = Join-Path $binDir 'extension/images/anthurium-radar'
     [IO.Directory]::CreateDirectory($dest) | Out-Null
-    foreach ($name in 'idle.png', 'signal.png') {
+    foreach ($name in 'idle.png', 'foliage.png', 'control.png') {
         Copy-Item -LiteralPath (Join-Path $source $name) -Destination $dest -Force
     }
 }

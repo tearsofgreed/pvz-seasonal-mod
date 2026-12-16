@@ -8,7 +8,7 @@ using System.Runtime.InteropServices;
 internal static class BuildFrames
 {
 
-    const int Cell=160, Columns=8, Canvas=1254;
+    const int Cell=160, ControlCell=192, Columns=8, Canvas=1254;
     const float ArtScale=.90f, ArtLeft=.065f, ArtTop=.048f;
     const float TipX=895, TipY=462;
     static readonly Rectangle Flower=new Rectangle(138,27,980,833);
@@ -111,77 +111,93 @@ internal static class BuildFrames
     static float F(double n) { return (float)n; }
     static byte Opacity(double n) { return (byte)Math.Round(Math.Min(255,Math.Max(0,n))); }
 
-    // Timings, spacing and strokes of the original three gold pulses, authored
-    // on a 320px supersampled cell. The overlay origin follows the live spadix.
-    static void Signal(Graphics g, Bitmap spike, double seconds)
+    static double Frac(double a){return a-Math.Floor(a);}
+    static void Glow(Graphics g, float x,float y,float rx,float ry,Color c)
     {
-        g.TranslateTransform(Cell,Cell);
-        float units=2*Cell*ArtScale/Canvas;
-        var state=g.Save();
-        g.ScaleTransform(units,units);
-        g.TranslateTransform(-TipX,-TipY);
-        double time=1.48+seconds;
-        float glow=(float)(Ramp(1.46,1.57,time)*(.23+.77*(1-Ramp(1.64,2,time))));
+        using(var path=new GraphicsPath()){
+            path.AddEllipse(x-rx,y-ry,2*rx,2*ry);
+            using(var b=new PathGradientBrush(path)){
+                b.CenterPoint=new PointF(x,y);
+                b.CenterColor=c;
+                b.SurroundColors=new[]{Color.FromArgb(0,c)};
+                b.Blend=new Blend{Positions=new[]{0f,.27f,.58f,1f},Factors=new[]{0f,.13f,.55f,1f}};
+                g.FillPath(b,path);
+            }
+        }
+    }
+    static void Arc(Graphics g, double progress,double amount)
+    {
+        if(amount<.006)return;
+        float d=F(70+540*progress), h=F(69+174*progress);
+        using(var line=new GraphicsPath()){
+            line.AddBezier(d-.43f*h,-h,d+.14f*h,-.52f*h,d+.14f*h,.52f*h,d-.43f*h,h);
+            Action<float,int,int,int,int> stroke=(w,a,r,gr,b)=>{
+                using(var p=new Pen(Color.FromArgb(Opacity(a*amount),r,gr,b),w)){
+                    p.StartCap=p.EndCap=LineCap.Round;g.DrawPath(p,line);
+                }
+            };
+            stroke(59,34,255,167,23);stroke(44,78,255,150,8);
+            stroke(32,236,196,84,12);stroke(24,255,255,184,27);
+            stroke(13,255,255,238,119);stroke(6,246,255,255,225);
+        }
+    }
+    static void Broadcast(Graphics g,Bitmap spike,double cycle,double call)
+    {
+        double lum=.15+.85*call;
         var tint=new ColorMatrix();
         tint.Matrix00=tint.Matrix11=tint.Matrix22=0;
-        tint.Matrix40=1; tint.Matrix41=.98f; tint.Matrix42=.74f;
-        tint.Matrix33=.91f*glow;
-        using(var settings=new ImageAttributes())
-        {
+        tint.Matrix40=1;tint.Matrix41=.965f;tint.Matrix42=.59f;tint.Matrix33=F(.53*lum);
+        using(var settings=new ImageAttributes()){
             settings.SetColorMatrix(tint);
             g.DrawImage(spike,Spike,SpikeSource.X,SpikeSource.Y,SpikeSource.Width,SpikeSource.Height,GraphicsUnit.Pixel,settings);
         }
-        g.Restore(state);
-        g.RotateTransform((float)(Math.Atan2(TipY-548,TipX-599)*180/Math.PI));
-        for (int i = 0; i < 3; i++)
-        {
-            double age = seconds - i * .078;
-            double progress = Math.Max(0, Math.Min(1, age / .47));
-            double amount = Ramp(0, .068, age) * (1 - Ramp(.23, .47, age)) * (1 - .12 * i);
-            if (amount < .035)
-                continue;
-            float offset = 9 + F(69 * progress);
-            float halfHeight = 11 + F(19 * progress);
-            var layout = new RectangleF(offset - 10, -halfHeight, 17, halfHeight * 2);
-            using (var warmEdge = new Pen(Color.FromArgb(Opacity(96 * amount), 243, 135, 46), 7.6f))
-            using (var edge = new Pen(Color.FromArgb(Opacity(230 * amount), 208, 104, 29), 5.3f))
-            using (var light = new Pen(Color.FromArgb(Opacity(255 * amount), 255, 219, 130), 3.8f))
-            using (var core = new Pen(Color.FromArgb(Opacity(182 * amount), 255, 247, 206), 1.15f))
-            {
-                warmEdge.StartCap = warmEdge.EndCap = LineCap.Round;
-                edge.StartCap = edge.EndCap = LineCap.Round;
-                light.StartCap = light.EndCap = LineCap.Round;
-                core.StartCap = core.EndCap = LineCap.Round;
-                g.DrawArc(warmEdge, layout, -61, 122);
-                g.DrawArc(edge, layout, -59, 118);
-                g.DrawArc(light, layout, -57, 114);
-                g.DrawArc(core, layout, -51, 102);
-            }
+        g.TranslateTransform(TipX-12,TipY-2);g.RotateTransform(-16.5f);
+        Glow(g,0,0,190,165,Color.FromArgb(Opacity(168*lum),255,180,0));
+        Glow(g,0,0,95,78,Color.FromArgb(Opacity(228*lum),255,244,113));
+        Glow(g,0,0,54,48,Color.FromArgb(Opacity(245*lum),255,255,241));
+        for(int i=0;i<3;i++){
+            double t=Frac(cycle-i*.184);
+            if(t>.78)continue;
+            double a=Ramp(0,.086,t)*(1-Ramp(.43,.78,t));
+            Arc(g,t/.78,a);
         }
-        double glint = Ramp(.012, .076, seconds) * (1 - Ramp(.104, .236, seconds));
-        if (glint > .02)
-        {
-            float extent = F(3 + glint * 6);
-            var flare = new[]
-            {
-                new PointF(-extent, 0), new PointF(-1.7f, -2), new PointF(0, -extent * .71f), new PointF(1.7f, -2),
-                new PointF(extent, 0), new PointF(1.7f, 2), new PointF(0, extent * .71f), new PointF(-1.7f, 2)
-            };
-            using (var star = new SolidBrush(Color.FromArgb(Opacity(243 * glint), 255, 248, 213)))
-                g.FillPolygon(star, flare);
-        }
-
     }
 
-    static void SaveAtlas(string file,int count,Action<Graphics,int> draw)
+    // Control uses an independent clock. The 8 silent poses run in reverse on release.
+    static void Crown(Graphics g, Bitmap flower, Bitmap spike, int frame)
     {
-        using(var sheet=new Bitmap(Columns*Cell,(count+Columns-1)/Columns*Cell))
+        bool lifting=frame<8;
+        int loop= lifting ? 0 : frame-8;
+        double phase=loop/52.0, cycle=Frac(loop/26.0);
+        double active=lifting ? Smooth((frame+1)/9.0) : 1;
+        double voice=Frac(cycle+.055);
+        double call=Ramp(0,.17,voice)*(1-Ramp(.21,.81,voice));
+        double dx,lift,angle;
+        Body(phase,out dx,out lift,out angle);
+        // Pad only the top and right for the expanding arcs. The collar stays
+        // registered with the original leaf layer, without scaling the flower.
+        g.TranslateTransform(2*Cell*ArtLeft,2*(Cell*ArtTop+ControlCell-Cell));
+        g.ScaleTransform(2*Cell*ArtScale/Canvas,2*Cell*ArtScale/Canvas);
+        g.TranslateTransform(F(530+dx+active*(38+6*call)),F(799-lift-active*(29+10*call)));
+        g.RotateTransform(F(angle-active*(8.6+2.3*call)));
+        g.TranslateTransform(-530,-799);
+        g.DrawImage(flower,Flower,FlowerSource,GraphicsUnit.Pixel);
+        g.TranslateTransform(599,548);
+        g.RotateTransform(F(-active*(4.5+2*call)));
+        g.TranslateTransform(-599,-548);
+        g.DrawImage(spike,Spike,SpikeSource,GraphicsUnit.Pixel);
+        if(!lifting) Broadcast(g,spike,cycle,call);
+    }
+
+    static void SaveAtlas(string file,int cell,int count,Action<Graphics,int> draw)
+    {
+        using(var sheet=new Bitmap(Columns*cell,(count+Columns-1)/Columns*cell))
         using(var output=Graphics.FromImage(sheet))
         {
             Configure(output);
             for(int i=0;i<count;i++)
             {
-                using(var frame=new Bitmap(2*Cell,2*Cell))
+                using(var frame=new Bitmap(2*cell,2*cell))
                 {
                     using(var g=Graphics.FromImage(frame))
                     {
@@ -189,7 +205,7 @@ internal static class BuildFrames
                         g.SmoothingMode=SmoothingMode.AntiAlias;
                         draw(g,i);
                     }
-                    output.DrawImage(frame,new Rectangle((i%Columns)*Cell,(i/Columns)*Cell,Cell,Cell));
+                    output.DrawImage(frame,new Rectangle((i%Columns)*cell,(i/Columns)*cell,cell,cell));
                 }
             }
             sheet.Save(file,ImageFormat.Png);
@@ -204,7 +220,7 @@ internal static class BuildFrames
         using(var spike=new Bitmap(Path.Combine(args[0],"spadix.png")))
         {
             var rest=new Pixels(leaves);
-            SaveAtlas(Path.Combine(args[1],"idle.png"),52,(g,i)=>{
+            SaveAtlas(Path.Combine(args[1],"idle.png"),Cell,52,(g,i)=>{
                 double phase=i/52.0;
                 using(var layer=Warp(rest,720,(x,y)=>RestPose(x,y,phase)))
                 {
@@ -213,7 +229,17 @@ internal static class BuildFrames
                     DrawPlant(g,layer,flower,spike,phase);
                 }
             });
-            SaveAtlas(Path.Combine(args[1],"signal.png"),16,(g,i)=>Signal(g,spike,i*.04));
+            // Use exactly the idle leaf motion throughout the command. No extra
+            // deformation or face movement is applied when the crown lifts.
+            SaveAtlas(Path.Combine(args[1],"foliage.png"),Cell,52,(g,i)=>{
+                using(var layer=Warp(rest,720,(x,y)=>RestPose(x,y,i/52.0)))
+                {
+                    g.TranslateTransform(2*Cell*ArtLeft,2*Cell*ArtTop);
+                    g.ScaleTransform(2*Cell*ArtScale/Canvas,2*Cell*ArtScale/Canvas);
+                    g.DrawImage(layer,new Rectangle(0,0,Canvas,Canvas));
+                }
+            });
+            SaveAtlas(Path.Combine(args[1],"control.png"),ControlCell,60,(g,i)=>Crown(g,flower,spike,i));
         }
     }
 }
