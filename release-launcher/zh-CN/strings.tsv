@@ -1,8 +1,8 @@
 # 方括号内为资源键，其余为界面中的固定原文。使用 UTF-8，制表符分隔。
 Bee Orchid	蜂兰
-Click Bee Orchid, then aim anywhere. It pursues the zombie nearest your click. If the target dies or is lost, it returns and waits.	先点蜂兰，再用准星点击场上任意位置。蜂兰持续追击离落点最近的僵尸。目标死亡或丢失后，飞回茎上等待下一次指令。
+Click Bee Orchid and aim to override Anthurium Radar. It pursues the nearest zombie to your click until the target dies or is lost.	先点蜂兰，再点场上任意位置，锁定离落点最近的僵尸。手动指令优先，目标死亡或丢失后，附近的红掌才会重新指挥。
 Anthurium Radar	红掌
-Directs ready artillery in a 3x3 area and starts Sun Corona at its usual sun cost. Limit one.	自动指挥周围九宫格内的爆竹、玉米加农炮和黄金间碧竹，也可按原有费用启动日冕猪笼草。全场限一株。
+Directs ready artillery and idle Bee Orchids in a 3x3 area. Starts Sun Corona at its usual sun cost. Limit one.	自动指挥九宫格内的爆竹、玉米加农炮、黄金间碧竹和空闲蜂兰，也可按原有费用启动日冕猪笼草。全场限一株。
 Golden Bamboo Mortar	黄金间碧竹
 Click the mortar, then a tile to aim. Empty tubes keep firing shoots. Plant a Bamboo Firecracker on the mortar to load one tube. Each confirmed target fires one loaded firecracker.	点本体再点草坪格，空筒会持续向该格发笋。把爆竹鞭炮种在本体上，每枚占一筒，最多三枚。每次确认选点时优先发射一枚爆竹。
 [PEASHOOTER]	豌豆射手

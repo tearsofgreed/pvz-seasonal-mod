@@ -622,11 +622,11 @@ index 68acb41..d0477d3 100644
 -        return _S("Wind or a Blover scatters eight seeds downwind. Each bursts like a Cherry Bomb on landing. Dandelion disappears after releasing them.");
 +        return ChineseCampaign::Text(_S("Wind or a Blover scatters eight seeds downwind. Each bursts like a Cherry Bomb on landing. Dandelion disappears after releasing them."));
      if (theSeedType == SEED_BEE_ORCHID)
--        return _S("Click Bee Orchid, then aim anywhere. It pursues the zombie nearest your click. If the target dies or is lost, it returns and waits.");
-+        return ChineseCampaign::Text(_S("Click Bee Orchid, then aim anywhere. It pursues the zombie nearest your click. If the target dies or is lost, it returns and waits."));
+-        return _S("Click Bee Orchid and aim to override Anthurium Radar. It pursues the nearest zombie to your click until the target dies or is lost.");
++        return ChineseCampaign::Text(_S("Click Bee Orchid and aim to override Anthurium Radar. It pursues the nearest zombie to your click until the target dies or is lost."));
      if (theSeedType == SEED_ANTHURIUM_RADAR)
--        return _S("Directs ready artillery in a 3x3 area and starts Sun Corona at its usual sun cost. Limit one.");
-+        return ChineseCampaign::Text(_S("Directs ready artillery in a 3x3 area and starts Sun Corona at its usual sun cost. Limit one."));
+-        return _S("Directs ready artillery and idle Bee Orchids in a 3x3 area. Starts Sun Corona at its usual sun cost. Limit one.");
++        return ChineseCampaign::Text(_S("Directs ready artillery and idle Bee Orchids in a 3x3 area. Starts Sun Corona at its usual sun cost. Limit one."));
      if (theSeedType == SEED_GOLDEN_BAMBOO)
 -        return _S("Click the mortar, then a tile to aim. Empty tubes keep firing shoots. Plant a Bamboo Firecracker on the mortar to load one tube. Each confirmed target fires one loaded firecracker.");
 +        return ChineseCampaign::Text(_S("Click the mortar, then a tile to aim. Empty tubes keep firing shoots. Plant a Bamboo Firecracker on the mortar to load one tube. Each confirmed target fires one loaded firecracker."));

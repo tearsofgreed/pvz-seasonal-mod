@@ -1532,7 +1532,7 @@ index a73314a..e2c6ea4 100644
 +	}
 +	else if (GetAdventureEditorPreviewId() == BEE_ORCHID_PREVIEW)
 +	{
-+		const SeedType cards[] = { SEED_BEE_ORCHID, SEED_WALLNUT, SEED_SUNFLOWER, SEED_SNOWPEA, SEED_CHERRYBOMB };
++		const SeedType cards[] = { SEED_BEE_ORCHID, SEED_WALLNUT, SEED_SUNFLOWER, SEED_SNOWPEA, SEED_CHERRYBOMB, SEED_ANTHURIUM_RADAR };
 +		for (int i = 0; i < static_cast<int>(std::size(cards)); ++i)
 +			mSeedBank->mSeedPackets[i].SetPacketType(cards[i]);
 +		NewPlant(1, 2, SEED_BEE_ORCHID, SEED_NONE);
@@ -1540,7 +1540,7 @@ index a73314a..e2c6ea4 100644
 +	else if (GetAdventureEditorPreviewId() == ANTHURIUM_RADAR_PREVIEW)
 +	{
 +		const SeedType cards[] = { SEED_ANTHURIUM_RADAR, SEED_BAMBOO_FIRECRACKER, SEED_GOLDEN_BAMBOO,
-+			SEED_SUN_PITCHER, SEED_SUN_CORONA, SEED_WALLNUT, SEED_FLOWERPOT };
++			SEED_SUN_PITCHER, SEED_SUN_CORONA, SEED_WALLNUT, SEED_FLOWERPOT, SEED_BEE_ORCHID };
 +		for (int i = 0; i < static_cast<int>(std::size(cards)); ++i)
 +			mSeedBank->mSeedPackets[i].SetPacketType(cards[i]);
 +		for (const auto& position : {std::pair<int, int>(2,1), {3,1}, {2,2}, {3,2}, {1,3}})
@@ -5088,15 +5088,17 @@ index a73314a..e2c6ea4 100644
  		}
  
  		AddZombie(ZombieType::ZOMBIE_BOBSLED, Zombie::ZOMBIE_WAVE_DEBUG);
-@@ -10798,6 +13544,22 @@ bool Board::HasConveyorBeltSeedBank()
+@@ -10798,6 +13544,24 @@ bool Board::HasConveyorBeltSeedBank()
  //0x41BEE0
  int Board::GetNumSeedsInBank()
  {
 +	if (IsLargePoolPreview(mApp))
 +		return 5;
 +	if (GetAdventureEditorPreviewId() == ANTHURIUM_RADAR_PREVIEW)
-+		return 7;
-+	if (GetAdventureEditorPreviewId() == BEE_ORCHID_PREVIEW || GetAdventureEditorPreviewId() == GoldenBamboo::Preview || GetAdventureEditorPreviewId() == FlyingUmbrella::Preview)
++		return 8;
++	if (GetAdventureEditorPreviewId() == BEE_ORCHID_PREVIEW)
++		return 6;
++	if (GetAdventureEditorPreviewId() == GoldenBamboo::Preview || GetAdventureEditorPreviewId() == FlyingUmbrella::Preview)
 +		return 5;
 +	if (Dandelion::IsPreview(GetAdventureEditorPreviewId()) || Cotton::IsPreview(GetAdventureEditorPreviewId()))
 +		return 5;
@@ -10456,7 +10458,7 @@ index bb57b45..425bc7c 100644
  
      if (mSeedType == SeedType::SEED_IMITATER)
      {
-@@ -3108,44 +3687,627 @@ void Plant::UpdateBowling()
+@@ -3108,44 +3687,641 @@ void Plant::UpdateBowling()
      }
  }
  
@@ -10835,7 +10837,7 @@ index bb57b45..425bc7c 100644
 +    constexpr int OrchidHitInterval = 90;
 +    constexpr int OrchidDamage = 60;
 +
-+    // Only acquire on command. A closer arrival never steals a live lock.
++    // A closer arrival never steals a live lock.
 +    bool OrchidCanTrack(Zombie& z)
 +    {
 +        constexpr unsigned mask = (1U << DAMAGES_GROUND) | (1U << DAMAGES_FLYING) | (1U << DAMAGES_OFF_GROUND);
@@ -10921,7 +10923,7 @@ index bb57b45..425bc7c 100644
 +
 +void Plant::AimOrchid(int x, int y)
 +{
-+    // Only a confirmed click can acquire a target. Never reuse a previous aim point.
++    // Both player and radar orders select once, without storing a persistent aim point.
 +    mTargetZombieID = FindOrchidLock(*mBoard, x, y);
 +}
 +
@@ -10929,7 +10931,8 @@ index bb57b45..425bc7c 100644
 +{
 +    auto& f = mOrchid;
 +    if (f.cooldown > 0) --f.cooldown;
-+    if (!f.airborne && mTargetZombieID == ZOMBIEID_NULL) return;
++    const bool scan = IsRadarScanTick(*this);
++    if (!f.airborne && mTargetZombieID == ZOMBIEID_NULL && !scan) return;
 +    if (NotOnGround() || mOnBungeeState != NOT_ON_BUNGEE ||
 +        (mTileLayer == PLANT_TILE_LAYER_LOWER && mBoard->GetTrellisAt(mPlantCol, mRow)))
 +    {
@@ -10941,9 +10944,22 @@ index bb57b45..425bc7c 100644
 +    Zombie* z = mBoard->ZombieTryToGet(mTargetZombieID);
 +    if (!z || !OrchidCanTrack(*z))
 +    {
++        // Reassign only an expired lock or an idle flower. Never interrupt the player's crosshair.
++        const bool lost = mTargetZombieID != ZOMBIEID_NULL;
 +        mTargetZombieID = ZOMBIEID_NULL;
-+        if (!f.airborne) return;
-+        z = nullptr; // Fly home until the player gives another order.
++        z = nullptr;
++        if ((lost || scan) && mBoard->mSelectedFlyingUmbrella != mBoard->mPlants.DataArrayGetID(this))
++        {
++            Plant* radar = FindRadarController(*this);
++            RadarTarget target{};
++            if (radar && FindRadarTarget(*mBoard, 0, false, target))
++            {
++                AimOrchid(target.x, target.y);
++                z = mBoard->ZombieTryToGet(mTargetZombieID);
++                if (z) radar->mStateCountdown = RadarPulseTicks;
++            }
++        }
++        if (!z && !f.airborne) return;
 +    }
 +
 +    const float homeX = mX + 47.0f;
@@ -16775,9 +16791,9 @@ index bb57b45..425bc7c 100644
 +    if (theSeedType == SEED_DANDELION)
 +        return _S("Wind or a Blover scatters eight seeds downwind. Each bursts like a Cherry Bomb on landing. Dandelion disappears after releasing them.");
 +    if (theSeedType == SEED_BEE_ORCHID)
-+        return _S("Click Bee Orchid, then aim anywhere. It pursues the zombie nearest your click. If the target dies or is lost, it returns and waits.");
++        return _S("Click Bee Orchid and aim to override Anthurium Radar. It pursues the nearest zombie to your click until the target dies or is lost.");
 +    if (theSeedType == SEED_ANTHURIUM_RADAR)
-+        return _S("Directs ready artillery in a 3x3 area and starts Sun Corona at its usual sun cost. Limit one.");
++        return _S("Directs ready artillery and idle Bee Orchids in a 3x3 area. Starts Sun Corona at its usual sun cost. Limit one.");
 +    if (theSeedType == SEED_GOLDEN_BAMBOO)
 +        return _S("Click the mortar, then a tile to aim. Empty tubes keep firing shoots. Plant a Bamboo Firecracker on the mortar to load one tube. Each confirmed target fires one loaded firecracker.");
 +    if (theSeedType == SEED_COTTON)
@@ -27511,7 +27527,7 @@ index c7fd21a..8ff19f2 100644
  		return maxPlants;
  	}
  
-@@ -3597,6 +4278,114 @@ int LawnApp::GetSeedsAvailable()
+@@ -3597,6 +4278,115 @@ int LawnApp::GetSeedsAvailable()
  //0x453B20
  bool LawnApp::HasSeedType(SeedType theSeedType)
  {
@@ -27521,9 +27537,10 @@ index c7fd21a..8ff19f2 100644
 +		return true;
 +	if ((theSeedType == SEED_CANDLE_KONJAC || theSeedType == SEED_WISP_SAPLING) && aPreview == Ghostfire::Preview)
 +		return true;
-+	if (theSeedType == SEED_BEE_ORCHID && aPreview == BEE_ORCHID_PREVIEW)
++	if ((aPreview == BEE_ORCHID_PREVIEW || aPreview == ANTHURIUM_RADAR_PREVIEW) &&
++		(theSeedType == SEED_BEE_ORCHID || theSeedType == SEED_ANTHURIUM_RADAR))
 +		return true;
-+	if (aPreview == ANTHURIUM_RADAR_PREVIEW && (theSeedType == SEED_ANTHURIUM_RADAR ||
++	if (aPreview == ANTHURIUM_RADAR_PREVIEW && (
 +		theSeedType == SEED_GOLDEN_BAMBOO || theSeedType == SEED_SUN_CORONA || theSeedType == SEED_SUN_PITCHER))
 +		return true;
 +	if (theSeedType == SEED_GOLDEN_BAMBOO && aPreview == GoldenBamboo::Preview)
