@@ -1,0 +1,11 @@
+PVZ-ADVENTURE 2
+level	91055	0	5	5000	0	-1	0	8	0	0	0	0	Lion Dance - Three Carriers
+wave	1	107
+wave	2	107	0
+wave	3	107	2	107
+wave	3	107	0	4
+wave	3	107	107	2
+wave	4	107	4	107	2
+wave	3	107	107	107
+wave	6	1	107	4	107	2	107
+board	0	0
