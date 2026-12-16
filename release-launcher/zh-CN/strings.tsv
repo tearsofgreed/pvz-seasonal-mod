@@ -1,6 +1,6 @@
 # 方括号内为资源键，其余为界面中的固定原文。使用 UTF-8，制表符分隔。
 Bee Orchid	蜂兰
-Click the plant, then a tile. Locks onto the closest zombie to your click in the 3x3 area and follows it beyond the area. Returns when no targets remain.	先点蜂兰，再点草坪。它会锁定九宫格内离落点最近的僵尸，追出范围也不放弃。失去目标后重新搜寻，没有目标就飞回茎上休息。
+Click Bee Orchid, then aim anywhere on the field. It locks onto the zombie nearest the point and returns when the field is clear.	先点蜂兰，再用准星点击场上任意位置。蜂兰锁定离落点最近的僵尸，持续追击。场上没有目标时飞回茎上休息。
 Anthurium Radar	红掌
 Directs ready artillery in a 3x3 area and starts Sun Corona at its usual sun cost. Limit one.	自动指挥周围九宫格内的爆竹、玉米加农炮和黄金间碧竹，也可按原有费用启动日冕猪笼草。全场限一株。
 Golden Bamboo Mortar	黄金间碧竹

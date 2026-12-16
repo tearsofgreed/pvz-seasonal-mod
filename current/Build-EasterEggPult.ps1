@@ -445,7 +445,7 @@ function Copy-BeeOrchidArt {
     $source = Join-Path $PSScriptRoot 'art/bee-orchid'
     $dest = Join-Path $binDir 'extension/images/bee-orchid'
     [IO.Directory]::CreateDirectory($dest) | Out-Null
-    foreach ($name in 'base.png', 'flight.png') {
+    foreach ($name in 'base.png', 'flight.png', 'base-lilac.png', 'flight-lilac.png', 'base-white.png', 'flight-white.png') {
         Copy-Item -LiteralPath (Join-Path $source $name) -Destination $dest -Force
     }
 }
