@@ -10,8 +10,8 @@ function ellipse(x,y,w,h,col){g.beginPath();g.ellipse(x,y,w,h,0,0,tau);g.fillSty
 function eyelids(t){
  const blink=range(t,1.44-.104,1.44+.144,.094);
  if(blink<=0)return;
- g.save();g.shadowColor='transparent';g.shadowBlur=0;g.shadowOffsetY=0;g.scale(29.8/1019,37.5/1254);g.translate(-618.5,-627);
- for(const [cx,cy,rx,ry,c1,c2] of [[589,627,36,55,'#ffde73','#ffc239'],[736.5,631,24,43,'#ffca43','#f7ae1e']]){
+ g.save();g.shadowColor='transparent';g.shadowBlur=0;g.shadowOffsetY=0;g.scale(29.8/650,37.5/724);g.translate(-325,-362);
+ for(const [cx,cy,rx,ry,c1,c2] of [[300,361,19,29,'#ffda5e','#ffc22c'],[385,363,15,25,'#ffcb38','#f6ab13']]){
   g.save();g.translate(cx,cy);g.beginPath();g.ellipse(0,0,rx+3,ry+3,0,0,tau);g.clip();
   let paint=g.createLinearGradient(-rx,-ry,rx,ry);paint.addColorStop(0,c1);paint.addColorStop(1,c2);
   g.fillStyle=paint;g.fillRect(-rx-4,-ry-4,2*rx+8,2*ry+8);
@@ -20,7 +20,7 @@ function eyelids(t){
    g.beginPath();g.ellipse(0,1,rx*.935,ry*.96*open,0,0,tau);g.fillStyle='#140c00';g.fill();
    if(open>.58)ellipse(-rx*.13,-ry*.55*open,rx*.195,rx*.195,'white')
   }else{
-   g.beginPath();g.moveTo(-rx*.8,5);g.quadraticCurveTo(0,-10,rx*.8,5);g.strokeStyle='#492309';g.lineCap='round';g.lineWidth=9;g.stroke()
+   g.beginPath();g.moveTo(-rx*.8,5);g.quadraticCurveTo(0,-10,rx*.8,5);g.strokeStyle='#492309';g.lineCap='round';g.lineWidth=5;g.stroke()
   }
   g.restore()
  }
@@ -38,24 +38,56 @@ function flower(x,y,t=0,air=0,rot=0,sz=1){
  stamp(art[1],0,0,b.core[0],b.core[1]);if (!air) eyelids(t);g.restore()
 }
 
+// Composite at high resolution before minifying. One bilinear lookup can miss
+// most of a thin contour when the source is 8–20 times larger than its cel.
+// Average coverage and premultiplied colour separately to avoid dark fringes.
+function renderAtlas(width,height,count,draw){
+ const samples=8
+ const atlas=createCanvas(width*8,height*Math.ceil(count/8))
+ const dest=atlas.getContext('2d')
+ const tile=createCanvas(width*samples,height*samples)
+ g=tile.getContext('2d')
+ const cel=dest.createImageData(width,height)
+ for(let k=0;k<count;k++){
+  g.clearRect(0,0,tile.width,tile.height)
+  g.save()
+  g.scale(samples,samples)
+  draw(k)
+  g.restore()
+  const src=g.getImageData(0,0,tile.width,tile.height).data
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+   let r=0,green=0,b=0,a=0
+   for(let j=0;j<samples;j++){
+    let i=((y*samples+j)*tile.width+x*samples)*4
+    for(let end=i+4*samples;i<end;i+=4){
+     const alpha=src[i+3]
+     r+=src[i]*alpha;green+=src[i+1]*alpha;b+=src[i+2]*alpha;a+=alpha
+    }
+   }
+   const idx=(y*width+x)*4
+   cel.data[idx]=a?r/a:0
+   cel.data[idx+1]=a?green/a:0
+   cel.data[idx+2]=a?b/a:0
+   cel.data[idx+3]=a/(samples*samples)
+  }
+  dest.putImageData(cel,k%8*width,Math.floor(k/8)*height)
+ }
+ return atlas
+}
+
 async function main(){
  const [stem,leaves,left,face,right]=await Promise.all(['stem','leaves','left','face','right'].map(n=>loadImage(path.join(__dirname,n+'.png'))))
  petals=[left,face,right]
  fs.mkdirSync(out,{recursive:true})
- const base=createCanvas(1280,1536)
- g=base.getContext('2d');g.imageSmoothingQuality='high'
- for(let k=0;k<64;k++){
+ const base=renderAtlas(160,192,64,k=>{
   const ph=tau*(k%32)/32,L=109-.9*c(ph*2),sway=.047*s(ph)+.016*s(2*ph+.2)+(k<32?.032:0)
-  g.save();g.translate(k%8*160+80,Math.floor(k/8)*192+176);g.scale(1.38,1.38)
+  g.translate(80,176);g.scale(1.38,1.38)
   g.save();g.translate(0,-15);g.rotate(sway);stamp(stem,0,0,28,L,.59,1);g.restore()
   if(k<32)flower(8.4+.564*L*s(sway),-15-.564*L*c(sway)+8*s(sway),T*k/32,0,.055*s(ph))
   g.rotate(-.016*s(ph+.3));stamp(leaves,0,0,83,36-1.1*c(ph-.5),.5,1)
-  g.restore()
- }
+ })
  fs.writeFileSync(path.join(out,'base.png'),base.toBuffer('image/png'))
- const flight=createCanvas(896,192)
- g=flight.getContext('2d');g.imageSmoothingQuality='high'
- for(let k=0;k<12;k++)flower(k%8*112+56,Math.floor(k/8)*96+48,1.45+k/(12*4.5),1,0,1.64)
+ const flight=renderAtlas(112,96,12,k=>flower(56,48,1.45+k/(12*4.5),1,0,1.64))
  fs.writeFileSync(path.join(out,'flight.png'),flight.toBuffer('image/png'))
 }
 main().catch(e=>{console.error(e);process.exitCode=1})
