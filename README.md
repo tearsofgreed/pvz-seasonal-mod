@@ -8,7 +8,7 @@
 | 接着上次的工作 | 查[待验证事项与设计备选](docs/后续开发.md)，对照[已有测试记录](docs/测试与发布.md)选择复测入口。 |
 | 玩正式冒险 | 完成下方「首次构建」，双击根目录的 [Start-Mod.cmd](Start-Mod.cmd)，在主菜单进入「冒险模式」。 |
 | 试竹子迫击炮 | 双击 [Start-GoldenBamboo-Test.cmd](current/Start-GoldenBamboo-Test.cmd)。拿第二张爆竹卡点第 3 行第 2 列的黄金间碧竹，每次装一筒，最多三筒。点本体再点目标格，会优先打出一枚爆竹。空筒持续向目标发笋，右键可取消选点。 |
-| 试玩蜂兰 | 双击 [Start-BeeOrchid-Test.cmd](current/Start-BeeOrchid-Test.cmd)。点第 3 行第 2 列的蜂兰，再用玉米加农炮准星点击场上任意位置。蜂兰锁定全场离落点最近的僵尸，直到目标丢失、死亡或重新指定。 |
+| 试玩蜂兰 | 双击 [Start-BeeOrchid-Test.cmd](current/Start-BeeOrchid-Test.cmd)。点第 3 行第 2 列的蜂兰，再用玉米加农炮准星点击场上任意位置。蜂兰追击离落点最近的僵尸。目标死亡或丢失后飞回茎上，等你再次指挥。 |
 | 试玩醒狮红掌 | 双击 [Start-AnthuriumRadar-Test.cmd](current/Start-AnthuriumRadar-Test.cmd)。红掌会指挥周围九宫格内的武器。屋顶已摆好玉米加农、黄金间碧竹和日冕猪笼草，把爆竹种进范围内或装进竹筒就能测试自动选点。 |
 | 查看金卡与万寿菊 | 双击 [Start-FestivalMarigold-Test.cmd](current/Start-FestivalMarigold-Test.cmd)。绿底可直接种，紫底需升级。金属包边和循环扫光标识金卡。 |
 | 试玩烟花屋顶 6-1 | 双击 [Start-6-1.cmd](current/Start-6-1.cmd)。第 10 波首旗清完后开始封路，叶子保护伞及旋翼莴苣可以护住阵地。 |
@@ -109,6 +109,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 ## 最近更新
 
+- **2026-12-16 · 蜂兰返航**　在[蜂兰试玩](current/Start-BeeOrchid-Test.cmd)中，每次指令只锁定一只僵尸。目标死亡或丢失后，蜂兰会返航待命。返航途中也可以手动改点。
 - **2026-12-16 · 蜂兰**　[夜间草坪试玩](current/Start-BeeOrchid-Test.cmd)支持自由瞄准，点选时不再显示九宫格。每株随机开淡紫、桃粉或白花，花苞同色，命中播放豌豆击中声。[玩法与数值](docs/模组现状.md)
 - **2026-12-15 · 黄金间碧竹**　支架下层的间碧竹暂停发笋和发射爆竹。拆掉支架后恢复，原来的落点和已装爆竹都会保留。[支架规则](docs/模组现状.md)
 - **2026-12-15 · 文档整理**　更新[版本说明](说明文件.md)和[启动指南](docs/构建与启动.md)，按现行章节列出[尚未完成的关卡和实战检查](docs/后续开发.md)。

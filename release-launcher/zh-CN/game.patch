@@ -622,8 +622,8 @@ index 68acb41..d0477d3 100644
 -        return _S("Wind or a Blover scatters eight seeds downwind. Each bursts like a Cherry Bomb on landing. Dandelion disappears after releasing them.");
 +        return ChineseCampaign::Text(_S("Wind or a Blover scatters eight seeds downwind. Each bursts like a Cherry Bomb on landing. Dandelion disappears after releasing them."));
      if (theSeedType == SEED_BEE_ORCHID)
--        return _S("Click Bee Orchid, then aim anywhere on the field. It locks onto the zombie nearest the point and returns when the field is clear.");
-+        return ChineseCampaign::Text(_S("Click Bee Orchid, then aim anywhere on the field. It locks onto the zombie nearest the point and returns when the field is clear."));
+-        return _S("Click Bee Orchid, then aim anywhere. It pursues the zombie nearest your click. If the target dies or is lost, it returns and waits.");
++        return ChineseCampaign::Text(_S("Click Bee Orchid, then aim anywhere. It pursues the zombie nearest your click. If the target dies or is lost, it returns and waits."));
      if (theSeedType == SEED_ANTHURIUM_RADAR)
 -        return _S("Directs ready artillery in a 3x3 area and starts Sun Corona at its usual sun cost. Limit one.");
 +        return ChineseCampaign::Text(_S("Directs ready artillery in a 3x3 area and starts Sun Corona at its usual sun cost. Limit one."));

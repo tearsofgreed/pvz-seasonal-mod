@@ -10456,7 +10456,7 @@ index bb57b45..425bc7c 100644
  
      if (mSeedType == SeedType::SEED_IMITATER)
      {
-@@ -3108,44 +3687,595 @@ void Plant::UpdateBowling()
+@@ -3108,44 +3687,590 @@ void Plant::UpdateBowling()
      }
  }
  
@@ -10842,9 +10842,8 @@ index bb57b45..425bc7c 100644
 +        return !z.mDead && z.IsOnBoard() && !z.IsDeadOrDying() && !z.mMindControlled && z.EffectedByDamage(mask);
 +    }
 +
-+    Zombie* FindOrchidLock(Plant& p)
++    ZombieID FindOrchidLock(Board& board, int aimX, int aimY)
 +    {
-+        Board& board = *p.mBoard;
 +        Zombie* best = nullptr;
 +        int bestDistance = INT_MAX;
 +        Zombie* z = nullptr;
@@ -10857,7 +10856,7 @@ index bb57b45..425bc7c 100644
 +            const int y = body.mY + body.mHeight / 2;
 +            if (body.mX >= BOARD_WIDTH || body.mX + body.mWidth <= 0)
 +                continue;
-+            const int dx = x - p.mTargetX, dy = y - p.mTargetY;
++            const int dx = x - aimX, dy = y - aimY;
 +            const int distance = dx * dx + dy * dy;
 +            if (distance < bestDistance)
 +            {
@@ -10865,8 +10864,7 @@ index bb57b45..425bc7c 100644
 +                best = z;
 +            }
 +        }
-+        p.mTargetZombieID = best ? board.ZombieGetID(best) : ZOMBIEID_NULL;
-+        return best;
++        return best ? board.ZombieGetID(best) : ZOMBIEID_NULL;
 +    }
 +
 +    void DrawOrchidSprite(Graphics* g, Image* image, int frame, int width, int height, float x, float y,
@@ -10890,16 +10888,15 @@ index bb57b45..425bc7c 100644
 +
 +void Plant::AimOrchid(int x, int y)
 +{
-+    mTargetX = x;
-+    mTargetY = y;
-+    FindOrchidLock(*this);
++    // Only a confirmed click can acquire a target. Never reuse a previous aim point.
++    mTargetZombieID = FindOrchidLock(*mBoard, x, y);
 +}
 +
 +void Plant::UpdateOrchid()
 +{
 +    auto& f = mOrchid;
 +    if (f.cooldown > 0) --f.cooldown;
-+    if (mTargetY < 0) return; // Wide-screen lawn coordinates can have negative X.
++    if (!f.airborne && mTargetZombieID == ZOMBIEID_NULL) return;
 +    if (NotOnGround() || mOnBungeeState != NOT_ON_BUNGEE ||
 +        (mTileLayer == PLANT_TILE_LAYER_LOWER && mBoard->GetTrellisAt(mPlantCol, mRow)))
 +    {
@@ -10911,12 +10908,10 @@ index bb57b45..425bc7c 100644
 +    Zombie* z = mBoard->ZombieTryToGet(mTargetZombieID);
 +    if (!z || !OrchidCanTrack(*z))
 +    {
-+        // Stagger idle scans, but resolve a lost target immediately.
-+        if (!f.airborne && mTargetZombieID == ZOMBIEID_NULL && (mBoard->mMainCounter + mPlantCol + mRow) % 8)
-+            return;
-+        z = FindOrchidLock(*this);
++        mTargetZombieID = ZOMBIEID_NULL;
++        if (!f.airborne) return;
++        z = nullptr; // Fly home until the player gives another order.
 +    }
-+    if (!z && !f.airborne) return;
 +
 +    const float homeX = mX + 47.0f;
 +    const float homeY = mY + 21.0f + PlantDrawHeightOffset(mBoard, this, mSeedType, mPlantCol, mRow) + GetLayerDrawOffsetY();
@@ -16743,7 +16738,7 @@ index bb57b45..425bc7c 100644
 +    if (theSeedType == SEED_DANDELION)
 +        return _S("Wind or a Blover scatters eight seeds downwind. Each bursts like a Cherry Bomb on landing. Dandelion disappears after releasing them.");
 +    if (theSeedType == SEED_BEE_ORCHID)
-+        return _S("Click Bee Orchid, then aim anywhere on the field. It locks onto the zombie nearest the point and returns when the field is clear.");
++        return _S("Click Bee Orchid, then aim anywhere. It pursues the zombie nearest your click. If the target dies or is lost, it returns and waits.");
 +    if (theSeedType == SEED_ANTHURIUM_RADAR)
 +        return _S("Directs ready artillery in a 3x3 area and starts Sun Corona at its usual sun cost. Limit one.");
 +    if (theSeedType == SEED_GOLDEN_BAMBOO)
