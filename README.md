@@ -109,6 +109,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 ## 最近更新
 
+- **2026-12-17 · 炮仗车僵尸**　打开[夜屋顶试玩](current/Start-FirecrackerCart-Test.cmd)，看第 2 行的炮仗落地爆炸、第 4 行的炮仗被莴苣弹走。也可以把叶子保护伞升级成旋翼莴苣，调往另一行。编辑器选「炮仗车僵尸」即可单独编排。
+
 - **2026-12-16 · 舞狮僵尸**　打开[舞狮试玩](current/Start-LionDance-Test.cmd)，看第 2 行的西瓜投手打狮头。点第 3 行蜂兰，再点破洞里露出的脸，也可以让第 4 行黄金间碧竹瞄准中排所在格。编辑器选「舞狮僵尸（三人）」可投放整队。
 
 - **2026-12-16 · 红掌指挥动效**　在[蜂兰试玩](current/Start-BeeOrchid-Test.cmd)种下红掌。蜂兰自动追击时花冠抬起，穗尖连续发出金弧。手动接管最后一株后，信号停止，花冠落回。叶片始终保持原来的轻摆。

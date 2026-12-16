@@ -1,0 +1,11 @@
+PVZ-ADVENTURE 2
+level	91056	0	5	5000	0	-1	0	8	0	0	0	0	Firecracker Cart - Umbrella Cover
+wave	1	108
+wave	2	108	0
+wave	3	108	2	108
+wave	3	108	0	4
+wave	3	108	108	2
+wave	4	108	4	108	2
+wave	3	108	22	108
+wave	6	1	108	4	108	2	108
+board	0	0

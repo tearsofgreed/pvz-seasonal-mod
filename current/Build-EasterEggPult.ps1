@@ -346,6 +346,12 @@ function Copy-CanopyZombieArt {
         Copy-Item -LiteralPath (Join-Path $source "$part.png") -Destination $dest -Force
     }
 }
+function Copy-FirecrackerCartArt {
+    $source = Join-Path $PSScriptRoot 'art/firecracker-cart'
+    $dest = Join-Path $binDir 'extension/images/firecracker-cart'
+    [IO.Directory]::CreateDirectory($dest) | Out-Null
+    Copy-Item -Path (Join-Path $source '*.png') -Destination $dest -Force
+}
 function Copy-LionDanceArt {
     $source = Join-Path $PSScriptRoot 'art/lion-dance'
     $dest = Join-Path $binDir 'extension/images/lion-dance'
@@ -585,6 +591,7 @@ Copy-AnthuriumArt
 Copy-BeeOrchidArt
 Copy-CanopyZombieArt
 Copy-LionDanceArt
+Copy-FirecrackerCartArt
 Copy-RabbitZombieArt
 Copy-ChickZombieArt
 Copy-SantaSleighArt
