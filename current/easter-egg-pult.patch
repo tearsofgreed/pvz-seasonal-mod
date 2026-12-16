@@ -10206,7 +10206,7 @@ index bb57b45..425bc7c 100644
      if (mState == PlantState::STATE_UMBRELLA_TRIGGERED)
      {
          if (mStateCountdown == 0)
-@@ -2165,6 +2582,126 @@ void Plant::UpdateUmbrella()
+@@ -2165,6 +2582,123 @@ void Plant::UpdateUmbrella()
  }
  
  //0x461020
@@ -10230,13 +10230,10 @@ index bb57b45..425bc7c 100644
 +            board.mPlants.DataArrayTryToGet(board.mCursorObject->mCobCannonPlantID) == &weapon)
 +            return nullptr;
 +
-+        const int right = weapon.mPlantCol + (weapon.mSeedType == SEED_COBCANNON ? 1 : 0);
 +        Plant* radar = nullptr;
 +        while (board.IteratePlants(radar))
 +            if (radar->mSeedType == SEED_ANTHURIUM_RADAR && radar->IsInPlay() && !radar->mSquished && radar->mBurnedCounter == -1 &&
-+                !radar->NotOnGround() && radar->mOnBungeeState == NOT_ON_BUNGEE &&
-+                abs(radar->mRow - weapon.mRow) <= 1 && radar->mPlantCol >= weapon.mPlantCol - 1 &&
-+                radar->mPlantCol <= right + 1)
++                !radar->NotOnGround() && radar->mOnBungeeState == NOT_ON_BUNGEE)
 +                return radar;
 +        return nullptr;
 +    }
@@ -16793,7 +16790,7 @@ index bb57b45..425bc7c 100644
 +    if (theSeedType == SEED_BEE_ORCHID)
 +        return _S("Click Bee Orchid and aim to override Anthurium Radar. It pursues the nearest zombie to your click until the target dies or is lost.");
 +    if (theSeedType == SEED_ANTHURIUM_RADAR)
-+        return _S("Directs ready artillery and idle Bee Orchids in a 3x3 area. Starts Sun Corona at its usual sun cost. Limit one.");
++        return _S("Directs ready artillery and idle Bee Orchids anywhere on the field. Starts Sun Corona at its usual sun cost. Limit one.");
 +    if (theSeedType == SEED_GOLDEN_BAMBOO)
 +        return _S("Click the mortar, then a tile to aim. Empty tubes keep firing shoots. Plant a Bamboo Firecracker on the mortar to load one tube. Each confirmed target fires one loaded firecracker.");
 +    if (theSeedType == SEED_COTTON)

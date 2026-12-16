@@ -625,8 +625,8 @@ index 68acb41..d0477d3 100644
 -        return _S("Click Bee Orchid and aim to override Anthurium Radar. It pursues the nearest zombie to your click until the target dies or is lost.");
 +        return ChineseCampaign::Text(_S("Click Bee Orchid and aim to override Anthurium Radar. It pursues the nearest zombie to your click until the target dies or is lost."));
      if (theSeedType == SEED_ANTHURIUM_RADAR)
--        return _S("Directs ready artillery and idle Bee Orchids in a 3x3 area. Starts Sun Corona at its usual sun cost. Limit one.");
-+        return ChineseCampaign::Text(_S("Directs ready artillery and idle Bee Orchids in a 3x3 area. Starts Sun Corona at its usual sun cost. Limit one."));
+-        return _S("Directs ready artillery and idle Bee Orchids anywhere on the field. Starts Sun Corona at its usual sun cost. Limit one.");
++        return ChineseCampaign::Text(_S("Directs ready artillery and idle Bee Orchids anywhere on the field. Starts Sun Corona at its usual sun cost. Limit one."));
      if (theSeedType == SEED_GOLDEN_BAMBOO)
 -        return _S("Click the mortar, then a tile to aim. Empty tubes keep firing shoots. Plant a Bamboo Firecracker on the mortar to load one tube. Each confirmed target fires one loaded firecracker.");
 +        return ChineseCampaign::Text(_S("Click the mortar, then a tile to aim. Empty tubes keep firing shoots. Plant a Bamboo Firecracker on the mortar to load one tube. Each confirmed target fires one loaded firecracker."));
