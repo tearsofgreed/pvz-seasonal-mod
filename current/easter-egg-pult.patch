@@ -25202,7 +25202,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
  };
  
  static ZombieType gBossZombieList[] = {  //0x69DE1C
-@@ -88,6 +616,119 @@
+@@ -88,6 +616,123 @@
  }
  
  //0x522510
@@ -25230,12 +25230,16 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
 +            z.DieWithLoot();
 +    }
 +
++    void Advance(Zombie& z, bool ice)
++    {
++        z.mVelX = ice ? .42f : .20f;
++        z.mSummonCounter = (z.mSummonCounter + (ice ? 21 : 10)) % 4200;
++    }
++
 +    void Drive(Zombie& z)
 +    {
 +        // The tip of the front ski is nine pixels inside the frame.
-+        bool ice = z.mBoard->HasBobsledIceAt(z.mPosX + 9.f, z.mRow);
-+        z.mVelX = ice ? .42f : .20f;
-+        z.mSummonCounter = (z.mSummonCounter + (ice ? 21 : 10)) % 4200;
++        Advance(z, z.mBoard->HasBobsledIceAt(z.mPosX + 9.f, z.mRow));
 +    }
 +
 +    void Draw(Zombie& z, Graphics* g)
@@ -25322,7 +25326,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
  Zombie::Zombie()
  {
  }
-@@ -116,6 +757,8 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
+@@ -116,6 +761,8 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
      mShieldRecoilCounter = 0;
      mHelmetRecoilCounter = 0;
      mChilledCounter = 0;
@@ -25331,7 +25335,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      mIceTrapCounter = 0;
      mButteredCounter = 0;
      mMindControlled = false;
-@@ -149,7 +792,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
+@@ -149,7 +796,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
      mScaleZombie = 1.0f;
      mUseLadderCol = -1;
      mShieldHealth = 0;
@@ -25340,7 +25344,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      mAltitude = 0.0f;
      mFlyingHealth = 0;
      mOriginalAnimRate = 0.0f;
-@@ -207,6 +850,13 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
+@@ -207,6 +854,13 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
  
      switch (theType)
      {
@@ -25354,7 +25358,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      case ZombieType::ZOMBIE_NORMAL:  //0x5227E9
      {
          LoadPlainZombieReanim();
-@@ -218,10 +868,70 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
+@@ -218,10 +872,70 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
          LoadPlainZombieReanim();
          break;
  
@@ -25426,7 +25430,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          AttachHelmet();
          break;
  
-@@ -252,8 +962,16 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
+@@ -252,8 +966,16 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
          AttachShield();
          break;
  
@@ -25444,7 +25448,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          mPhaseCounter = RandRangeInt(1500, 2000);
          mHasObject = true;
          mZombieAttackRect = Rect(20, 0, 50, 115);
-@@ -319,7 +1037,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
+@@ -319,7 +1041,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
      {
          mZombieRect = Rect(50, 0, 57, 115);
          mHelmType = HelmType::HELMTYPE_FOOTBALL;
@@ -25453,7 +25457,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          mAnimTicksPerFrame = 6;
  #ifdef _HAS_NEW_GIGA_ZOMBIES
          if (mZombieType == ZombieType::ZOMBIE_BLACK_FOOTBALL)
-@@ -445,6 +1163,17 @@
+@@ -445,6 +1167,17 @@
          break;
      }
  
@@ -25471,7 +25475,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      case ZombieType::ZOMBIE_ZAMBONI:  //0x522DD3
          mBodyHealth = 1350;
          mAnimFrames = 2;
-@@ -457,6 +1186,7 @@
+@@ -457,6 +1190,7 @@
          mVariant = false;
          break;
  
@@ -25479,7 +25483,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      case ZombieType::ZOMBIE_CATAPULT:  //0x522E82
          mBodyHealth = 850;
          mPosX = WIDE_BOARD_WIDTH + 25 + Rand(10);
-@@ -678,6 +1408,8 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
+@@ -678,6 +1412,8 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
          break;
  
      case ZombieType::ZOMBIE_IMP:  //0x523576
@@ -25488,7 +25492,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          if (!IsOnBoard())
          {
              Reanimation* aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
-@@ -1188,6 +1920,8 @@
+@@ -1188,6 +1924,8 @@
          {
              for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
              {
@@ -25497,7 +25501,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
                  int aWeight = 1;
                  if (mBoard->GetGraveStoneAt(x, y) || mBoard->mGridSquareType[x][y] == GridSquareType::GRIDSQUARE_DIRT)
                  {
-@@ -1274,7 +2008,7 @@ void Zombie::PickRandomSpeed()
+@@ -1274,7 +2012,7 @@ void Zombie::PickRandomSpeed()
              mVelX = 0.12f;
          }
      }
@@ -25506,7 +25510,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      {
          mVelX = 0.9f;
      }
-@@ -1287,12 +2021,14 @@
+@@ -1287,12 +2025,14 @@
          mVelX = 0.4f;
      }
      else if (mZombieType == ZombieType::ZOMBIE_DANCER || mZombieType == ZombieType::ZOMBIE_BACKUP_DANCER || 
@@ -25523,7 +25527,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
  #ifdef _HAS_NEW_GIGA_ZOMBIES
          || mZombieType == ZombieType::ZOMBIE_BLACK_FOOTBALL
  #endif
-@@ -1336,12 +2072,12 @@ void Zombie::BungeeStealTarget()
+@@ -1336,12 +2076,12 @@ void Zombie::BungeeStealTarget()
  {
      PlayZombieReanim("anim_grab", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 24.0f);
  
@@ -25538,7 +25542,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          {
              mTargetPlantID = (PlantID)mBoard->mPlants.DataArrayGetID(aPlant);
              aPlant->mOnBungeeState = PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE;
-@@ -1611,7 +2347,7 @@ void Zombie::UpdateZombiePogo()
+@@ -1611,7 +2351,7 @@ void Zombie::UpdateZombiePogo()
      if (mZombiePhase == ZombiePhase::PHASE_POGO_FORWARD_BOUNCE_2 && mPhaseCounter == 70)
      {
          Plant* aPlant = FindPlantTarget(ZombieAttackType::ATTACKTYPE_VAULT);
@@ -25547,7 +25551,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          {
              mApp->PlayFoley(FoleyType::FOLEY_BONK);
              mApp->AddTodParticle(aPlant->mX + 60, aPlant->mY - 20, mRenderOrder + 1, ParticleEffect::PARTICLE_TALL_NUT_BLOCK);
-@@ -1663,6 +2399,12 @@
+@@ -1663,6 +2403,12 @@
  //0x525730
  void Zombie::ZombieCatapultFire(Plant* thePlant)
  {
@@ -25560,7 +25564,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      float aOriginX = mPosX + 113.0f;
      float aOriginY = mPosY - 44.0f;
      int aTargetX, aTargetY;
-@@ -1696,6 +2438,9 @@ void Zombie::ZombieCatapultFire(Plant* thePlant)
+@@ -1696,6 +2442,9 @@ void Zombie::ZombieCatapultFire(Plant* thePlant)
  //0x525890
  Plant* Zombie::FindCatapultTarget()
  {
@@ -25570,7 +25574,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      Plant* aTarget = nullptr;
  
      Plant* aPlant = nullptr;
-@@ -1789,6 +2534,17 @@ void Zombie::UpdateZombieCatapult()
+@@ -1789,6 +2538,17 @@ void Zombie::UpdateZombieCatapult()
  //0x525B60
  void Zombie::LandFlyer(unsigned int theDamageFlags)
  {
@@ -25588,7 +25592,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      if (!TestBit(theDamageFlags, (int)DamageFlags::DAMAGE_DOESNT_LEAVE_BODY) && (mZombiePhase == ZombiePhase::PHASE_BALLOON_FLYING || mZombiePhase == ZombiePhase::PHASE_BALLOON_SWING))
      {
          mApp->PlaySample(SOUND_BALLOON_POP);
-@@ -1868,7 +2624,7 @@ void Zombie::UpdateZombieFlyer()
+@@ -1868,7 +2628,7 @@ void Zombie::UpdateZombieFlyer()
      else if (mZombiePhase == ZombiePhase::PHASE_BALLOON_FLYING) 
      {
          Plant* aPlant = FindPlantTarget(ZombieAttackType::ATTACKTYPE_VAULT);
@@ -25597,7 +25601,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          {
              Reanimation* aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
              mZombiePhase = ZombiePhase::PHASE_BALLOON_SWING;
-@@ -1963,7 +2719,7 @@ void Zombie::UpdateZombiePolevaulter()
+@@ -1963,7 +2723,7 @@ void Zombie::UpdateZombiePolevaulter()
          if (aBodyReanim->mAnimTime > 0.6f && aBodyReanim->mAnimTime <= 0.7f)
          {
              Plant* aPlant = FindPlantTarget(ZombieAttackType::ATTACKTYPE_VAULT);
@@ -25606,7 +25610,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
                  !mBoard->GetLadderAt(aPlant->mPlantCol, aPlant->mRow))
              {
                  mApp->PlayFoley(FoleyType::FOLEY_BONK);
-@@ -2023,6 +2779,12 @@ bool Zombie::IsTanglekelpTarget()
+@@ -2023,6 +2783,12 @@ bool Zombie::IsTanglekelpTarget()
  }
  
  //0x5261E0
@@ -25619,7 +25623,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
  void Zombie::UpdateZombieDolphinRider()
  {
      if (IsTangleKelpTarget())
-@@ -2031,7 +2793,7 @@ void Zombie::UpdateZombieDolphinRider()
+@@ -2031,7 +2797,7 @@ void Zombie::UpdateZombieDolphinRider()
      bool aBackwards = IsWalkingBackwards();
      if (mZombiePhase == ZombiePhase::PHASE_DOLPHIN_WALKING && !aBackwards)
      {
@@ -25628,7 +25632,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          {
              mZombieAttackRect = Rect(50, 0, 20, 115);
              mZombiePhase = ZombiePhase::PHASE_DOLPHIN_INTO_POOL;
-@@ -2064,7 +2826,7 @@ void Zombie::UpdateZombieDolphinRider()
+@@ -2064,7 +2830,7 @@ void Zombie::UpdateZombieDolphinRider()
      }
      else if (mZombiePhase == ZombiePhase::PHASE_DOLPHIN_RIDING)
      {
@@ -25637,7 +25641,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          {
              mAltitude = -40.0f;
              mZombieHeight = ZombieHeight::HEIGHT_OUT_OF_POOL;
-@@ -2084,7 +2846,11 @@ void Zombie::UpdateZombieDolphinRider()
+@@ -2084,7 +2850,11 @@ void Zombie::UpdateZombieDolphinRider()
                  mApp->PlayFoley(FoleyType::FOLEY_DOLPHIN_BEFORE_JUMPING);
                  mApp->PlayFoley(FoleyType::FOLEY_PLANT_WATER);
  
@@ -25650,7 +25654,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
                  mZombiePhase = ZombiePhase::PHASE_DOLPHIN_IN_JUMP;
                  mPhaseCounter = DOLPHIN_JUMP_TIME;
                  PlayZombieReanim("anim_dolphinjump", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 0, 10.0f);
-@@ -2099,8 +2865,20 @@ void Zombie::UpdateZombieDolphinRider()
+@@ -2099,8 +2869,20 @@ void Zombie::UpdateZombieDolphinRider()
          bool aJumpEnds = false;
          if (aBodyReanim->ShouldTriggerTimedEvent(0.3f))
          {
@@ -25673,7 +25677,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
              {
                  mApp->PlayFoley(FoleyType::FOLEY_BONK);
                  aJumpEnds = true;
-@@ -2122,17 +2900,21 @@ void Zombie::UpdateZombieDolphinRider()
+@@ -2122,17 +2904,21 @@ void Zombie::UpdateZombieDolphinRider()
          else if (aBodyReanim->mLoopCount > 0)
          {
              aJumpEnds = true;
@@ -25699,7 +25703,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
              mZombieAttackRect = Rect(30, 0, 30, 115);
              mZombieRect = Rect(20, 0, 42, 115);
              mZombiePhase = ZombiePhase::PHASE_DOLPHIN_WALKING_IN_POOL;
-@@ -2141,7 +2923,7 @@ void Zombie::UpdateZombieDolphinRider()
+@@ -2141,7 +2927,7 @@ void Zombie::UpdateZombieDolphinRider()
      }
      else if (mZombiePhase == ZombiePhase::PHASE_DOLPHIN_WALKING_IN_POOL)
      {
@@ -25708,7 +25712,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          {
              mAltitude = -40.0f;
              mZombieHeight = ZombieHeight::HEIGHT_OUT_OF_POOL;
-@@ -2160,7 +2942,7 @@ void Zombie::UpdateZombieSnorkel()
+@@ -2160,7 +2946,7 @@ void Zombie::UpdateZombieSnorkel()
      bool aBackwards = IsWalkingBackwards();
      if (mZombiePhase == ZombiePhase::PHASE_SNORKEL_WALKING && !aBackwards)
      {
@@ -25717,7 +25721,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          {
              mVelX = 0.2f;
              mZombiePhase = ZombiePhase::PHASE_SNORKEL_INTO_POOL;
-@@ -2199,7 +2981,7 @@ void Zombie::UpdateZombieSnorkel()
+@@ -2199,7 +2985,7 @@ void Zombie::UpdateZombieSnorkel()
          {
              TakeDamage(1800, 9U);
          }
@@ -25726,7 +25730,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          {
              mAltitude = -90.0f;
              mPosX -= 15.0f;
-@@ -2210,7 +2992,7 @@ void Zombie::UpdateZombieSnorkel()
+@@ -2210,7 +2996,7 @@ void Zombie::UpdateZombieSnorkel()
              PoolSplash(false);
              StartWalkAnim(0);
          }
@@ -25735,7 +25739,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          {
              mAltitude = -90.0f;
              mPosX += 15.0f;
-@@ -2296,6 +3078,16 @@
+@@ -2296,6 +3082,16 @@
      }
  }
  
@@ -25752,7 +25756,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
  //0x526AE0
  void Zombie::UpdateZombieJackInTheBox()
  {
-@@ -2320,22 +3112,9 @@
+@@ -2320,22 +3116,9 @@
  
          if (mPhaseCounter <= 0)
          {
@@ -25778,7 +25782,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
              DieNoLoot();
  
              if (mApp->IsScaryPotterLevel())
-@@ -2374,7 +3153,7 @@ void Zombie::UpdateZombieGargantuar()
+@@ -2374,7 +3157,7 @@ void Zombie::UpdateZombieGargantuar()
                          mJustGotShotCounter = max(mJustGotShotCounter, 25);
                          aPlant->SpikeRockTakeDamage();
                      }
@@ -25787,7 +25791,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
                      {
                          const int DAMAGE = 2000;
                          if (aPlant->mPlantHealth - DAMAGE <= 0) {
-@@ -2458,11 +3237,14 @@
+@@ -2458,11 +3241,14 @@
              }
  
              aZombieImp->mPosX = mPosX - 133.0f;
@@ -25805,7 +25809,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
              aZombieImp->mZombiePhase = ZombiePhase::PHASE_IMP_GETTING_THROWN;
  
              aZombieImp->mScaleZombie = mScaleZombie;
-@@ -2559,6 +3341,21 @@ void Zombie::UpdateZombieImp()
+@@ -2559,6 +3345,21 @@ void Zombie::UpdateZombieImp()
          mAltitude += aDiffY;
          if (mAltitude <= 0.0f)
          {
@@ -25827,7 +25831,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
              mAltitude = 0.0f;
              mZombiePhase = ZombiePhase::PHASE_IMP_LANDING;
              PlayZombieReanim("anim_land", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 0, 24.0f);
-@@ -3025,8 +3822,10 @@ void Zombie::UpdateZombieBobsled()
+@@ -3025,8 +3826,10 @@ void Zombie::UpdateZombieBobsled()
          }
      }
  
@@ -25840,7 +25844,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      {
          TakeDamage(6, 8U);
      }
-@@ -3850,9 +4649,11 @@ void Zombie::DropPole()
+@@ -3850,9 +4653,11 @@ void Zombie::DropPole()
  bool Zombie::CanLoseBodyParts()
  {
      return 
@@ -25853,7 +25857,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          mZombieType != ZombieType::ZOMBIE_GARGANTUAR && 
          mZombieType != ZombieType::ZOMBIE_REDEYE_GARGANTUAR && 
          mZombieType != ZombieType::ZOMBIE_BOSS && 
-@@ -3885,6 +4686,14 @@ void Zombie::DropHead(unsigned int theDamageFlags)
+@@ -3885,6 +4690,14 @@ void Zombie::DropHead(unsigned int theDamageFlags)
          UpdateAnimSpeed();
      }
  
@@ -25868,7 +25872,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      mHasHead = false;
      SetupReanimForLostHead();
      if (TestBit(theDamageFlags, DamageFlags::DAMAGE_DOESNT_LEAVE_BODY))
-@@ -4012,7 +4821,7 @@ void Zombie::DropHead(unsigned int theDamageFlags)
+@@ -4012,7 +4825,7 @@ void Zombie::DropHead(unsigned int theDamageFlags)
          {
              aParticle->OverrideImage(nullptr, IMAGE_ZOMBIELADDERHEAD);
          }
@@ -25877,7 +25881,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          {
              aParticle->OverrideImage(nullptr, IMAGE_ZOMBIEIMPHEAD);
          }
-@@ -4122,6 +4931,9 @@ void Zombie::SetupReanimForLostArm(unsigned int theDamageFlags)
+@@ -4122,6 +4935,9 @@ void Zombie::SetupReanimForLostArm(unsigned int theDamageFlags)
  {
      switch (mZombieType)
      {
@@ -25887,7 +25891,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      case ZombieType::ZOMBIE_FOOTBALL:
  #ifdef _HAS_NEW_GIGA_ZOMBIES
      case ZombieType::ZOMBIE_BLACK_FOOTBALL:
-@@ -4174,6 +4986,9 @@ void Zombie::SetupReanimForLostArm(unsigned int theDamageFlags)
+@@ -4174,6 +4990,9 @@ void Zombie::SetupReanimForLostArm(unsigned int theDamageFlags)
              GetTrackPosition("Zombie_football_leftarm_hand", aPosX, aPosY);
              aBodyReanim->SetImageOverride("Zombie_football_leftarm_upper", IMAGE_REANIM_ZOMBIE_FOOTBALL_LEFTARM_UPPER2);
              break;
@@ -25897,7 +25901,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          case ZombieType::ZOMBIE_NEWSPAPER:
              GetTrackPosition("Zombie_paper_leftarm_lower", aPosX, aPosY);
              aBodyReanim->SetImageOverride("Zombie_paper_leftarm_upper", IMAGE_REANIM_ZOMBIE_PAPER_LEFTARM_UPPER2);
-@@ -4187,6 +5002,7 @@ void Zombie::SetupReanimForLostArm(unsigned int theDamageFlags)
+@@ -4187,6 +5006,7 @@ void Zombie::SetupReanimForLostArm(unsigned int theDamageFlags)
              aBodyReanim->SetImageOverride("Zombie_outerarm_upper", IMAGE_REANIM_ZOMBIE_BALLOON_OUTERARM_UPPER2);
              break;
          case ZombieType::ZOMBIE_IMP:
@@ -25905,7 +25909,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
              GetTrackPosition("Zombie_outerarm_lower", aPosX, aPosY);
              aBodyReanim->SetImageOverride("Zombie_imp_outerarm_upper", IMAGE_REANIM_ZOMBIE_IMP_ARM1_BONE);
              break;
-@@ -4307,6 +5123,13 @@ void Zombie::SetupReanimForLostArm(unsigned int theDamageFlags)
+@@ -4307,6 +5127,13 @@ void Zombie::SetupReanimForLostArm(unsigned int theDamageFlags)
              case ZombieType::ZOMBIE_SNORKEL:
                  aParticle->OverrideImage(nullptr, IMAGE_ZOMBIESNORKLEARM);
                  break;
@@ -25919,7 +25923,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
              case ZombieType::ZOMBIE_FOOTBALL:
                  aParticle->OverrideImage(nullptr, IMAGE_REANIM_ZOMBIE_FOOTBALL_LEFTARM_HAND);
                  break;
-@@ -4337,6 +5160,7 @@ void Zombie::SetupReanimForLostArm(unsigned int theDamageFlags)
+@@ -4337,6 +5164,7 @@ void Zombie::SetupReanimForLostArm(unsigned int theDamageFlags)
                  aParticle->OverrideImage(nullptr, IMAGE_REANIM_ZOMBIE_BOBSLED_OUTERARM_HAND);
                  break;
              case ZombieType::ZOMBIE_IMP:
@@ -25927,7 +25931,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
                  aParticle->OverrideImage(nullptr, IMAGE_REANIM_ZOMBIE_IMP_ARM2);
                  break;
              case ZombieType::ZOMBIE_YETI:
-@@ -4384,6 +5208,13 @@ void Zombie::DropArm(unsigned int theDamageFlags)
+@@ -4384,6 +5212,13 @@ void Zombie::DropArm(unsigned int theDamageFlags)
      }
  
      mHasArm = false;
@@ -25941,7 +25945,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      SetupReanimForLostArm(theDamageFlags);
      mApp->PlayFoley(FoleyType::FOLEY_LIMBS_POP);
  }
-@@ -4421,10 +5252,10 @@ void Zombie::UpdateDamageStates(unsigned int theDamageFlags)
+@@ -4421,10 +5256,10 @@ void Zombie::UpdateDamageStates(unsigned int theDamageFlags)
  float Zombie::ZombieTargetLeadX(float theTime)
  {
      float aSpeed = mVelX;
@@ -25956,7 +25960,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      if (IsWalkingBackwards())
      {
          aSpeed = -aSpeed;
-@@ -4443,10 +5274,20 @@ float Zombie::ZombieTargetLeadX(float theTime)
+@@ -4443,10 +5278,20 @@ float Zombie::ZombieTargetLeadX(float theTime)
  //0x52A610
  bool Zombie::ZombieNotWalking()
  {
@@ -25978,7 +25982,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
  
      if (mZombiePhase == ZombiePhase::PHASE_JACK_IN_THE_BOX_POPPING || 
          mZombiePhase == ZombiePhase::PHASE_NEWSPAPER_MADDENING ||
-@@ -4550,7 +5391,7 @@
+@@ -4550,7 +5395,7 @@
  {
      if (mPosX > 400.0f && !mFlatTires)
      {
@@ -25987,7 +25991,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      }
      else if (mFlatTires && mVelX > 0.0005f)
      {
-@@ -4572,6 +5413,8 @@ void Zombie::UpdateZamboni()
+@@ -4572,6 +5417,8 @@ void Zombie::UpdateZamboni()
      }
      if (anIceX < 800)
      {
@@ -25996,7 +26000,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          mBoard->mIceTimer[mRow] = 3000;
          if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_BOBSLED_BONANZA)
          {
-@@ -4635,7 +5478,7 @@ void Zombie::UpdateLadder()
+@@ -4635,7 +5482,7 @@ void Zombie::UpdateLadder()
  //0x52AA40
  void Zombie::UpdateZombieWalking()
  {
@@ -26005,7 +26009,16 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          return;
  
      Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
-@@ -4682,34 +5525,35 @@ void Zombie::UpdateZombieWalking()
+@@ -4653,7 +5500,7 @@
+         {
+             aPosOffsetX += 35.0f;
+         }
+-        else if (mZombieType == ZombieType::ZOMBIE_ZAMBONI)
++        else if (mZombieType == ZOMBIE_SNOWMOBILE || mZombieType == ZombieType::ZOMBIE_ZAMBONI)
+         {
+             aDestY += 15.0f;
+         }
+@@ -4682,34 +5529,35 @@ void Zombie::UpdateZombieWalking()
          if (mBoard->mCutScene->mCutsceneTime < 1500) return;
      }
  
@@ -26054,7 +26067,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          }
  
          if (mZombieType == ZombieType::ZOMBIE_DANCER || mZombieType == ZombieType::ZOMBIE_BACKUP_DANCER)
-@@ -4811,11 +5655,7 @@ void Zombie::UpdateZombieWalking()
+@@ -4811,11 +5659,7 @@ void Zombie::UpdateZombieWalking()
  
          if (doWalk)
          {
@@ -26067,7 +26080,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
  
              if (IsWalkingBackwards())
              {
-@@ -4832,7 +5672,7 @@
+@@ -4832,7 +5676,7 @@
  
  Plant* Zombie::IsStandingOnSpikeweed()
  {
@@ -26076,7 +26089,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          return nullptr;
  
      Rect aZombieRect = GetZombieRect();
-@@ -4855,7 +5695,7 @@
+@@ -4855,7 +5699,7 @@
  
  void Zombie::CheckForZombieStep()
  {
@@ -26085,7 +26098,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      {
          CheckSquish(ZombieAttackType::ATTACKTYPE_DRIVE_OVER);
      }
-@@ -4868,6 +5708,8 @@
+@@ -4868,6 +5712,8 @@
          mZombiePhase == ZombiePhase::PHASE_RISING_FROM_GRAVE || mZombieHeight == ZombieHeight::HEIGHT_ZOMBIQUARIUM)
          return;
  
@@ -26094,7 +26107,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      UpdateZombieWalking();
      CheckForZombieStep();
  
-@@ -4919,6 +5761,8 @@
+@@ -4919,6 +5765,8 @@
  //0x52AE60
  void Zombie::Update()
  {
@@ -26103,7 +26116,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      TOD_ASSERT(!mDead);
  
      mZombieAge++;
-@@ -4936,6 +5780,11 @@
+@@ -4936,6 +5784,11 @@
          doUpdate = true;
      }
  
@@ -26115,7 +26128,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      if (doUpdate)
      {
          if (mZombiePhase == ZombiePhase::PHASE_ZOMBIE_BURNED)
-@@ -4949,7 +5798,8 @@ void Zombie::Update()
+@@ -4949,7 +5802,8 @@ void Zombie::Update()
          else if (mZombiePhase == ZombiePhase::PHASE_ZOMBIE_DYING)
          {
              UpdateDeath();
@@ -26125,7 +26138,16 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          }
          else
          {
-@@ -5062,6 +5912,17 @@ void Zombie::UpdateClimbingLadder()
+@@ -4972,6 +5826,8 @@
+                // if (mBoard->mCutScene->ShowZombieWalking())
+                 {
+                     UpdateZombieChimney();
++                    if (mZombieType == ZOMBIE_SNOWMOBILE && mFromWave == ZOMBIE_WAVE_WINNER)
++                        Snowmobile::Advance(*this, false);
+                     UpdateZombieWalking();
+                     
+                 }
+@@ -5062,6 +5918,17 @@ void Zombie::UpdateClimbingLadder()
  //0x52B110
  void Zombie::UpdateActions()
  {
@@ -26143,7 +26165,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      if (mZombieHeight == ZombieHeight::HEIGHT_UP_LADDER)
      {
          UpdateClimbingLadder();
-@@ -5091,7 +5952,7 @@
+@@ -5091,7 +5958,7 @@
      {
          UpdateZombiePolevaulter();
      }
@@ -26152,7 +26174,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      {
          UpdateZombieCatapult();
      }
-@@ -5107,6 +5968,30 @@ void Zombie::UpdateActions()
+@@ -5107,6 +5974,30 @@ void Zombie::UpdateActions()
      {
          UpdateZombieFlyer();
      }
@@ -26183,7 +26205,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      if (mZombieType == ZombieType::ZOMBIE_NEWSPAPER)
      {
          UpdateZombieNewspaper();
-@@ -5238,7 +6123,7 @@
+@@ -5238,7 +6129,7 @@
      {
          aEdgeX = -150;
      }
@@ -26192,7 +26214,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
  #ifdef _HAS_NEW_GIGA_ZOMBIES
          || mZombieType == ZombieType::ZOMBIE_BLACK_FOOTBALL
  #endif
-@@ -5340,7 +6225,7 @@ void Zombie::UpdatePlaying()
+@@ -5340,7 +6231,7 @@ void Zombie::UpdatePlaying()
          if (mYampolineCounter >= 30  && mYampolineCounter <= 40 && !IsWalkingBackwards())
          {
              Plant* aPlant = FindPlantTarget(ZombieAttackType::ATTACKTYPE_VAULT);
@@ -26201,7 +26223,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
              {
                  mApp->PlayFoley(FoleyType::FOLEY_BONK);
                  mYampolineCounter = 0;
-@@ -5365,6 +6250,9 @@ void Zombie::UpdatePlaying()
+@@ -5365,6 +6256,9 @@ void Zombie::UpdatePlaying()
          return;
      }
  
@@ -26211,7 +26233,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      if (mZombieHeight == ZombieHeight::HEIGHT_DRAGGED_UNDER && mIceTrapCounter > 0)
      {
          UpdateZombiePool();
-@@ -5373,10 +6261,15 @@ void Zombie::UpdatePlaying()
+@@ -5373,10 +6267,15 @@ void Zombie::UpdatePlaying()
      if (!IsImmobilizied())
      {
          UpdateActions();
@@ -26228,7 +26250,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          CheckForBoardEdge();
      }
  
-@@ -5388,7 +6281,7 @@
+@@ -5388,7 +6287,7 @@
      if (!IsDeadOrDying() && mFromWave != Zombie::ZOMBIE_WAVE_WINNER)
      {
          bool isDying = !mHasHead;
@@ -26237,7 +26259,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          {
              if (mBodyHealth < 200)
              {
-@@ -5468,6 +6361,15 @@ void Zombie::ShowYuckyFace(bool theShow)
+@@ -5468,6 +6367,15 @@ void Zombie::ShowYuckyFace(bool theShow)
  }
  
  //0x52B6A0
@@ -26253,7 +26275,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
  void Zombie::UpdateYuckyFace()
  {
      mYuckyFaceCounter++;
-@@ -5568,30 +6470,25 @@ void Zombie::AnimateChewSound()
+@@ -5568,30 +6476,25 @@ void Zombie::AnimateChewSound()
      {
          if (aPlant->mSeedType == SeedType::SEED_HYPNOSHROOM && !aPlant->mIsAsleep)
          {
@@ -26292,7 +26314,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
                  aPlant->mSeedType == SeedType::SEED_EXPLODE_O_NUT || aPlant->mSeedType == SeedType::SEED_GIANT_WALLNUT)
              {
                  mApp->PlayFoley(FoleyType::FOLEY_CHOMP_SOFT);
-@@ -5634,7 +6531,7 @@ void Zombie::AnimateChewEffect()
+@@ -5634,7 +6537,7 @@ void Zombie::AnimateChewEffect()
      Plant* aPlant = FindPlantTarget(ZombieAttackType::ATTACKTYPE_CHEW);
      if (aPlant)
      {
@@ -26301,7 +26323,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          {
              if (mIsAllergicToNuts)
              {
-@@ -5666,7 +6563,7 @@ void Zombie::AnimateChewEffect()
+@@ -5666,7 +6569,7 @@ void Zombie::AnimateChewEffect()
              {
                  aPosY += 47.0f;
              }
@@ -26310,7 +26332,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
              {
                  aPosX += 24.0f;
                  aPosY += 40.0f;
-@@ -5701,7 +6598,7 @@ void Zombie::AnimateChewEffect()
+@@ -5701,7 +6604,7 @@ void Zombie::AnimateChewEffect()
              {
                  aPosY += 47.0f;
              }
@@ -26319,7 +26341,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
              {
                  aPosX += 24.0f;
                  aPosY += 40.0f;
-@@ -5752,6 +6649,48 @@ void Zombie::AnimateChewEffect()
+@@ -5752,6 +6655,48 @@ void Zombie::AnimateChewEffect()
  //0x52BCA0
  void Zombie::Animate()
  {
@@ -26368,7 +26390,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      mPrevFrame = mFrame;
      if (mZombiePhase == ZombiePhase::PHASE_JACK_IN_THE_BOX_POPPING || 
          mZombiePhase == ZombiePhase::PHASE_NEWSPAPER_MADDENING || 
-@@ -5806,7 +6745,7 @@ void Zombie::Animate()
+@@ -5806,7 +6751,7 @@ void Zombie::Animate()
                  aLeftHandTime = 0.33f;
                  aRightHandTime = 0.83f;
              }
@@ -26377,7 +26399,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
              {
                  aLeftHandTime = 0.33f;
                  aRightHandTime = 0.79f;
-@@ -5931,9 +6870,15 @@
+@@ -5931,9 +6876,15 @@
          return false;
      }
  
@@ -26394,7 +26416,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
  //0x52BF60
  void Zombie::DrawZombiePart(Graphics* g, Image* theImage, int theFrame, int theRow, const ZombieDrawPosition& theDrawPos)
  {
-@@ -5963,12 +6908,12 @@ void Zombie::DrawZombiePart(Graphics* g, Image* theImage, int theFrame, int theR
+@@ -5963,12 +6914,12 @@ void Zombie::DrawZombiePart(Graphics* g, Image* theImage, int theFrame, int theR
          aDrawHeight = ClampFloat(aCelHeight - theDrawPos.mClipHeight, 0.0f, aCelHeight);
      }
  
@@ -26411,7 +26433,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      }
  
      bool aMirror = false;
-@@ -5997,7 +6942,7 @@ void Zombie::DrawZombiePart(Graphics* g, Image* theImage, int theFrame, int theR
+@@ -5997,7 +6948,7 @@ void Zombie::DrawZombiePart(Graphics* g, Image* theImage, int theFrame, int theR
          }
  
          g->SetColorizeImages(true);
@@ -26420,7 +26442,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          g->DrawImageMirror(theImage, aDestRect, aSrcRect, aMirror);
      }
      else if (mMindControlled)
-@@ -6006,7 +6951,7 @@ void Zombie::DrawZombiePart(Graphics* g, Image* theImage, int theFrame, int theR
+@@ -6006,7 +6957,7 @@ void Zombie::DrawZombiePart(Graphics* g, Image* theImage, int theFrame, int theR
          g->SetColorizeImages(true);
          Color aMincontrolledColor = ZOMBIE_MINDCONTROLLED_COLOR;
          aMincontrolledColor.mAlpha = anAlpha;
@@ -26429,7 +26451,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          g->DrawImageMirror(theImage, aDestRect, aSrcRect, aMirror);
  
          g->SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
-@@ -6016,7 +6961,7 @@ void Zombie::DrawZombiePart(Graphics* g, Image* theImage, int theFrame, int theR
+@@ -6016,7 +6967,7 @@ void Zombie::DrawZombiePart(Graphics* g, Image* theImage, int theFrame, int theR
      else if (mChilledCounter > 0 || mIceTrapCounter > 0)
      {
          g->SetColorizeImages(true);
@@ -26438,7 +26460,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          g->DrawImageMirror(theImage, aDestRect, aSrcRect, aMirror);
  
          g->SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
-@@ -6033,7 +6978,7 @@ void Zombie::DrawZombiePart(Graphics* g, Image* theImage, int theFrame, int theR
+@@ -6033,7 +6984,7 @@ void Zombie::DrawZombiePart(Graphics* g, Image* theImage, int theFrame, int theR
          g->SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
          g->SetColorizeImages(true);
          int aGrayness = mJustGotShotCounter * 10;
@@ -26447,7 +26469,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          g->DrawImageMirror(theImage, aDestRect, aSrcRect, aMirror);
          g->SetDrawMode(Graphics::DRAWMODE_NORMAL);
      }
-@@ -6117,7 +7062,7 @@
+@@ -6117,7 +7068,7 @@
      if (aBodyReanim == nullptr || aBodyReanim->mDead)
          return;
  
@@ -26456,7 +26478,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      {
          if (GetBodyDamageIndex() == 2 || mZombiePhase == ZombiePhase::PHASE_ZOMBIE_DYING)
          {
-@@ -6142,7 +7087,7 @@
+@@ -6142,7 +7093,7 @@
      GetDrawPos(aDrawPos);
      float anOffsetX = aDrawPos.mImageOffsetX + 15.0f;
      float anOffsetY = aDrawPos.mImageOffsetY + aDrawPos.mBodyY - 28.0f + 20.0f;
@@ -26465,7 +26487,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      {
          if (mZombiePhase == ZombiePhase::PHASE_ZOMBIE_DYING || mZombiePhase == ZombiePhase::PHASE_ZAMBONI_FLAT)
          {
-@@ -6230,7 +7175,11 @@ void Zombie::UpdateReanim()
+@@ -6230,7 +7181,11 @@ void Zombie::UpdateReanim()
          aBodyReanim->mOverlayMatrix = aOverlayMatrix;
      }
  
@@ -26477,7 +26499,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      aBodyReanim->PropogateColorToAttachments();
  }
  
-@@ -6314,24 +7263,26 @@ void Zombie::DrawBobsledReanim(Graphics* g, const ZombieDrawPosition& theDrawPos
+@@ -6314,24 +7269,26 @@ void Zombie::DrawBobsledReanim(Graphics* g, const ZombieDrawPosition& theDrawPos
  
      float aOffsetX = aZombieLeader->mPosX + theDrawPos.mImageOffsetX - mPosX - 76.0f;
      float aOffsetY = 15.0f;
@@ -26510,7 +26532,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
     
      Image* aImage;
      if (aBobsledDamageStatus == 0)
-@@ -6354,7 +7305,7 @@ void Zombie::DrawBobsledReanim(Graphics* g, const ZombieDrawPosition& theDrawPos
+@@ -6354,7 +7311,7 @@ void Zombie::DrawBobsledReanim(Graphics* g, const ZombieDrawPosition& theDrawPos
      if (mZombiePhase == ZombiePhase::PHASE_ZOMBIE_BURNED)
      {
          g->SetColorizeImages(true);
@@ -26519,7 +26541,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      }
  
      if (aDrawBack && aBobsledDamageStatus != 3)
-@@ -6371,7 +7322,7 @@ void Zombie::DrawBobsledReanim(Graphics* g, const ZombieDrawPosition& theDrawPos
+@@ -6371,7 +7328,7 @@ void Zombie::DrawBobsledReanim(Graphics* g, const ZombieDrawPosition& theDrawPos
          g->SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
          g->SetColorizeImages(true);
          int aGrayness = aZombieLeader->mHelmetJustGotShotCounter * 10;
@@ -26528,7 +26550,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
  
          if (aDrawBack && aBobsledDamageStatus != 3)
          {
-@@ -6417,7 +7368,7 @@ void Zombie::DrawBungeeReanim(Graphics* g, const ZombieDrawPosition& theDrawPos)
+@@ -6417,7 +7374,7 @@ void Zombie::DrawBungeeReanim(Graphics* g, const ZombieDrawPosition& theDrawPos)
              g->mTransY += 30.0f - mAltitude;
              if (mZombiePhase == ZombiePhase::PHASE_BUNGEE_RISING)
              {
@@ -26537,7 +26559,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
                  {
                      g->mTransY -= 34.0f;
                  }
-@@ -6596,10 +7547,53 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
+@@ -6596,10 +7553,53 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
          aEnableExtraAdditiveDraw = true;
      }
  
@@ -26591,7 +26613,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      if (mZombieType == ZombieType::ZOMBIE_BOBSLED)
      {
          DrawBobsledReanim(g, theDrawPos, true);
-@@ -6614,11 +7608,24 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
+@@ -6614,11 +7614,24 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
      {
          DrawDancerReanim(g);
      }
@@ -26616,7 +26638,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      if (mHelmType != HelmType::HELMTYPE_NONE && mHelmType != HelmType::HELMTYPE_WALLNUT && mHelmType != HelmType::HELMTYPE_TALLNUT)
      {
          if (mMindControlled)
-@@ -6660,6 +7667,7 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
+@@ -6660,6 +7673,7 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
              aHelmetHitOffset = TodAnimateCurveFloat(12, 0, mHelmetRecoilCounter, 3.0f, 0.0f, TodCurves::CURVE_LINEAR);
          }
          g->mTransX += aHelmetHitOffset;
@@ -26624,7 +26646,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          aBodyReanim->DrawRenderGroup(g, RENDER_GROUP_HELMET);
          g->PopState();
      }
-@@ -6715,6 +7723,7 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
+@@ -6715,6 +7729,7 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
  
          g->PushState();
          g->mTransX += aShieldHitOffset;
@@ -26632,7 +26654,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          aBodyReanim->DrawRenderGroup(g, RENDER_GROUP_SHIELD);
          g->PopState();
      }
-@@ -6851,6 +7860,7 @@ void Zombie::DrawBungeeCord(Graphics* g, int theOffsetX, int theOffsetY)
+@@ -6851,6 +7866,7 @@ void Zombie::DrawBungeeCord(Graphics* g, int theOffsetX, int theOffsetY)
          g->mColor = ColorAdd(aHighlightColor, g->mColor);
      }
  
@@ -26640,7 +26662,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      for (float y = aPosY - aCordCelHeight; y > -aCordCelHeight - mApp->mDDInterface->mWideScreenOffsetY; y -= aCordCelHeight)
      {
          TodDrawImageScaledF(g, IMAGE_BUNGEECORD, theOffsetX + 61.0f - 4.0f / mScaleZombie, y - mPosY + 1, mScaleZombie, mScaleZombie);
-@@ -6952,6 +7962,7 @@
+@@ -6952,6 +7968,7 @@
      case ZombieType::ZOMBIE_YETI:
          theDrawPos.mImageOffsetY -= 20.0f;
          break;
@@ -26648,7 +26670,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      case ZombieType::ZOMBIE_CATAPULT:
          theDrawPos.mImageOffsetX -= 25.0f;
          theDrawPos.mImageOffsetY -= 18.0f;
-@@ -7144,7 +8155,8 @@ void Zombie::GetDrawPos(ZombieDrawPosition& theDrawPos)
+@@ -7144,7 +8161,8 @@ void Zombie::GetDrawPos(ZombieDrawPosition& theDrawPos)
      }
      else
      {
@@ -26658,7 +26680,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          theDrawPos.mClipHeight = CLIP_HEIGHT_OFF;
      }
  }
-@@ -7218,6 +8230,7 @@
+@@ -7218,6 +8236,7 @@
      case ZombieType::ZOMBIE_DIGGER:
          aOffsetX -= 27.0f;
          break;
@@ -26666,7 +26688,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      case ZombieType::ZOMBIE_CATAPULT:
          aOffsetX += 32.0f;
          break;
-@@ -7236,11 +8249,18 @@ void Zombie::DrawButter(Graphics* g, const ZombieDrawPosition& theDrawPos)
+@@ -7236,11 +8255,18 @@ void Zombie::DrawButter(Graphics* g, const ZombieDrawPosition& theDrawPos)
      float aOffsetX = mPosX + theDrawPos.mImageOffsetX + theDrawPos.mHeadX + 11.0f;
      float aOffsetY = mPosY + theDrawPos.mImageOffsetY + theDrawPos.mHeadY + theDrawPos.mBodyY + 21.0f;
      float aScale = 1.0f;
@@ -26687,13 +26709,14 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      {
          GetTrackPosition("Zombie_catapult_driver_head", aOffsetX, aOffsetY);
      }
-@@ -7288,6 +8308,13 @@
+@@ -7288,6 +8314,14 @@
  //0x52E2E0
  void Zombie::Draw(Graphics* g)
  {
 +    if (mZombieType == ZOMBIE_SNOWMOBILE)
 +    {
-+        Snowmobile::Draw(*this, g);
++        if (mApp->mGameScene != SCENE_ZOMBIES_WON || SetupDrawZombieWon(g))
++            Snowmobile::Draw(*this, g);
 +        return;
 +    }
 +    if (DragonDance::Draw(*this, g))
@@ -26701,7 +26724,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      if (mZombieHeight == ZombieHeight::HEIGHT_GETTING_BUNGEE_DROPPED)
          return;
  
-@@ -7301,7 +8328,7 @@ void Zombie::Draw(Graphics* g)
+@@ -7301,7 +8335,7 @@ void Zombie::Draw(Graphics* g)
      {
          DrawIceTrap(g, aDrawPos, false);
      }
@@ -26710,7 +26733,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      {
          if (mBodyReanimID != ReanimationID::REANIMATIONID_NULL)
          {
-@@ -7311,6 +8338,7 @@ void Zombie::Draw(Graphics* g)
+@@ -7311,6 +8345,7 @@ void Zombie::Draw(Graphics* g)
          {
              DrawZombie(g, aDrawPos);
          }
@@ -26718,7 +26741,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      }
      if (mIceTrapCounter > 0)
      {
-@@ -7351,7 +8379,7 @@ void Zombie::Draw(Graphics* g)
+@@ -7351,7 +8386,7 @@ void Zombie::Draw(Graphics* g)
  #endif
              || mZombieType == ZombieType::ZOMBIE_DANCER ? -30 : -15) - mAltitude + (int)((1.0f - aScale) * 120);
          int HEALTH_POSX = IsWalkingBackwards() ? -25 + 80 : 25;
@@ -26727,7 +26750,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          if (mZombieType == ZombieType::ZOMBIE_GARGANTUAR || mZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR) HEALTH_POSY -= 60;
          if (mInPool && mZombieType == ZombieType::ZOMBIE_SNORKEL)
          {
-@@ -7440,14 +8468,49 @@ void Zombie::Draw(Graphics* g)
+@@ -7440,14 +8475,49 @@ void Zombie::Draw(Graphics* g)
  }
  
  //0x52E4C0
@@ -26777,7 +26800,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
  #ifdef _HAS_BLOOM_AND_DOOM_CONTENTS
      if (thePlant->mSeedType == SeedType::SEED_STINGER)
          return false;
-@@ -7473,8 +8536,8 @@
+@@ -7473,8 +8543,8 @@
          return 
              mZombieType == ZombieType::ZOMBIE_GARGANTUAR || 
              mZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR || 
@@ -26788,7 +26811,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
              mZombiePhase == ZombiePhase::PHASE_BOBSLED_SLIDING ||
              mZombiePhase == ZombiePhase::PHASE_BOBSLED_BOARDING ||
              mBoard->IsPoolSquare(thePlant->mPlantCol, thePlant->mRow) || 
-@@ -7498,7 +8561,8 @@ bool Zombie::CanTargetPlant(Plant* thePlant, ZombieAttackType theAttackType)
+@@ -7498,7 +8568,8 @@ bool Zombie::CanTargetPlant(Plant* thePlant, ZombieAttackType theAttackType)
          }
      }
  
@@ -26798,7 +26821,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      {
          bool aPlaceLadder = false;
          if (thePlant->mSeedType == SeedType::SEED_WALLNUT || thePlant->mSeedType == SeedType::SEED_TALLNUT || thePlant->mSeedType == SeedType::SEED_PUMPKINSHELL)
-@@ -7517,9 +8581,12 @@ bool Zombie::CanTargetPlant(Plant* thePlant, ZombieAttackType theAttackType)
+@@ -7517,9 +8588,12 @@ bool Zombie::CanTargetPlant(Plant* thePlant, ZombieAttackType theAttackType)
          }
      }
  
@@ -26813,7 +26836,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          if (aTopPlant != thePlant && aTopPlant && CanTargetPlant(aTopPlant, theAttackType))
          {
              return false;
-@@ -7528,7 +8595,7 @@ bool Zombie::CanTargetPlant(Plant* thePlant, ZombieAttackType theAttackType)
+@@ -7528,7 +8602,7 @@ bool Zombie::CanTargetPlant(Plant* thePlant, ZombieAttackType theAttackType)
  
      if (theAttackType == ZombieAttackType::ATTACKTYPE_VAULT)
      {
@@ -26822,7 +26845,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          if (aTopPlant != thePlant && aTopPlant && CanTargetPlant(aTopPlant, theAttackType) && !mBoard->GetLadderAt(aTopPlant->mPlantCol, aTopPlant->mRow))
          {
              return false;
-@@ -7541,7 +8608,7 @@ bool Zombie::CanTargetPlant(Plant* thePlant, ZombieAttackType theAttackType)
+@@ -7541,7 +8615,7 @@ bool Zombie::CanTargetPlant(Plant* thePlant, ZombieAttackType theAttackType)
  //0x52E780
  Plant* Zombie::FindPlantTarget(ZombieAttackType theAttackType)
  {
@@ -26831,7 +26854,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          return nullptr;
  
      Rect aAttackRect = GetZombieAttackRect();
-@@ -7549,7 +8616,7 @@ Plant* Zombie::FindPlantTarget(ZombieAttackType theAttackType)
+@@ -7549,7 +8623,7 @@ Plant* Zombie::FindPlantTarget(ZombieAttackType theAttackType)
      Plant* aPlant = nullptr;
      while (mBoard->IteratePlants(aPlant))
      {
@@ -26840,7 +26863,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          {
              Rect aPlantRect = aPlant->GetPlantRect();
              if (GetRectOverlap(aAttackRect, aPlantRect) >= 20 && CanTargetPlant(aPlant, theAttackType))
-@@ -7605,8 +8672,16 @@ void Zombie::SquishAllInSquare(int theX, int theY, ZombieAttackType theAttackTyp
+@@ -7605,8 +8679,16 @@ void Zombie::SquishAllInSquare(int theX, int theY, ZombieAttackType theAttackTyp
      Plant* aPlant = nullptr;
      while (mBoard->IteratePlants(aPlant))
      {
@@ -26858,7 +26881,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
              if (theAttackType == ZombieAttackType::ATTACKTYPE_DRIVE_OVER && aPlant->IsSpiky())
              {
                  continue;
-@@ -7715,12 +8790,14 @@ void Zombie::CheckSquish(ZombieAttackType theAttackType)
+@@ -7715,12 +8797,14 @@ void Zombie::CheckSquish(ZombieAttackType theAttackType)
      Plant* aPlant = nullptr;
      while (mBoard->IteratePlants(aPlant))
      {
@@ -26875,7 +26898,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
                  break;
              }
          }
-@@ -7849,6 +8926,12 @@ void Zombie::UpdateAnimSpeed()
+@@ -7849,6 +8933,12 @@ void Zombie::UpdateAnimSpeed()
          return;
      }
  
@@ -26888,7 +26911,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      if (mZombiePhase == ZombiePhase::PHASE_SNORKEL_UP_TO_EAT || mZombiePhase == ZombiePhase::PHASE_SNORKEL_DOWN_FROM_EAT || IsDeadOrDying())
      {
          ApplyAnimRate(mOriginalAnimRate);
-@@ -7857,7 +8940,7 @@ void Zombie::UpdateAnimSpeed()
+@@ -7857,7 +8947,7 @@ void Zombie::UpdateAnimSpeed()
  
      if (mIsEating)
      {
@@ -26897,7 +26920,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
              mZombieType == ZombieType::ZOMBIE_DIGGER || mZombieType == ZombieType::ZOMBIE_JACK_IN_THE_BOX || mZombieType == ZombieType::ZOMBIE_SNORKEL || 
              mZombieType == ZombieType::ZOMBIE_YETI)
          {
-@@ -7870,7 +8953,7 @@
+@@ -7870,7 +8960,7 @@
      }
      else 
      {
@@ -26906,7 +26929,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
              mZombiePhase == ZombiePhase::PHASE_DOLPHIN_RIDING || mZombiePhase == ZombiePhase::PHASE_SNORKEL_WALKING_IN_POOL ||
              mZombiePhase == ZombiePhase::PHASE_DANCER_DANCING_IN)
          {
-@@ -7922,6 +9005,8 @@ void Zombie::StartEating()
+@@ -7922,6 +9012,8 @@ void Zombie::StartEating()
          return;
  
      mIsEating = true;
@@ -26915,7 +26938,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
  
      if (mZombiePhase == ZombiePhase::PHASE_DIGGER_TUNNELING || mZombiePhase == ZombiePhase::PHASE_SQUASH_PRE_LAUNCH)
          return;
-@@ -8013,7 +9098,7 @@ void Zombie::StartWalkAnim(int theBlendTime)
+@@ -8013,7 +9105,7 @@ void Zombie::StartWalkAnim(int theBlendTime)
          {
              aWalkAnimVariant = 0;
          }
@@ -26924,7 +26947,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          {
              aWalkAnimVariant = 0;
          }
-@@ -8036,6 +9121,10 @@ void Zombie::StopEating()
+@@ -8036,6 +9128,10 @@ void Zombie::StopEating()
          return;
  
      mIsEating = false;
@@ -26935,7 +26958,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
  
      if (mZombiePhase == ZombiePhase::PHASE_DIGGER_TUNNELING || mZombieType == ZombieType::ZOMBIE_SNORKEL)
-@@ -8070,11 +9159,15 @@ void Zombie::StopEating()
+@@ -8070,11 +9166,15 @@ void Zombie::StopEating()
  //0x52F4C0
  void Zombie::CheckIfPreyCaught()
  {
@@ -26953,7 +26976,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          mZombieType == ZombieType::ZOMBIE_BOSS || 
          IsBouncingPogo() || 
          IsBobsledTeamWithSled() ||
-@@ -8123,6 +9216,8 @@ void Zombie::CheckIfPreyCaught()
+@@ -8123,6 +9223,8 @@ void Zombie::CheckIfPreyCaught()
      }
      if (mZombieAge % aTicksBetweenEats != 0)
      {
@@ -26962,7 +26985,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          return;
      }
  
-@@ -8205,6 +9300,7 @@ void Zombie::CheckForPool()
+@@ -8205,6 +9307,7 @@ void Zombie::CheckForPool()
          if (mBoard->mIceTrapCounter > 0)
          {
              mIceTrapCounter = mBoard->mIceTrapCounter;
@@ -26970,7 +26993,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
              ApplyChill(true);
          }
          else
-@@ -8257,6 +9353,7 @@
+@@ -8257,6 +9360,7 @@
  //0x52FA60
  void Zombie::StartMindControlled()
  {
@@ -26978,7 +27001,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      mApp->PlaySample(SOUND_MINDCONTROLLED);
      mMindControlled = true;
      mLastPortalX = -1;
-@@ -8312,9 +9409,26 @@ void Zombie::StartMindControlled()
+@@ -8312,9 +9416,26 @@ void Zombie::StartMindControlled()
      }
  }
  
@@ -27005,7 +27028,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      if (mZombiePhase == ZombiePhase::PHASE_DANCER_DANCING_IN)
      {
          mPhaseCounter = 1;
-@@ -8395,6 +9509,10 @@ void Zombie::EatPlant(Plant* thePlant)
+@@ -8395,6 +9516,10 @@ void Zombie::EatPlant(Plant* thePlant)
          }
      }
  
@@ -27016,7 +27039,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      thePlant->mPlantHealth -= DAMAGE_PER_EAT;
      thePlant->mRecentlyEatenCountdown = 50;
      if (mApp->IsIZombieLevel() && mJustGotShotCounter < -500)
-@@ -8508,7 +9626,13 @@ bool Zombie::TrySpawnLevelAward()
+@@ -8508,7 +9633,13 @@ bool Zombie::TrySpawnLevelAward()
      }
  
      CoinType aCoinType;
@@ -27031,7 +27054,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      {
          aCoinType = CoinType::COIN_NONE;
          mBoard->mChallenge->PuzzlePhaseComplete(mBoard->PixelToGridXKeepOnBoard(mPosX + 75, mPosY), mRow);
-@@ -8588,6 +9712,10 @@ bool Zombie::TrySpawnLevelAward()
+@@ -8588,6 +9719,10 @@ bool Zombie::TrySpawnLevelAward()
              aCoinType = CoinType::COIN_TROPHY;
          }
      }
@@ -27042,7 +27065,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      else
      {
          aCoinType = CoinType::COIN_AWARD_MONEY_BAG;
-@@ -8605,7 +9733,12 @@ bool Zombie::TrySpawnLevelAward()
+@@ -8605,7 +9740,12 @@ bool Zombie::TrySpawnLevelAward()
          mBoard->AddCoin(aCenterX, aCenterY, aCoinType, aCoinMotion);
      }
  
@@ -27056,7 +27079,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      if (mApp->IsAdventureMode() && mApp->mPlayerInfo->GetLevel() % 5 != 0) 
      {
          if (mBoard->StageIsDayWithPool() && !mBoard->mPeaShooterUsed) {
-@@ -8652,6 +9785,9 @@ void Zombie::DropLoot()
+@@ -8652,6 +9792,9 @@ void Zombie::DropLoot()
      if (!IsOnBoard())
          return;
  
@@ -27066,7 +27089,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      AlmanacPlayerDefeatedZombie(mZombieType);
      if (mZombieType == ZombieType::ZOMBIE_YETI)
      {
-@@ -8685,7 +9821,7 @@ void Zombie::DropLoot()
+@@ -8685,7 +9828,7 @@ void Zombie::DropLoot()
          mBoard->AddCoin(aCenterX - 40, aCenterY, CoinType::COIN_DIAMOND, CoinMotion::COIN_MOTION_COIN);
          mBoard->AddCoin(aCenterX - 50, aCenterY, CoinType::COIN_DIAMOND, CoinMotion::COIN_MOTION_COIN);
      }
@@ -27075,7 +27098,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      {
          mBoard->DropLootPiece(aCenterX, aCenterY, aZombieValue);
      }
-@@ -8694,6 +9830,7 @@ void Zombie::DropLoot()
+@@ -8694,6 +9837,7 @@ void Zombie::DropLoot()
  //0x5302F0
  void Zombie::DieWithLoot()
  {
@@ -27083,7 +27106,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      DieNoLoot();
      DropLoot();
  }
-@@ -8804,6 +9941,13 @@ void Zombie::BungeeDie()
+@@ -8804,6 +9948,13 @@ void Zombie::BungeeDie()
  //0x530510
  void Zombie::DieNoLoot()
  {
@@ -27097,7 +27120,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      if (IsOnBoard() && !mApp->GetDialog(DIALOG_ALMANAC) && mApp->ChallengeHasScores(mApp->mGameMode) && (mApp->IsScaryPotterLevel() || mApp->IsSurvivalMode() || mApp->IsLastStandEndless(mApp->mGameMode))) {
          int points = ((mBodyMaxHealth + mHelmMaxHealth + mShieldMaxHealth + mFlyingMaxHealth - mBodyMaxHealth / 3) / 20 + 1) * 10;
          if (mHasObject && (mZombieType == ZombieType::ZOMBIE_GARGANTUAR || mZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR)) {
-@@ -8818,7 +9962,10 @@ void Zombie::DieNoLoot()
+@@ -8818,7 +9969,10 @@ void Zombie::DieNoLoot()
      mApp->RemoveReanimation(mMoweredReanimID);
      mApp->RemoveReanimation(mSpecialHeadReanimID);
  
@@ -27108,7 +27131,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      TrySpawnLevelAward();
      if (mZombieType == ZombieType::ZOMBIE_BOBSLED)
      {
-@@ -8981,6 +10128,7 @@ void Zombie::ApplyChill(bool theIsIceTrap)
+@@ -8981,6 +10135,7 @@ void Zombie::ApplyChill(bool theIsIceTrap)
      {
          aChillTime = 2000;
      }
@@ -27116,7 +27139,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      mChilledCounter = max(aChillTime, mChilledCounter);
      UpdateAnimSpeed();
  }
-@@ -8988,6 +10136,11 @@ void Zombie::ApplyChill(bool theIsIceTrap)
+@@ -8988,6 +10143,11 @@ void Zombie::ApplyChill(bool theIsIceTrap)
  //0x530A00
  void Zombie::DropShield(unsigned int theDamageFlags)
  {
@@ -27128,7 +27151,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      if (mShieldType == ShieldType::SHIELDTYPE_NONE)
          return;
  
-@@ -9138,6 +10291,9 @@ void Zombie::DropShield(unsigned int theDamageFlags)
+@@ -9138,6 +10298,9 @@ void Zombie::DropShield(unsigned int theDamageFlags)
  //0x530BC0
  int Zombie::TakeShieldDamage(int theDamage, unsigned int theDamageFlags)
  {
@@ -27138,7 +27161,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      if (!TestBit(theDamageFlags, (int)DamageFlags::DAMAGE_DOESNT_CAUSE_FLASH))
      {
          mShieldJustGotShotCounter = 25;
-@@ -9167,7 +10323,7 @@ int Zombie::TakeShieldDamage(int theDamage, unsigned int theDamageFlags)
+@@ -9167,7 +10330,7 @@ int Zombie::TakeShieldDamage(int theDamage, unsigned int theDamageFlags)
      }
  
      int aDamageIndexAfterDamage = GetShieldDamageIndex();
@@ -27147,7 +27170,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      {
          Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
          if (mShieldType == ShieldType::SHIELDTYPE_DOOR && aDamageIndexAfterDamage == 1)
-@@ -9218,8 +10374,26 @@
+@@ -9218,8 +10381,26 @@
  //0x530E30
  void Zombie::DropHelm(unsigned int theDamageFlags)
  {
@@ -27174,7 +27197,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
  
      ZombieDrawPosition aDrawPos;
      GetDrawPos(aDrawPos);
-@@ -9230,9 +10404,17 @@ void Zombie::DropHelm(unsigned int theDamageFlags)
+@@ -9230,9 +10411,17 @@ void Zombie::DropHelm(unsigned int theDamageFlags)
      ParticleEffect aEffect = ParticleEffect::PARTICLE_NONE;
      if (mHelmType == HelmType::HELMTYPE_TRAFFIC_CONE)
      {
@@ -27195,7 +27218,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          aEffect = ParticleEffect::PARTICLE_ZOMBIE_TRAFFIC_CONE;
      }
      else if (mHelmType == HelmType::HELMTYPE_BUCKET)
-@@ -9295,7 +10477,15 @@ void Zombie::DropHelm(unsigned int theDamageFlags)
+@@ -9295,7 +10484,15 @@ void Zombie::DropHelm(unsigned int theDamageFlags)
              }
          }
  
@@ -27212,7 +27235,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          {
              if (aHelmetDamageIndex == 0) {
                  aParticle->OverrideImage(nullptr, IMAGE_REANIM_ZOMBIE_CONE1);
-@@ -9351,6 +10541,9 @@ void Zombie::DropHelm(unsigned int theDamageFlags)
+@@ -9351,6 +10548,9 @@ void Zombie::DropHelm(unsigned int theDamageFlags)
  //0x530FE0
  int Zombie::TakeHelmDamage(int theDamage, unsigned int theDamageFlags)
  {
@@ -27222,7 +27245,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      if (!TestBit(theDamageFlags, (int)DamageFlags::DAMAGE_DOESNT_CAUSE_FLASH))
      {
          if (mHelmType != HelmType::HELMTYPE_WALLNUT && mHelmType != HelmType::HELMTYPE_TALLNUT)
-@@ -9389,7 +10582,9 @@ int Zombie::TakeHelmDamage(int theDamage, unsigned int theDamageFlags)
+@@ -9389,7 +10589,9 @@ int Zombie::TakeHelmDamage(int theDamage, unsigned int theDamageFlags)
      }
  
      int aDamageIndexAfterDamage = GetHelmDamageIndex();
@@ -27233,7 +27256,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      {
          Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
          if (mHelmType == HelmType::HELMTYPE_TRAFFIC_CONE && aDamageIndexAfterDamage == 1 && aBodyReanim)
-@@ -9507,6 +10702,34 @@ int Zombie::TakeFlyingDamage(int theDamage, unsigned int theDamageFlags)
+@@ -9507,6 +10709,34 @@ int Zombie::TakeFlyingDamage(int theDamage, unsigned int theDamageFlags)
  //0x5312D0
  void Zombie::TakeBodyDamage(int theDamage, unsigned int theDamageFlags)
  {
@@ -27268,7 +27291,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      if (!TestBit(theDamageFlags, (int)DamageFlags::DAMAGE_DOESNT_CAUSE_FLASH))
      {
          mJustGotShotCounter = 25;
-@@ -9520,6 +10743,19 @@ void Zombie::TakeBodyDamage(int theDamage, unsigned int theDamageFlags)
+@@ -9520,6 +10750,19 @@ void Zombie::TakeBodyDamage(int theDamage, unsigned int theDamageFlags)
      int aBodyHealthOrigin = mBodyHealth;
      int aDamageIndexBeforeDamage = GetBodyDamageIndex();
      mBodyHealth -= theDamage;
@@ -27288,7 +27311,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      int aDamageIndexAfterDamage = GetBodyDamageIndex();
      if (mZombieType == ZombieType::ZOMBIE_ZAMBONI)
      {
-@@ -9576,7 +10812,7 @@
+@@ -9576,7 +10819,7 @@
              }
          }
      }
@@ -27297,7 +27320,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      {
          Reanimation* aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
          if (TestBit(theDamageFlags, (int)DamageFlags::DAMAGE_SPIKE) || mBodyHealth <= 0)
-@@ -9679,6 +10915,9 @@ void Zombie::TakeBodyDamage(int theDamage, unsigned int theDamageFlags)
+@@ -9679,6 +10922,9 @@ void Zombie::TakeBodyDamage(int theDamage, unsigned int theDamageFlags)
  //0x5317C0
  void Zombie::TakeDamage(int theDamage, unsigned int theDamageFlags)
  {
@@ -27307,7 +27330,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      if (mZombiePhase == ZombiePhase::PHASE_JACK_IN_THE_BOX_POPPING && !TestBit(theDamageFlags, 18)  || IsDeadOrDying())
          return;
  
-@@ -9744,7 +10983,10 @@ Zombie::~Zombie()
+@@ -9744,7 +10990,10 @@ Zombie::~Zombie()
  //0x531990
  bool Zombie::CanBeChilled()
  {
@@ -27319,7 +27342,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          return false;
  
      if (IsDeadOrDying())
-@@ -9796,6 +11038,13 @@ bool Zombie::CanBeFrozen()
+@@ -9796,6 +11045,13 @@ bool Zombie::CanBeFrozen()
  //0x531A80
  bool Zombie::EffectedByDamage(unsigned int theDamageRangeFlags)
  {
@@ -27333,7 +27356,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      if (!TestBit(theDamageRangeFlags, (int)DamageRangeFlags::DAMAGES_DYING) && IsDeadOrDying())
      {
          return false;
-@@ -9856,7 +11105,8 @@ bool Zombie::EffectedByDamage(unsigned int theDamageRangeFlags)
+@@ -9856,7 +11112,8 @@ bool Zombie::EffectedByDamage(unsigned int theDamageRangeFlags)
          mZombiePhase == ZombiePhase::PHASE_DOLPHIN_INTO_POOL || 
          mZombiePhase == ZombiePhase::PHASE_DOLPHIN_IN_JUMP || 
          mZombiePhase == ZombiePhase::PHASE_SNORKEL_INTO_POOL || 
@@ -27343,7 +27366,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          mZombiePhase == ZombiePhase::PHASE_RISING_FROM_GRAVE || 
          mZombiePhase == ZombiePhase::PHASE_BOBSLED_CRASHING || 
          mZombiePhase == ZombiePhase::PHASE_DANCER_RISING ||
-@@ -10006,8 +11256,9 @@ bool Zombie::IsZombotany(ZombieType theZombieType)
+@@ -10006,8 +11263,9 @@ bool Zombie::IsZombotany(ZombieType theZombieType)
  //0x5320B0
  bool Zombie::ZombieTypeCanGoInPool(ZombieType theZombieType)
  {
@@ -27355,7 +27378,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          theZombieType == ZombieType::ZOMBIE_TRAFFIC_CONE || 
          theZombieType == ZombieType::ZOMBIE_PAIL || 
          theZombieType == ZombieType::ZOMBIE_FLAG || 
-@@ -10027,7 +11278,7 @@
+@@ -10027,7 +11285,7 @@
  
  bool Zombie::ZombieTypeCanGoOnHighGround(ZombieType theZombieType)
  {
@@ -27364,7 +27387,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
  }
  
  //0x5320B0
-@@ -10122,6 +11373,7 @@ Reanimation* Zombie::AddAttachedReanim(int thePosX, int thePosY, ReanimationType
+@@ -10122,6 +11380,7 @@ Reanimation* Zombie::AddAttachedReanim(int thePosX, int thePosY, ReanimationType
  void Zombie::RemoveIceTrap()
  {
      mIceTrapCounter = 0;
@@ -27372,7 +27395,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      if (mZombieType == ZombieType::ZOMBIE_BALLOON)
      {
          BalloonPropellerHatSpin(true);
-@@ -10132,15 +11384,18 @@ void Zombie::RemoveIceTrap()
+@@ -10132,15 +11391,18 @@ void Zombie::RemoveIceTrap()
  }
  
  //0x5323C0
@@ -27393,7 +27416,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      if (!CanBeFrozen())
          return;
      
-@@ -10157,6 +11412,15 @@ void Zombie::HitIceTrap()
+@@ -10157,6 +11419,15 @@ void Zombie::HitIceTrap()
          mIceTrapCounter = RandRangeInt(400, 600);
      }
  
@@ -27409,7 +27432,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      StopZombieSound();
      if (mZombieType == ZombieType::ZOMBIE_BALLOON)
      {
-@@ -10167,7 +11431,8 @@ void Zombie::HitIceTrap()
+@@ -10167,7 +11438,8 @@ void Zombie::HitIceTrap()
          mBoard->RemoveParticleByType(ParticleEffect::PARTICLE_ZOMBIE_BOSS_FIREBALL);
      }
  
@@ -27419,7 +27442,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      UpdateAnimSpeed();
  }
  
-@@ -10208,8 +11473,8 @@
+@@ -10208,8 +11480,8 @@
  bool Zombie::IsFireResistant()
  {
      return 
@@ -27430,7 +27453,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          mShieldType == ShieldType::SHIELDTYPE_DOOR || 
          mShieldType == ShieldType::SHIELDTYPE_LADDER ||
          mShieldType == ShieldType::SHIELDTYPE_TRASHCAN;
-@@ -10274,12 +11539,13 @@
+@@ -10274,12 +11546,13 @@
      if (!mHasHead || !CanBeFrozen())
          return;
  
@@ -27446,7 +27469,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
  #ifdef _HAS_BLOOM_AND_DOOM_CONTENTS
          && aZombie->mZombieType != ZombieType::ZOMBIE_DOG_WALKER && aZombie->mZombieType != ZombieType::ZOMBIE_DOG
  #endif
-@@ -10317,10 +11583,17 @@ void Zombie::ApplyButter()
+@@ -10317,10 +11590,17 @@ void Zombie::ApplyButter()
  //0x5327E0
  void Zombie::MowDown()
  {
@@ -27466,7 +27489,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      {
          mApp->AddTodParticle(mPosX + 80.0f, mPosY + 60.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_CATAPULT_EXPLOSION);
          mApp->PlayFoley(FoleyType::FOLEY_EXPLOSION);
-@@ -10336,7 +11609,8 @@ void Zombie::MowDown()
+@@ -10336,7 +11616,8 @@ void Zombie::MowDown()
          return;
      }
  
@@ -27476,7 +27499,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          mZombiePhase == ZombiePhase::PHASE_POLEVAULTER_IN_VAULT || 
          mZombiePhase == ZombiePhase::PHASE_RISING_FROM_GRAVE || 
          mZombiePhase == ZombiePhase::PHASE_DANCER_RISING || 
-@@ -10346,7 +11620,7 @@ void Zombie::MowDown()
+@@ -10346,7 +11627,7 @@ void Zombie::MowDown()
          mZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR || 
          mZombieType == ZombieType::ZOMBIE_BUNGEE || 
          mZombieType == ZombieType::ZOMBIE_DIGGER || 
@@ -27485,7 +27508,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          mZombieType == ZombieType::ZOMBIE_YETI || 
          mZombieType == ZombieType::ZOMBIE_DOLPHIN_RIDER || 
          IsBobsledTeamWithSled() || 
-@@ -10435,6 +11709,15 @@ void Zombie::ApplyBurn()
+@@ -10435,6 +11716,15 @@ void Zombie::ApplyBurn()
          return;
      }
  
@@ -27501,7 +27524,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      if (mZombieType == ZombieType::ZOMBIE_SQUASH_HEAD && !mHasHead)
      {
          mApp->RemoveReanimation(mSpecialHeadReanimID);
-@@ -10511,7 +11794,7 @@ void Zombie::ApplyBurn()
+@@ -10511,7 +11801,7 @@ void Zombie::ApplyBurn()
          {
              aCharredPosY += 31.0f;
          }
@@ -27510,7 +27533,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          {
              aCharredPosX -= 6.0f;
              aReanimType = ReanimationType::REANIM_ZOMBIE_CHARRED_IMP;
-@@ -10530,7 +11813,7 @@
+@@ -10530,7 +11820,7 @@
              aCharredPosX += 61.0f;
              aCharredPosY -= 16.0f;
          }
@@ -27519,7 +27542,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          {
              aReanimType = ReanimationType::REANIM_ZOMBIE_CHARRED_CATAPULT;
              aCharredPosX -= 36.0f;
-@@ -10731,11 +12014,17 @@ void Zombie::ReanimShowTrack(const char* theTrackName, int theRenderGroup)
+@@ -10731,11 +12021,17 @@ void Zombie::ReanimShowTrack(const char* theTrackName, int theRenderGroup)
  //0x533240
  void Zombie::PlayDeathAnim(unsigned int theDamageFlags)
  {
@@ -27538,7 +27561,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      {
          DieNoLoot();
          return;
-@@ -10782,8 +12071,19 @@ void Zombie::PlayDeathAnim(unsigned int theDamageFlags)
+@@ -10782,8 +12078,19 @@ void Zombie::PlayDeathAnim(unsigned int theDamageFlags)
      }
  
      AttachmentReanimTypeDie(mAttachmentID, ReanimationType::REANIM_ZOMBIE_SURPRISE);
@@ -27558,7 +27581,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      if (mShieldType != ShieldType::SHIELDTYPE_NONE)
      {
          DropShield(1U);
-@@ -10806,6 +12106,14 @@ void Zombie::PlayDeathAnim(unsigned int theDamageFlags)
+@@ -10806,6 +12113,14 @@ void Zombie::PlayDeathAnim(unsigned int theDamageFlags)
      mVelX = 0.0f;
      ZombiePhase mPrevPhase = mZombiePhase;
      mZombiePhase = ZombiePhase::PHASE_ZOMBIE_DYING;
@@ -27573,7 +27596,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      if (mZombieHeight == ZombieHeight::HEIGHT_ZOMBIQUARIUM)
      {
          PlayZombieReanim("anim_aquarium_death", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 14.0f);
-@@ -10819,7 +12127,7 @@ void Zombie::PlayDeathAnim(unsigned int theDamageFlags)
+@@ -10819,7 +12134,7 @@ void Zombie::PlayDeathAnim(unsigned int theDamageFlags)
      float aDeathAnimRate;
      const char* aDeathTrackName = "anim_death";
  
@@ -27582,7 +27605,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
  #ifdef _HAS_NEW_GIGA_ZOMBIES
          || mZombieType == ZombieType::ZOMBIE_BLACK_FOOTBALL
  #endif
-@@ -10934,7 +12242,7 @@
+@@ -10934,7 +12249,7 @@
      if (mBoard->mPlantRow[mRow] == PlantRowType::PLANTROW_POOL)
          return;
  
@@ -27591,7 +27614,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          return;
  
      if (mBoard->StageHasRoof())
-@@ -10971,6 +12279,57 @@ void Zombie::DoDaisies()
+@@ -10971,6 +12286,57 @@ void Zombie::DoDaisies()
  //0x5336B0
  void Zombie::UpdateDeath()
  {
@@ -27649,7 +27672,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
      if (aBodyReanim == nullptr)
      {
-@@ -11012,10 +12371,13 @@
+@@ -11012,10 +12378,13 @@
              }
              break;
          }
@@ -27663,7 +27686,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          case ZombieType::ZOMBIE_BOSS:
              aFallTime = -1.0f;
              break;
-@@ -11190,7 +12552,7 @@
+@@ -11190,7 +12559,7 @@
              mApp->PlayFoley(FoleyType::FOLEY_EXPLOSION);
          }
      }
@@ -27672,7 +27695,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      {
          mPhaseCounter--;
          if (mPhaseCounter == 0)
-@@ -11235,8 +12597,8 @@
+@@ -11235,8 +12604,8 @@
          mYampolineCounter > 0)
          return false;
  
@@ -27683,7 +27706,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          mZombieType == ZombieType::ZOMBIE_BOSS)
          return false;
  
-@@ -11259,7 +12621,12 @@ bool Zombie::HasShadow()
+@@ -11259,7 +12628,12 @@ bool Zombie::HasShadow()
      if (Zombie::IsOnBoard() && mApp->mGameMode == GAMEMODE_CHALLENGE_ZOMBIQUARIUM) // Originally: || (I think they mistook && with ||
          return false;
  
@@ -27697,12 +27720,28 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
  }
  
  //0x534040
-@@ -11293,6 +12660,14 @@
+@@ -11287,12 +12661,30 @@
+         break;
+     }
+ 
++    // The custom sprite bypasses the body reanimation's pool offset. Keep the
++    // door clip fixed while the rear tread clears it before the first chomp.
++    if (mZombieType == ZOMBIE_SNOWMOBILE && mZombieHeight != HEIGHT_IN_TO_CHIMNEY)
++    {
++        const float travel = mBoard->StageHasPool() ? 100.f : 52.f;
++        g->mTransX -= TodAnimateCurveFloat(1500, 5100, mBoard->mCutScene->mCutsceneTime,
++            0.f, travel, TodCurves::CURVE_LINEAR);
++    }
+     return true;
+ }
+ 
  //0x5340C0
  void Zombie::DrawShadow(Graphics* g)
  {
 +    if (mZombieType == ZOMBIE_SNOWMOBILE)
 +    {
++        if (mApp->mGameScene == SCENE_ZOMBIES_WON && !SetupDrawZombieWon(g))
++            return;
 +        if (mZombiePhase != PHASE_ZOMBIE_DYING || mPhaseCounter < Snowmobile::LiftTicks)
 +            TodDrawImageScaledF(g, IMAGE_PLANTSHADOW, 5.f, 100.f-mAltitude, 1.8f, 1.f);
 +        return;
@@ -27712,7 +27751,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      ZombieDrawPosition aDrawPos;
      GetDrawPos(aDrawPos);
      if (mApp->mGameScene == GameScenes::SCENE_ZOMBIES_WON && !SetupDrawZombieWon(g) || mZombiePhase == ZombiePhase::PHASE_ZOMBIE_BURNED)
-@@ -11359,7 +12734,7 @@ void Zombie::DrawShadow(Graphics* g)
+@@ -11359,7 +12751,7 @@ void Zombie::DrawShadow(Graphics* g)
          }
          aShadowOffsetY += 13.0f;
      }
@@ -27721,7 +27760,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      {
          aScale *= 0.6f;
          aShadowOffsetY += 7.0f;
-@@ -11478,7 +12853,8 @@ void Zombie::DrawShadow(Graphics* g)
+@@ -11478,7 +12870,8 @@ void Zombie::DrawShadow(Graphics* g)
      }
  #endif
  
@@ -27731,7 +27770,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
          mZombiePhase == ZombiePhase::PHASE_IMP_GETTING_THROWN || mZombieType == ZombieType::ZOMBIE_BUNGEE || IsBouncingPogo() || IsFlying())
      {
          aShadowOffsetY += mAltitude;
-@@ -11525,7 +12901,8 @@ void Zombie::GetTrackPosition(const char* theTrackName, float& thePosX, float& t
+@@ -11525,7 +12918,8 @@ void Zombie::GetTrackPosition(const char* theTrackName, float& thePosX, float& t
  //0x534680
  bool Zombie::IsFlying()
  {
@@ -27741,7 +27780,25 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
  #ifdef _HAS_BLOOM_AND_DOOM_CONTENTS
          || mZombiePhase == ZombiePhase::PHASE_PROPELLER_FLYING
  #endif
-@@ -12691,7 +14068,7 @@
+@@ -11661,7 +13055,7 @@
+         {
+             mPosX -= 14.0f;
+         }
+-        else if (mZombieType == ZombieType::ZOMBIE_ZAMBONI)
++        else if (mZombieType == ZOMBIE_SNOWMOBILE || mZombieType == ZombieType::ZOMBIE_ZAMBONI)
+         {
+             mPosX -= 28.0f;
+         }
+@@ -11679,7 +13073,7 @@
+             aTrackToPlay = "anim_noidle";
+         
+         if (mZombieType == ZombieType::ZOMBIE_GARGANTUAR || mZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR ||
+-            mZombieType == ZombieType::ZOMBIE_ZAMBONI)
++            mZombieType == ZOMBIE_SNOWMOBILE || mZombieType == ZombieType::ZOMBIE_ZAMBONI)
+             aChimneyScale = 0.75f;
+ 
+         mScaleZombie = min(mScaleZombie, aChimneyScale);
+@@ -12691,7 +14085,7 @@
              needPreload = true;
          ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_ZOMBIE_CHARRED_ZAMBONI, true);
      }
@@ -27750,7 +27807,7 @@ diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
      {
          if (&gReanimatorDefArray[(int)ReanimationType::REANIM_ZOMBIE_CHARRED_CATAPULT].mTracks.tracks == nullptr)
              needPreload = true;
-@@ -13110,4 +14487,4 @@ void Zombie::DropAllParticles(bool hasBody)
+@@ -13110,4 +14504,4 @@ void Zombie::DropAllParticles(bool hasBody)
      DropBalloonPropeller();
      DropPogoGlasses();
      if (hasBody)    DropHead(0u);

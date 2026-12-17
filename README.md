@@ -109,7 +109,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 ## 最近更新
 
-- **2026-12-17 · [雪地摩托试玩](current/Start-Snowmobile-Test.cmd)**　看第 2、3 行的雪地摩托驶离冰面，分别遇到地刺和坚果。第 5 行的苔藓直接在冰上拦车。编辑器可选「雪地摩托僵尸」。
+- **2026-12-17 · [雪地摩托试玩](current/Start-Snowmobile-Test.cmd)**　看第 2、3 行的雪地摩托驶离冰面，分别遇到地刺和坚果。第 5 行的苔藓直接在冰上拦车。突破防线的摩托会继续低速行驶，车身和影子随进门逐渐被遮住。编辑器可选「雪地摩托僵尸」。
 
 - **2026-12-17 · [圣诞老人三阶段试玩](current/Start-SantaSleigh-Test.cmd)**　先打掉两只驯鹿，利用炸橇后的 3 秒眩晕攻击本体。圣诞老人逃走会带着剩余血量换路回来。第二、三阶段四鹿拉橇，每 3.2 秒、1.6 秒向冰面投一盒，每盒跳出六只地精。
 
