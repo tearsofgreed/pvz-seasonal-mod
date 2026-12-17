@@ -29222,7 +29222,7 @@ new file mode 100644
 index 0000000..b9c5ed1
 --- /dev/null
 +++ b/Lawn/LionDance.cpp
-@@ -0,0 +1,450 @@
+@@ -0,0 +1,454 @@
 +#include "LionDance.h"
 +#include "Board.h"
 +#include "GridItem.h"
@@ -29361,7 +29361,7 @@ index 0000000..b9c5ed1
 +                Part(art[Head], p.pivot, LionPoint(-782, -786) * Scale, 1145 * Scale, 870 * Scale, p.nod);
 +            else if (Image* img = art[Dented])
 +                Part(img, p.pivot, LionPoint(-970 * .800f, -976 * .803f) * Scale,
-+                    img->mWidth * .800f * Scale, img->mHeight * .803f * Scale, p.nod);
++                    1439 * .800f * Scale, 1093 * .803f * Scale, p.nod);
 +        }
 +
 +        void Pole(Handle pole, int slot) const
@@ -29394,13 +29394,17 @@ index 0000000..b9c5ed1
 +                    min(floor + 1.f, hem + 112.f * u * u)};
 +            };
 +            auto span = [&](int start, int width, float x, float end, int count) {
++                Image* cloth = app.mLionDanceArt[Cloth];
++                if (!cloth) return;
++                // Map the original 1243-wide pattern to the runtime texture, sharing strip boundaries.
++                auto texel = [&](int i) { return ((start * count + i * width) * cloth->mWidth + 621 * count) / (1243 * count); };
 +                auto l = edge(x);
 +                for (int i = 1; i <= count; ++i)
 +                {
 +                    const auto r = edge(Mix(x, end, float(i) / count));
-+                    const int u = start + (i - 1) * width / count, v = start + i * width / count;
++                    const int u = texel(i - 1), v = texel(i);
 +                    const float ly = (l.y + l.bottom) * .5f, ry = (r.y + r.bottom) * .5f;
-+                    Blit(app.mLionDanceArt[Cloth], Rect(u, 0, v - u, 494),
++                    Blit(cloth, Rect(u, 0, v - u, cloth->mHeight),
 +                        LionPoint((l.x + r.x) * .5f, (ly + ry) * .5f),
 +                        LionPoint(r.x - l.x + .48f, ry - ly), LionPoint(0, (l.bottom + r.bottom - l.y - r.y) * .5f));
 +                    l = r;
@@ -29636,7 +29640,7 @@ index 0000000..b9c5ed1
 +            (ear ? 79.f : -16.f) * u * (1 - u) - Bounce(age, hit, 8);
 +        Image* img = d.mApp->mLionDanceArt[ear ? Ear : Chin];
 +        if (img)
-+            brush.Part(img, center, local * -Scale, img->mWidth * Scale, img->mHeight * Scale, angle);
++            brush.Part(img, center, local * -Scale, (ear ? 425 : 800) * Scale, (ear ? 450 : 486) * Scale, angle);
 +        return;
 +    }
 +    const float hit = inward ? 54.f : 40.f;
@@ -29710,7 +29714,7 @@ new file mode 100644
 index 0000000..5ba7a53
 --- /dev/null
 +++ b/Lawn/FirecrackerCart.cpp
-@@ -0,0 +1,184 @@
+@@ -0,0 +1,185 @@
 +#include "FirecrackerCart.h"
 +#include "JackExplosion.h"
 +#include "Board.h"
@@ -29892,8 +29896,9 @@ index 0000000..5ba7a53
 +        paint.SetColorizeImages(true);
 +        paint.SetColor(Color(255, 255, 255, (78 - shot.mProjectileAge) * 255 / 25));
 +    }
-+    Dreamsong::DrawSprite(&paint, sheet, Rect(frame % 6 * 144, frame / 6 * 144, 144, 144),
-+        0.0f, 0.0f, .36f, .36f);
++    const int cell = sheet->mWidth / 6;
++    const float scale = (144.f * .36f) / cell;
++        Dreamsong::DrawSprite(&paint, sheet, Rect(frame % 6 * cell, frame / 6 * cell, cell, cell), 0.f, 0.f, scale, scale);
 +}
 diff --git a/Lawn/FirecrackerCart.h b/Lawn/FirecrackerCart.h
 new file mode 100644
@@ -30310,7 +30315,7 @@ index 0000000..0e31e75
 +        g->SetColor(Color(38,19,22,200));
 +        for(int k=1;k<3;++k)g->FillRect(x+140*k/3,y,2,16);
 +        Image* icon=b.mApp->mDragonArt[art[i]];
-+        if(icon)g->DrawImage(icon,Rect(x-32,y-11,35,39),Rect(0,0,268,310));
++        if(icon)g->DrawImage(icon,Rect(x-32,y-11,35,39),Rect(0,0,icon->mWidth*268/424,icon->mHeight*310/384));
 +        TodDrawString(g,StrFormat(_S("%d"),hp),x+70,y+14,FONT_DWARVENTODCRAFT12,
 +            Color(255,250,221),DrawStringJustification::DS_ALIGN_CENTER);
 +    }

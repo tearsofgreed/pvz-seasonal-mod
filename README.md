@@ -109,6 +109,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 ## 最近更新
 
+- **2026-12-17 · 春节僵尸轮廓**　[舞狮](current/Start-LionDance-Test.cmd)、[舞龙](current/Start-DragonDance-Test.cmd)和[炮仗车](current/Start-FirecrackerCart-Test.cmd)改用按显示尺寸预处理的分件或飞行图集。动作、碰撞与伤害不变。
+
 - **2026-12-17 · 三头舞龙 Boss**　打开[舞龙试玩](current/Start-DragonDance-Test.cmd)。看底部三条耐久条，先把红、黄、蓝逐个打到第一道刻度，再挡住随机双龙和最后的合攻。点破洞司机能逼退该队，打空三颗龙头才能取胜。
 
 - **2026-12-17 · 三色龙头**　[舞龙试玩](current/Start-DragonDance-Test.cmd) 首阶段依次展示红、黄、蓝龙头。舞龙车队与爆炸烟雾只在本行垫底。上一行的僵尸从龙身后经过，同排和下一行的僵尸挡在龙身前。旗手仍独立引路。
