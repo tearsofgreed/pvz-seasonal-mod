@@ -109,7 +109,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 ## 最近更新
 
-- **2026-12-17 · [圣诞老人雪橇试玩](current/Start-SantaSleigh-Test.cmd)**　雪橇跟随拉车最快的驯鹿。最后一只倒下后雪橇炸开，圣诞老人落地眩晕 3 秒，随后向右逃跑。
+- **2026-12-17 · [圣诞老人三阶段试玩](current/Start-SantaSleigh-Test.cmd)**　先打掉两只驯鹿，利用炸橇后的 3 秒眩晕攻击本体。圣诞老人逃走会带着剩余血量换路回来。第二、三阶段四鹿拉橇，每 3.2 秒、1.6 秒向冰面投一盒，每盒跳出六只地精。
 
 - **2026-12-17 · 春节六关**　[关卡编辑器](Start-AdventureEditor.cmd)已编排五关植物奖励与[6-6 盘龙迎春](current/Start-6-6.cmd)。第 3 关引入舞狮，第 4 关引入炮仗车，第 5 关混编。第 6 关在首旗清场后进入三阶段舞龙战。
 

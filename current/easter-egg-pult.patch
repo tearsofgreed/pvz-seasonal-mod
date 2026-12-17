@@ -84,7 +84,7 @@ index 5335fa6..710c1b9 100644
  };
  enum PlantRowType
  {
-@@ -863,6 +875,32 @@ enum ProjectileType
+@@ -863,6 +875,33 @@ enum ProjectileType
      PROJECTILE_LETTUCE,
      PROJECTILE_BEE,
  #endif
@@ -114,6 +114,7 @@ index 5335fa6..710c1b9 100644
 +    PROJECTILE_BAMBOO_SHOOT,
 +    PROJECTILE_BAMBOO_FIRECRACKER,
 +    PROJECTILE_CART_CRACKER,
++    PROJECTILE_SANTA_GIFT,
      NUM_PROJECTILES
  };
  enum ReanimationType : unsigned int {
@@ -6542,7 +6543,7 @@ new file mode 100644
 index 0000000..bd4f5d9
 --- /dev/null
 +++ b/Lawn/CanopyZombie.cpp
-@@ -0,0 +1,380 @@
+@@ -0,0 +1,381 @@
 +#include "CanopyZombie.h"
 +#include "Board.h"
 +#include "GridItem.h"
@@ -6800,6 +6801,7 @@ index 0000000..bd4f5d9
 +bool CanopyZombie::IsPlantLob(const Projectile& theProjectile)
 +{
 +    return theProjectile.mMotionType == MOTION_LOBBED && theProjectile.mProjectileType != PROJECTILE_BASKETBALL &&
++        theProjectile.mProjectileType != PROJECTILE_SANTA_GIFT &&
 +        theProjectile.mProjectileType != PROJECTILE_CART_CRACKER &&
 +        theProjectile.mProjectileType != PROJECTILE_COBBIG;
 +}
@@ -9135,7 +9137,7 @@ new file mode 100644
 index 0000000..b8f3e50
 --- /dev/null
 +++ b/Lawn/GiftImp.h
-@@ -0,0 +1,294 @@
+@@ -0,0 +1,295 @@
 +#pragma once
 +
 +#include "Board.h"
@@ -9427,7 +9429,8 @@ index 0000000..b8f3e50
 +        }
 +        theImp.mApp->PlayFoley(FOLEY_TIRE_POP);
 +
-+        DropRewards(*theImp.mBoard, aX, aY);
++        if (theImp.mBossBungeeCounter <= 0)
++            DropRewards(*theImp.mBoard, aX, aY);
 +    }
 +}
 diff --git a/Lawn/GridItem.cpp b/Lawn/GridItem.cpp
@@ -17597,7 +17600,7 @@ diff --git a/Lawn/Projectile.cpp b/Lawn/Projectile.cpp
 index 8221cd6..cf3ed71 100644
 --- a/Lawn/Projectile.cpp
 +++ b/Lawn/Projectile.cpp
-@@ -1,8 +1,23 @@
+@@ -1,8 +1,24 @@
  #include "Board.h"
 +#include <algorithm>
 +#include <cmath>
@@ -17609,6 +17612,7 @@ index 8221cd6..cf3ed71 100644
  #include "Cutscene.h"
  #include "Projectile.h"
 +#include "CanopyZombie.h"
++#include "SantaGift.h"
 +#include "FirecrackerCart.h"
 +#include "ScarletWaxcap.h"
 +#include "DreamLantern.h"
@@ -17621,7 +17625,7 @@ index 8221cd6..cf3ed71 100644
  #include "../LawnApp.h"
  #include "../Resources.h"
  #include "../GameConstants.h"
-@@ -35,12 +50,49 @@ ProjectileDefinition gProjectileDefinition[] = {  //0x69F1C0
+@@ -35,12 +50,50 @@ ProjectileDefinition gProjectileDefinition[] = {  //0x69F1C0
  #endif
  #ifdef _HAS_BLOOM_AND_DOOM_CONTENTS
  	{ ProjectileType::PROJECTILE_LETTUCE,       10, 40  },
@@ -17654,6 +17658,7 @@ index 8221cd6..cf3ed71 100644
 +	{ PROJECTILE_BAMBOO_SHOOT, 0, 90 },
 +	{ PROJECTILE_BAMBOO_FIRECRACKER, 0, 1800 },
 +	{ PROJECTILE_CART_CRACKER, 0, 0 },
++	{ PROJECTILE_SANTA_GIFT, 0, 0 },
  };
  
 +namespace
@@ -18395,7 +18400,7 @@ index 8221cd6..cf3ed71 100644
  				aSplatPosX = aLastPosX;
  			}
  
-@@ -1388,19 +1715,641 @@ void Projectile::DoImpact(Zombie* theZombie)
+@@ -1388,19 +1715,646 @@ void Projectile::DoImpact(Zombie* theZombie)
  	}
  }
  
@@ -18946,6 +18951,11 @@ index 8221cd6..cf3ed71 100644
  //0x46E460
  void Projectile::Update()
  {
++	if (mProjectileType == PROJECTILE_SANTA_GIFT)
++	{
++		SantaGift::Update(*this);
++		return;
++	}
 +	if (mProjectileType == PROJECTILE_CART_CRACKER)
 +	{
 +		FirecrackerCart::Update(*this);
@@ -19038,10 +19048,15 @@ index 8221cd6..cf3ed71 100644
  		mProjectileType == ProjectileType::PROJECTILE_KERNEL || 
  		mProjectileType == ProjectileType::PROJECTILE_BUTTER || 
  		mProjectileType == ProjectileType::PROJECTILE_COBBIG || 
-@@ -1452,6 +2401,124 @@ void Projectile::Update()
+@@ -1452,6 +2401,129 @@ void Projectile::Update()
  //0x46E540
  void Projectile::Draw(Graphics* g)
  {
++	if (mProjectileType == PROJECTILE_SANTA_GIFT)
++	{
++		SantaGift::Draw(*this, *g);
++		return;
++	}
 +	if (mProjectileType == PROJECTILE_CART_CRACKER)
 +	{
 +		FirecrackerCart::DrawShot(*this, *g);
@@ -19175,10 +19190,14 @@ index 8221cd6..cf3ed71 100644
  		aScaleX = aScaleY = 1.0f;
  	}
  	else
-@@ -1618,6 +2685,16 @@ void Projectile::Draw(Graphics* g)
+@@ -1618,6 +2685,20 @@ void Projectile::Draw(Graphics* g)
  //0x46E8C0
  void Projectile::DrawShadow(Graphics* g)
  {
++	if (mProjectileType == PROJECTILE_SANTA_GIFT)
++	{
++		return;
++	}
 +	if (mProjectileType == PROJECTILE_CART_CRACKER)
 +		return;
 +	if (mProjectileType == PROJECTILE_GHOSTFIRE || mProjectileType == PROJECTILE_DANDELION_SEED ||
@@ -19859,16 +19878,222 @@ index 0000000..558442e
 +    };
 +    inline constexpr int IMPACT_FRAME = 12;
 +}
-diff --git a/Lawn/SantaSleigh.h b/Lawn/SantaSleigh.h
+diff --git a/Lawn/SantaGift.h b/Lawn/SantaGift.h
 new file mode 100644
-index 0000000..c424991
 --- /dev/null
-+++ b/Lawn/SantaSleigh.h
-@@ -0,0 +1,320 @@
++++ b/Lawn/SantaGift.h
+@@ -0,0 +1,201 @@
 +#pragma once
 +
 +#include "Board.h"
 +#include "Zombie.h"
++#include "Plant.h"
++#include "Projectile.h"
++#include "../LawnApp.h"
++#include "../Sexy.TodLib/TodFoley.h"
++#include "../Sexy.TodLib/TodParticle.h"
++#include "Dreamsong.h"
++#include <cmath>
++
++namespace SantaGift
++{
++    constexpr int Flight = 101, Open = Flight + 90, Group = 6;
++    constexpr int ThrowTicks = 160, ReleaseTick = 108;
++
++    inline int Stage(const Zombie& z)
++    {
++        const int hp = 100 * z.mBodyHealth;
++        return hp > 66 * z.mBodyMaxHealth ? 1 : hp > 33 * z.mBodyMaxHealth ? 2 : 3;
++    }
++
++    inline int OtherLane(Zombie& z, int previous)
++    {
++        Board& b = *z.mBoard;
++        int rows[MAX_GRID_SIZE_Y], count = 0;
++        for (int r = 0; r < MAX_GRID_SIZE_Y; ++r)
++            if (r != z.mRow && b.mPlantRow[r] != PLANTROW_POOL && b.RowCanHaveZombies(r))
++                rows[count++] = r;
++        if (!count) return z.mRow;
++        const int i = Rand(count);
++        return rows[i] == previous ? rows[(i + 1) % count] : rows[i];
++    }
++
++    inline bool CanLand(Board& b, int row)
++    {
++        return b.mPlantRow[row] != PLANTROW_POOL && b.RowCanHaveZombies(row) && b.HasIceInRow(row);
++    }
++
++    // Prefer another lane and columns 6-8, without ever falling back to bare ground.
++    inline bool FindIce(Zombie& z, int& row, int& col)
++    {
++        Board& b = *z.mBoard;
++        int best = -1, choices = 0;
++        for (int r = 0; r < MAX_GRID_SIZE_Y; ++r)
++        {
++            if (!CanLand(b,r)) continue;
++            for (int c = 0; c < MAX_GRID_SIZE_X; ++c)
++            {
++                if (!b.IsIceAt(c,r)) continue;
++                int priority = (r != z.mRow ? 4 : 0) + (c >= 5 && c <= 7 ? 2 : 0) + (r != z.mBossBungeeCounter ? 1 : 0);
++                if (priority < best) continue;
++                if (priority > best) { choices = 0; best = priority; }
++                if (Rand(++choices) == 0) { row = r; col = c; }
++            }
++        }
++        return choices > 0;
++    }
++
++    // The saved boss counters hold the throw clock, previous lane and last crushed column.
++    inline void Throw(Zombie& z)
++    {
++        const int stage = Stage(z);
++        if (stage == 1 || z.mPosX > 730.f) return;
++        const int period = stage == 2 ? 2 * ThrowTicks : ThrowTicks;
++        Board& b = *z.mBoard;
++        if (z.mBossHeadCounter < 0 || z.mBossHeadCounter == period-1)
++        {
++            bool ice = false;
++            for (int r = 0; r < MAX_GRID_SIZE_Y; ++r)
++                if (CanLand(b,r)) { ice = true; break; }
++            if (!ice) { z.mBossHeadCounter = -1; return; }
++        }
++        z.mBossHeadCounter = (z.mBossHeadCounter + 1) % period;
++        if (z.mBossHeadCounter != ReleaseTick) return;
++
++        int row = 0, col = 0;
++        if (!FindIce(z,row,col)) return;
++        z.mBossBungeeCounter = row;
++        const int x = z.mX + 60, y = z.mY - 54;
++        Projectile* box = b.AddProjectile(x, y, Board::MakeRenderOrder(RENDER_LAYER_TOP, 0, 1),
++            row, PROJECTILE_SANTA_GIFT);
++        if (!box) return;
++        z.mApp->PlayFoley(FOLEY_SWING);
++        box->mMotionType = MOTION_LOBBED;
++        box->mPosX = (float)x;
++        box->mPosY = (float)y;
++        box->mCobTargetRow = row;
++        box->mCobTargetX = (float)b.GridToPixelX(col, row) + 40.f;
++        box->mShadowY = (float)b.GridToPixelY(col, row) + 54.f;
++        box->mVelX = (box->mCobTargetX - x) / Flight;
++        box->mVelY = (box->mShadowY - y) / Flight;
++        box->mFrame = 0;
++        box->mDamageOverride = z.mFromWave;
++    }
++
++    inline void Unwrap(Projectile& box)
++    {
++        Board& b = *box.mBoard;
++        const float x = box.mCobTargetX, y = box.mShadowY;
++        const int row = box.mCobTargetRow;
++        if (auto* puff = box.mApp->AddTodParticle(x, y, Board::MakeRenderOrder(RENDER_LAYER_ZOMBIE, row, 2), PARTICLE_JACKEXPLODE))
++        {
++            puff->OverrideFilterEffect(nullptr, FILTER_EFFECT_PARTICLE_TINT);
++            puff->OverrideColor("JackExplodeBigCloud", Sexy::Color(255,109,92));
++            puff->OverrideColor("JackSmallClouds", Sexy::Color(103,236,140));
++            puff->OverrideColor("Parts", Sexy::Color(255,206,102));
++            puff->OverrideColor("JackExplodeSproing", Sexy::Color(255,232,99));
++        }
++        box.mApp->PlayFoley(FOLEY_TIRE_POP);
++        // Separate arcs, same lane. Only the first elf carries the group's coin roll.
++        constexpr float dx[Group] = {-128, 20, 125, -79, 76, -29};
++        constexpr int ticks[Group] = {96, 122, 104, 81, 87, 99};
++        for (int i = 0; i < Group; ++i)
++        {
++            if (b.mZombies.mMaxSize - b.mZombies.mSize < 2) break;
++            Zombie* imp = b.AddZombieInRow(ZOMBIE_GIFT_IMP, row, box.mDamageOverride);
++            if (!imp) break;
++            imp->mBossBungeeCounter = i;
++            imp->mPosX = x - 60.f;
++            imp->mX = (int)imp->mPosX;
++            imp->mPosY = imp->GetPosYBasedOnRow(row);
++            imp->mY = (int)imp->mPosY;
++            imp->mZombiePhase = PHASE_IMP_GETTING_THROWN;
++            imp->mAltitude = 9.f;
++            float landing = (std::max)(70.f, (std::min)(765.f, x + dx[i]));
++            imp->mVelX = (x - landing) / ticks[i];
++            imp->mVelZ = .5f * ticks[i] * THOWN_ZOMBIE_GRAVITY - imp->mAltitude / ticks[i];
++            imp->mRenderOrder = Board::MakeRenderOrder(RENDER_LAYER_ZOMBIE, row, 4+i);
++            imp->PlayZombieReanim("anim_thrown", REANIM_PLAY_ONCE_AND_HOLD, 0, 18.f);
++            imp->UpdateReanim();
++        }
++        box.Die();
++    }
++
++    inline void Update(Projectile& p)
++    {
++        int t = ++p.mProjectileAge;
++        if (p.mFrame == -1)
++        {
++            p.mPosX += p.mVelX;
++            p.mPosY += p.mVelY;
++            p.mVelY += .15f;
++            if (t > 73) p.Die();
++        }
++        else if (t <= Flight)
++        {
++            p.mPosX += p.mVelX;
++            p.mPosY += p.mVelY;
++            const float u = (float)t / Flight;
++            p.mPosZ = -(p.mVelY * Flight + 112.f) * u * (1.f-u);
++            if (t == Flight-8)
++            {
++                int col = p.mBoard->PixelToGridXKeepOnBoard((int)p.mCobTargetX,(int)p.mShadowY);
++                if (auto* guard = p.mBoard->FindUmbrellaPlant(col,p.mCobTargetRow))
++                {
++                    guard->DoSpecial();
++                    p.mApp->PlayFoley(FOLEY_UMBRELLA);
++                    p.mFrame = -1;
++                    p.mProjectileAge = 0;
++                    p.mPosY += p.mPosZ;
++                    p.mPosZ = 0;
++                    p.mVelX = 4.f;
++                    p.mVelY = -5.f;
++                }
++            }
++            if (t == Flight)
++            {
++                p.mPosX = p.mCobTargetX;
++                p.mPosY = p.mShadowY;
++                p.mRenderOrder = Board::MakeRenderOrder(RENDER_LAYER_ZOMBIE, p.mCobTargetRow, 5);
++                p.mApp->PlayFoley(FOLEY_THUMP);
++            }
++        }
++        else if (t >= Open) { Unwrap(p); return; }
++        else p.mPosZ = t < Flight+26 ? -12.f*sinf((t-Flight)*.12083f) : 0.f;
++        p.mX = (int)p.mPosX;
++        p.mY = (int)(p.mPosY + p.mPosZ);
++    }
++
++    inline void Draw(Projectile& p, Sexy::Graphics& g)
++    {
++        Sexy::Image* image = p.mApp->mGiftImpBoxImage;
++        if (!image) return;
++        const int t = p.mProjectileAge;
++        const float u = (float)t / Flight;
++        const float scale = (t >= Flight ? 80.f : 48.f+32.f*u) / image->mWidth;
++        if (t < Flight)
++        {
++            Dreamsong::DrawSprite(&g, image, Sexy::Rect(0,0,image->mWidth,image->mHeight),0,0,scale,scale,-.29f-6.f*u);
++            return;
++        }
++        const float age = (t-Flight)*.01f;
++        const float angle = .085f*sinf(39*age);
++        const float lift = age > .22f ? 7.f*(.5f+.5f*sinf(24*age)) + 10*age*age*age : 0;
++        int h=image->mHeight/2;
++        Dreamsong::DrawSprite(&g,image,Sexy::Rect(0,h,image->mWidth,image->mHeight-h),0,h*scale*.48f,scale,scale,angle);
++        Dreamsong::DrawSprite(&g,image,Sexy::Rect(0,0,image->mWidth,h+1),0,-h*scale*.48f-lift,scale,scale,angle*1.6f);
++    }
++}
+diff --git a/Lawn/SantaSleigh.h b/Lawn/SantaSleigh.h
+new file mode 100644
+--- /dev/null
++++ b/Lawn/SantaSleigh.h
+@@ -0,0 +1,375 @@
++#pragma once
++
++#include "Board.h"
++#include "Zombie.h"
++#include "SantaGift.h"
 +#include "../Resources.h"
 +#include "WaterGhost.h"
 +#include "../Sexy.TodLib/TodParticle.h"
@@ -19894,18 +20119,25 @@ index 0000000..c424991
 +    constexpr int RunPhases[ReindeerCount] = { 0, 16, 34, 52 };
 +    static_assert(ReindeerCount == MAX_ZOMBIE_FOLLOWERS);
 +
-+    enum Animation { Ride, Break, Walk, Chew, Death, AnimationCount };
++    enum Animation { Ride, Break, Walk, Chew, Death, Throw, AnimationCount };
 +    struct Clip { const char* mName; int mFrames, mTicks, mX, mY; };
 +    constexpr Clip Clips[AnimationCount] = {
 +        { "ride", 32, 4, -40, -64 }, { "break", 12, 4, -105, -78 },
 +        { "walk", 33, 5, -105, -78 }, { "chew", 28, 5, -105, -78 }, { "death", 27, 5, -105, -78 },
++        { "throw", 40, 4, -40, -76 },
 +    };
 +    // The art was posed on the original Yeti rig at lawn scale and exported at 2x.
 +    constexpr int Columns = 6, FrameWidth = 268, BreakFrameWidth = 312, FrameHeight = 207, TextureScale = 2;
 +    constexpr int CellHeight = FrameHeight * TextureScale;
 +
 +    inline bool Riding(const Zombie& theZombie) { return theZombie.mZombiePhase == PHASE_SANTA_RIDING; }
-+    inline bool Towing(const Zombie& theZombie) { return theZombie.mZombiePhase == PHASE_SANTA_TOWING; }
++    inline bool Towing(const Zombie& theZombie)
++    {
++        if (theZombie.mZombieType != ZOMBIE_REINDEER || !theZombie.mBoard || theZombie.mRelatedZombieID == ZOMBIEID_NULL)
++            return false;
++        const auto* driver = theZombie.mBoard->ZombieTryToGet(theZombie.mRelatedZombieID);
++        return driver && Riding(*driver);
++    }
 +    inline bool Stunned(const Zombie& z) { return z.mZombiePhase == PHASE_SANTA_STUNNED; }
 +    inline bool Escaping(const Zombie& z) { return z.mZombieType == ZOMBIE_SANTA && z.mZombiePhase == PHASE_YETI_RUNNING; }
 +    inline float PullSpeed(Zombie& deer)
@@ -19923,10 +20155,15 @@ index 0000000..c424991
 +        auto& board = *theSanta.mBoard;
 +        theSanta.mZombiePhase = PHASE_SANTA_RIDING;
 +        theSanta.mVelX = 0.0f;
-+        theSanta.mPosX -= Offsets[0];
++        const int first = SantaGift::Stage(theSanta) == 1 ? 2 : 0;
++        theSanta.mBossHeadCounter = -1;
++        theSanta.mBossBungeeCounter = -1;
++        theSanta.mBossStompCounter = -1;
++        theSanta.mAnimCounter = 0;
++        theSanta.mPosX -= Offsets[first];
 +        theSanta.mX = static_cast<int>(theSanta.mPosX);
 +        const ZombieID aDriver = board.ZombieGetID(&theSanta);
-+        for (int i = 0; i < ReindeerCount; ++i)
++        for (int i = first; i < ReindeerCount; ++i)
 +        {
 +            Zombie* aDeer = board.mZombies.DataArrayAlloc();
 +            aDeer->ZombieInitialize(theSanta.mRow, ZOMBIE_REINDEER, false, nullptr, theSanta.mFromWave);
@@ -19973,7 +20210,7 @@ index 0000000..c424991
 +            if (Zombie* aDeer = theSanta.mBoard->ZombieTryToGet(aFollower))
 +            {
 +                aDeer->mRelatedZombieID = ZOMBIEID_NULL;
-+                if (Towing(*aDeer))
++                if (aDeer->mZombiePhase == PHASE_SANTA_TOWING)
 +                {
 +                    aDeer->mZombiePhase = PHASE_ZOMBIE_NORMAL;
 +                    aDeer->PickRandomSpeed();
@@ -19985,6 +20222,22 @@ index 0000000..c424991
 +
 +    inline void Update(Zombie& theSanta)
 +    {
++        if (Escaping(theSanta))
++        {
++            // Keep a single actor and its health through the retreat, including final-wave accounting.
++            if (theSanta.mPosX < 849.f || !theSanta.mHasHead || theSanta.IsDeadOrDying()) return;
++            Board& board = *theSanta.mBoard;
++            theSanta.mPosX = 849.f;
++            const int needed = SantaGift::Stage(theSanta) == 1 ? 2 : 4;
++            if (board.mZombies.mMaxSize - board.mZombies.mSize < needed) return;
++            Release(theSanta);
++            theSanta.SetRow(SantaGift::OtherLane(theSanta, -1));
++            theSanta.mPosX = 800.f;
++            theSanta.mPosY = theSanta.GetPosYBasedOnRow(theSanta.mRow);
++            theSanta.mY = (int)theSanta.mPosY;
++            Start(theSanta);
++            return;
++        }
 +        if (Breaking(theSanta))
 +        {
 +            if (theSanta.mPhaseCounter == 0)
@@ -20022,6 +20275,13 @@ index 0000000..c424991
 +        }
 +        if (!aLinked)
 +        {
++            // If the lead pair died at the edge, let the runners coast into range.
++            if (theSanta.mPosX > 675.f)
++            {
++                theSanta.mBossHeadCounter = -1;
++                theSanta.mPosX -= 2.4f;
++                return;
++            }
 +            theSanta.mZombiePhase = PHASE_SANTA_BREAKING;
 +            theSanta.mPhaseCounter = BreakTicks;
 +            theSanta.mVelX = 0.0f;
@@ -20040,6 +20300,15 @@ index 0000000..c424991
 +
 +        theSanta.mVelX = aSpeed;
 +        theSanta.mPosX -= aSpeed;
++        SantaGift::Throw(theSanta);
++        const int nose = (int)theSanta.mPosX - 7;
++        const int col = theSanta.mBoard->PixelToGridX(nose, theSanta.mY);
++        if (col >= 0 && col < 9 && col != theSanta.mBossStompCounter &&
++            nose <= theSanta.mBoard->GridToPixelX(col, theSanta.mRow) + 56)
++        {
++            theSanta.mBossStompCounter = col;
++            theSanta.SquishAllInSquare(col, theSanta.mRow, ATTACKTYPE_DRIVE_OVER);
++        }
 +        for (int i = 0; i < ReindeerCount; ++i)
 +        {
 +            Zombie* aDeer = theSanta.mBoard->ZombieTryToGet(theSanta.mFollowerZombieID[i]);
@@ -20086,7 +20355,7 @@ index 0000000..c424991
 +                if (!aDeer || aDeer->IsDeadOrDying())
 +                    continue;
 +                const int aNextX = aDeer->mX - theSanta.mX + 77;
-+                const int aNextY = aDeer->mY - theSanta.mY + 75 - static_cast<int>(DeerHeight(*aDeer));
++                const int aNextY = aDeer->mY - theSanta.mY + 75 - static_cast<int>(DeerHeight(*aDeer) + aDeer->mAltitude);
 +                Trace(g, aNextX, aNextY, aX, aY, aDepth == 0);
 +                if (aFirst)
 +                {
@@ -20126,7 +20395,15 @@ index 0000000..c424991
 +        Animation anAnim = theSanta.mIsEating ? Chew : Walk;
 +        int aTime = theSanta.mAnimCounter;
 +        if (Riding(theSanta))
++        {
 +            anAnim = Ride;
++            if (theSanta.mBossHeadCounter >= 0 && theSanta.mBossHeadCounter < SantaGift::ThrowTicks &&
++                SantaGift::Stage(theSanta) > 1)
++            {
++                anAnim = Throw;
++                aTime = theSanta.mBossHeadCounter;
++            }
++        }
 +        else if (Stunned(theSanta))
 +        {
 +            anAnim = Walk;
@@ -20166,10 +20443,12 @@ index 0000000..c424991
 +            (aMirror ? theSanta.mWidth - aLocalX - aWidth : aLocalX));
 +        const int aY = static_cast<int>(thePosition.mImageOffsetY + thePosition.mBodyY + aClip.mY * aScale +
 +            (1.0f - aScale) * 108.0f);
-+        Sexy::Rect aCell(aFrame % Columns * aCellWidth, aFrame / Columns * CellHeight, aCellWidth, CellHeight);
-+        Sexy::Rect aBox(aX, aY, static_cast<int>(aWidth), static_cast<int>(FrameHeight * aScale));
-+        if (anAnim == Ride)
-+            DrawReins(theSanta, g, aX, aY, aScale);
++        const int height = FrameHeight + (anAnim == Throw ? 12 : 0);
++        const int cellHeight = height * TextureScale;
++        Sexy::Rect aCell(aFrame % Columns * aCellWidth, aFrame / Columns * cellHeight, aCellWidth, cellHeight);
++        Sexy::Rect aBox(aX, aY, static_cast<int>(aWidth), static_cast<int>(height * aScale));
++        if (anAnim == Ride || anAnim == Throw)
++            DrawReins(theSanta, g, aX, aY + (int)((height - FrameHeight) * aScale), aScale);
 +        g->SetLinearBlend(true);
 +        g->SetColorizeImages(true);
 +        g->SetColor(theColor);
@@ -24356,7 +24635,7 @@ index 7a332d1..ab4007f 100644
  #include "Cutscene.h"
  #include "GridItem.h"
  #include "LawnMower.h"
-@@ -19,6 +38,444 @@
+@@ -19,6 +38,502 @@
  #include "Widget/AchievementsScreen.h"
  #include "../Sexy.TodLib/EffectSystem.h"
  
@@ -24475,7 +24754,7 @@ index 7a332d1..ab4007f 100644
 +        if (aTime < 0)
 +            return CHEW_OUT[ClampInt((REINDEER_CHEW_OUT_TICKS + aTime) / REINDEER_CHEW_TICKS,
 +                0, static_cast<int>(std::size(CHEW_OUT)) - 1)];
-+        if (theZombie.mHelmHealth != 0 || SantaSleigh::Towing(theZombie))
++        if (theZombie.mHelmHealth != 0)
 +            return RUN[(aTime / REINDEER_ACTION_TICKS) % std::size(RUN)];
 +        return WALK[(aTime / 10) % std::size(WALK)];
 +    }
@@ -24675,6 +24954,64 @@ index 7a332d1..ab4007f 100644
 +
 +void Zombie::UpdateReindeerAction()
 +{
++    // A tow slot owns horizontal motion. Sample the regular jump rig by
++    // distance so a change of lead speed cannot pull a deer off its reins.
++    if (SantaSleigh::Towing(*this) && mZombiePhase != PHASE_REINDEER_SMASHING)
++    {
++        if (mZombiePhase == PHASE_REINDEER_JUMPING)
++        {
++            int t = ClampInt((int)((mBossHeadCounter - mPosX) * REINDEER_JUMP_TICKS / 166.f), 0, REINDEER_JUMP_TICKS);
++            mPhaseCounter = REINDEER_JUMP_TICKS - t;
++            mAltitude = -1.32f * ReindeerJumpRoot(t).mY;
++            if (t == REINDEER_JUMP_TICKS)
++            {
++                mZombiePhase = PHASE_SANTA_TOWING;
++                mAltitude = 0;
++                mAnimCounter = 2 * REINDEER_ACTION_TICKS;
++                mApp->AddTodParticle(mPosX + 72, mPosY + 108, mRenderOrder - 1, PARTICLE_DUST_FOOT);
++            }
++            else if (Plant* tall = FindReindeerJumpObstacle(*this, mPosX))
++            {
++                if (ReindeerBreaksAntlersOn(*tall) && mHelmHealth > 0)
++                {
++                    ShowReindeerBlocked(*this, *tall);
++                    mZombieHeight = HEIGHT_FALLING;
++                    mZombiePhase = PHASE_REINDEER_SMASHING;
++                    mTargetPlantID = static_cast<PlantID>(mBoard->mPlants.DataArrayGetID(tall));
++                    mPhaseCounter = REINDEER_SMASH_IMPACT_COUNTER + 1;
++                }
++            }
++            return;
++        }
++        if (!mHasHead || !mHelmHealth || IsDeadOrDying() || mZombieHeight != HEIGHT_ZOMBIE_NORMAL)
++            return;
++        Plant* target = nullptr;
++        Plant* p = nullptr;
++        while (mBoard->IteratePlants(p))
++        {
++            if (p->mRow != mRow || p->mSquished || p->IsIntangible() || !CanTargetPlant(p, ATTACKTYPE_CHEW))
++                continue;
++            const float gap = mPosX + 65 - (p->mX + 40);
++            if (gap >= 0 && gap <= 84 && (!target || p->mX > target->mX))
++                target = p;
++        }
++        if (!target) return;
++        if (ReindeerBreaksAntlersOn(*target))
++        {
++            ShowReindeerBlocked(*this, *target);
++            mTargetPlantID = static_cast<PlantID>(mBoard->mPlants.DataArrayGetID(target));
++            mZombiePhase = PHASE_REINDEER_SMASHING;
++            mPhaseCounter = REINDEER_SMASH_TICKS;
++        }
++        else if (!ReindeerIsTallObstacle(*target) && !ReindeerNeedsBite(*target))
++        {
++            mBossHeadCounter = (int)ceilf(mPosX);
++            mZombiePhase = PHASE_REINDEER_JUMPING;
++            mPhaseCounter = REINDEER_JUMP_TICKS;
++            mApp->PlayFoley(FOLEY_GRASSSTEP);
++        }
++        return;
++    }
 +    if (mZombiePhase == PHASE_REINDEER_JUMPING)
 +    {
 +        const int aElapsed = REINDEER_JUMP_TICKS - mPhaseCounter;
@@ -25561,13 +25898,18 @@ index 7a332d1..ab4007f 100644
          }
          else
          {
-@@ -5062,6 +5722,12 @@ void Zombie::UpdateClimbingLadder()
+@@ -5062,6 +5722,17 @@ void Zombie::UpdateClimbingLadder()
  //0x52B110
  void Zombie::UpdateActions()
  {
-+    if (mZombieType == ZOMBIE_SANTA && (SantaSleigh::Riding(*this) || SantaSleigh::Breaking(*this)))
++    if (mZombieType == ZOMBIE_SANTA && (SantaSleigh::Riding(*this) || SantaSleigh::Breaking(*this) || SantaSleigh::Escaping(*this)))
 +    {
 +        SantaSleigh::Update(*this);
++        return;
++    }
++    if (mZombieType == ZOMBIE_GIFT_IMP && (mZombiePhase == PHASE_IMP_GETTING_THROWN || mZombiePhase == PHASE_IMP_LANDING))
++    {
++        UpdateZombieImp();
 +        return;
 +    }
 +
@@ -25644,7 +25986,7 @@ index 7a332d1..ab4007f 100644
          UpdateActions();
 +        if (mDead)
 +            return;
-+        if (mZombieType == ZOMBIE_REINDEER && !SantaSleigh::Towing(*this))
++        if (mZombieType == ZOMBIE_REINDEER)
 +            UpdateReindeerAction();
          UpdateZombiePosition();
          CheckIfPreyCaught();
@@ -25777,7 +26119,7 @@ index 7a332d1..ab4007f 100644
 +        if (IsMovingAtChilledSpeed() && mZombieAge % 2)
 +            return;
 +        const bool aWasChewing = mIsEating && mHasHead && !mYuckyFace && !ReindeerFrame(*this).mClosedMouth;
-+        if (SantaSleigh::Towing(*this) && !mIsEating && mVelX == 0.0f)
++        if (SantaSleigh::Towing(*this) && !mIsEating && mBoard->ZombieTryToGet(mRelatedZombieID)->mVelX == 0.0f)
 +            return;
 +        ++mAnimCounter;
 +        if (aWasChewing && ReindeerFrame(*this).mClosedMouth)
@@ -26340,7 +26682,7 @@ index 7a332d1..ab4007f 100644
  void Zombie::CheckIfPreyCaught()
  {
 +    if (ReindeerInAction(*this) || ChickZombie::Landing(*this) || SantaSleigh::Riding(*this) ||
-+        SantaSleigh::Breaking(*this) || SantaSleigh::Escaping(*this))
++        SantaSleigh::Breaking(*this) || SantaSleigh::Escaping(*this) || SantaSleigh::Towing(*this))
 +        return;
 +
      if (mZombieType == ZombieType::ZOMBIE_BUNGEE ||
@@ -28668,7 +29010,7 @@ index da45155..21244f6 100644
 +	Sexy::SharedImageRef mRabbitZombieArt[15];
 +	Sexy::SharedImageRef mChickZombieArt[6];
 +	Sexy::SharedImageRef mCatrinaZombieArt[12];
-+	Sexy::SharedImageRef mSantaSleighArt[5];
++	Sexy::SharedImageRef mSantaSleighArt[6];
 +	Sexy::SharedImageRef mGiftImpBoxImage;
 +	Sexy::SharedImageRef mGiftImpHatImage;
 +	Sexy::SharedImageRef mGiftImpEarImage;
