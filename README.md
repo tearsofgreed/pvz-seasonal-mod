@@ -109,6 +109,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 ## 最近更新
 
+- **2026-12-17 · [圣诞老人雪橇试玩](current/Start-SantaSleigh-Test.cmd)**　雪橇跟随拉车最快的驯鹿。最后一只倒下后雪橇炸开，圣诞老人落地眩晕 3 秒，随后向右逃跑。
+
 - **2026-12-17 · 春节六关**　[关卡编辑器](Start-AdventureEditor.cmd)已编排五关植物奖励与[6-6 盘龙迎春](current/Start-6-6.cmd)。第 3 关引入舞狮，第 4 关引入炮仗车，第 5 关混编。第 6 关在首旗清场后进入三阶段舞龙战。
 
 - **2026-12-17 · 春节僵尸轮廓**　[舞狮](current/Start-LionDance-Test.cmd)、[舞龙](current/Start-DragonDance-Test.cmd)和[炮仗车](current/Start-FirecrackerCart-Test.cmd)改用按显示尺寸预处理的分件或飞行图集。动作、碰撞与伤害不变。
