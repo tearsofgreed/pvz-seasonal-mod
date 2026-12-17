@@ -4390,7 +4390,7 @@ index a73314a..9b95e49 100644
  				AddGameObjectRenderItemZombie(aRenderList, aRenderItemCount, RenderObjectType::RENDER_ITEM_ZOMBIE, aZombie);
 +				// Only change draw order. Keep combat targeting and the independent guide unchanged.
 +				if (aZombie->mZombieType == ZOMBIE_DRAGON_DANCE && aZombie->IsOnBoard())
-+					aRenderList[aRenderItemCount - 1].mZPos = RENDER_LAYER_LAWN + 100 + aZombie->mRow;
++					aRenderList[aRenderItemCount - 1].mZPos = MakeRenderOrder(RENDER_LAYER_LAWN, aZombie->mRow, 100);
  
  				if (aZombie->HasShadow())
 @@ -7422,7 +9765,10 @@ void Board::DrawGameObjects(Graphics* g)
@@ -30371,7 +30371,7 @@ index 0000000..0e31e75
 +            if (x > WIDE_BOARD_WIDTH + 50) { FinishTeam(z); return true; }
 +            float y = z.mBoard->GetPosYBasedOnRow(int(x), z.mRow) + 30;
 +            z.mApp->PlayFoley(FOLEY_EXPLOSION);
-+            auto* cloud = z.mApp->AddTodParticle(x,y,RENDER_LAYER_LAWN+150+z.mRow,PARTICLE_CATAPULT_EXPLOSION);
++            auto* cloud = z.mApp->AddTodParticle(x,y,Board::MakeRenderOrder(RENDER_LAYER_LAWN, z.mRow, 150),PARTICLE_CATAPULT_EXPLOSION);
 +            if (cloud)
 +            {
 +                for (const char* part : {"Manhole","Parts","Pole","Backetballs"})
