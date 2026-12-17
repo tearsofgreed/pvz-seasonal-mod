@@ -3752,7 +3752,7 @@ index a73314a..9b95e49 100644
 @@ -6248,4 +8102,10 @@ void Board::UpdateZombieSpawning()
  	}
  
-+	if (DragonDance::Trial(*this))
++	if (DragonDance::Trial(*this) && mCurrentWave >= mNumWaves - 3)
 +	{
 +		DragonDance::UpdateTrial(*this);
 +		return;
@@ -22346,7 +22346,7 @@ index ce65675..340bcdf 100644
  		return false;
  	}
  
-+	if ((aHeader.mBuildVersion == DRAGON_TRIAL_VERSION) != (GetAdventureEditorPreviewId() == DragonDance::Preview))
++	if ((aHeader.mBuildVersion == DRAGON_TRIAL_VERSION) != DragonDance::Trial(*theBoard))
 +		return false;
 +	aContext.mBuildVersion = aHeader.mBuildVersion;
  	SyncBoard(aContext, theBoard);
@@ -22387,7 +22387,7 @@ index ce65675..340bcdf 100644
  	SaveGameContext aContext;
  	aContext.mFailed = false;
  	aContext.mReading = false;
-+	aContext.mBuildVersion = GetAdventureEditorPreviewId() == DragonDance::Preview ? DRAGON_TRIAL_VERSION : SAVE_FILE_VERSION;
++	aContext.mBuildVersion = DragonDance::Trial(*theBoard) ? DRAGON_TRIAL_VERSION : SAVE_FILE_VERSION;
  
  	SaveFileHeader aHeader;
  	aHeader.mMagicNumber = SAVE_FILE_MAGIC_NUMBER;
@@ -28209,12 +28209,12 @@ index c7fd21a..3368bd3 100644
 +		return true;
 +	if (theSeedType == SEED_GOLDEN_BAMBOO && aPreview == GoldenBamboo::Preview)
 +		return true;
-+	if (theSeedType == SEED_BAMBOO_FIRECRACKER)
++	if (theSeedType == SEED_BAMBOO_FIRECRACKER && !UsesModAdventureProfile() && !IsAdventureCampaignPreview(aPreview))
 +		return aPreview == BAMBOO_FIRECRACKER_PREVIEW || HasSeedType(SEED_CHERRYBOMB);
 +	if ((theSeedType == SEED_DANDELION && Dandelion::IsPreview(aPreview)) ||
 +		(theSeedType == SEED_COTTON && Cotton::IsPreview(aPreview)))
 +		return true;
-+	if (theSeedType == SEED_FLYING_UMBRELLA)
++	if (theSeedType == SEED_FLYING_UMBRELLA && !UsesModAdventureProfile() && !IsAdventureCampaignPreview(aPreview))
 +		return HasSeedType(SEED_UMBRELLA);
 +	if (theSeedType == SEED_WATER_GHOST && aPreview == WATER_GHOST_PREVIEW)
 +		return true;
@@ -29943,8 +29943,9 @@ new file mode 100644
 index 0000000..0e31e75
 --- /dev/null
 +++ b/Lawn/DragonDance.cpp
-@@ -0,0 +1,600 @@
+@@ -0,0 +1,629 @@
 +#include "DragonDance.h"
++#include "RoofFireworks.h"
 +#include "../Sexy.TodLib/TodParticle.h"
 +#include "Board.h"
 +#include "AdventureEditor.h"
@@ -30225,7 +30226,14 @@ index 0000000..0e31e75
 +
 +bool DragonDance::Trial(const Board& b)
 +{
-+    return b.mApp->mAdventureEditorLevel && b.mApp->mAdventureEditorLevel->mId==Preview;
++    const auto* level = b.mApp->mAdventureEditorLevel;
++    if (!level) return false;
++    if (level->mId == Preview) return true;
++    // In 6-6 only, the last three single-dragon entries mark the boss phases.
++    if (level->mId != 6006 || level->mWaves.size() < 3) return false;
++    for (auto it = level->mWaves.end() - 3; it != level->mWaves.end(); ++it)
++        if (it->size() != 1 || it->front() != ZOMBIE_DRAGON_DANCE) return false;
++    return true;
 +}
 +
 +namespace
@@ -30259,6 +30267,18 @@ index 0000000..0e31e75
 +void DragonDance::UpdateTrial(Board& b)
 +{
 +    if(b.mCurrentWave>=b.mNumWaves || b.mBoardFadeOutCounter>=0 || b.HasLevelAwardDropped()) return;
++    const int intro = b.mNumWaves - 3;
++    if (intro > 0 && b.mCurrentWave == intro && b.mTotalSpawnedWaves == intro)
++    {
++        // Clear the opening waves and let the flag seal two lanes before the first sortie.
++        Zombie* z = nullptr;
++        while (b.IterateZombies(z))
++            if (z->IsOnBoard() && !z->mMindControlled && !z->IsDeadOrDying())
++            { b.mZombieCountDown = 220; return; }
++        if (b.mApp->mAdventureEditorLevel->mWeather == AdventureWeather::Fireworks &&
++            b.IsFlagWave(intro - 1) && !b.mFireworkFlags) return;
++        b.mZombieCountDown = (std::min)(220, b.mZombieCountDown);
++    }
 +    if(OtherTeam(b)) { b.mZombieCountDown=220; return; }
 +    if(b.mZombieCountDown>0 && --b.mZombieCountDown>0) return;
 +
@@ -30277,6 +30297,15 @@ index 0000000..0e31e75
 +    // Each team allocates the front, a pearl guide and a driver. Start the whole set together.
 +    if(b.mZombies.mMaxSize-b.mZombies.mSize<3*count) return;
 +    int lanes[]={2,3,1};
++    if (b.mFireworkFlags && b.mApp->mAdventureEditorLevel->mWeather == AdventureWeather::Fireworks)
++    {
++        int n = 0;
++        for (int row = 0; row < 5 && n < 3; ++row)
++            if (!RoofFireworks::Sealed(b,row)) lanes[n++] = row;
++        if (n != 3) return;
++        std::swap(lanes[0],lanes[1]);
++        std::swap(lanes[1],lanes[2]);
++    }
 +    if(stage>1)
 +        for(int i=2;i>0;--i) std::swap(lanes[i],lanes[Rand(i+1)]);
 +    for(int i=0;i<count;++i)
@@ -30287,7 +30316,7 @@ index 0000000..0e31e75
 +        TOD_ASSERT(head);
 +        if(head) head->mBodyHealth=b.mDragonHealth[color];
 +    }
-+    b.mCurrentWave=(std::min)(stage,b.mNumWaves-1);
++    b.mCurrentWave = intro ? intro + stage - 1 : (std::min)(stage,b.mNumWaves-1);
 +    ++b.mTotalSpawnedWaves;
 +    b.mZombieCountDownStart=b.mZombieCountDown=220;
 +}

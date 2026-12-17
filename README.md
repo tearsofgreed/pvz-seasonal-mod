@@ -11,14 +11,14 @@
 | 试玩蜂兰 | 双击 [Start-BeeOrchid-Test.cmd](current/Start-BeeOrchid-Test.cmd)。点第 3 行第 2 列的蜂兰，再用玉米加农炮准星点击场上任意位置。蜂兰追击离落点最近的僵尸。把第六张卡的红掌种在草坪任意空格，就能测试自动出击和手动接管。 |
 | 试玩醒狮红掌 | 双击 [Start-AnthuriumRadar-Test.cmd](current/Start-AnthuriumRadar-Test.cmd)。第八张卡是蜂兰，把蜂兰种在屋顶任意空花盆里，即可让红掌自动指挥。屋顶已摆好玉米加农、黄金间碧竹和日冕猪笼草，把爆竹种进空花盆或装进竹筒就能测试自动选点。 |
 | 查看金卡与万寿菊 | 双击 [Start-FestivalMarigold-Test.cmd](current/Start-FestivalMarigold-Test.cmd)。绿底可直接种，紫底需升级。金属包边和循环扫光标识金卡。场上已有同种植物时，对应金卡变暗且无法拿起。 |
-| 试玩烟花屋顶 6-1 | 双击 [Start-6-1.cmd](current/Start-6-1.cmd)。第 10 波首旗清完后开始封路，叶子保护伞及旋翼莴苣可以护住阵地。 |
+| 试玩烟花屋顶 6-1 | 双击 [Start-6-1.cmd](current/Start-6-1.cmd)。第 10 波首旗清完后开始封路，可用叶子保护伞护住阵地。旋翼莴苣在 6-3 通关后解锁。 |
 | 直接试玩 11-1 | 双击 [Start-11-1.cmd](current/Start-11-1.cmd)，进入正式关卡表里的「大风屋顶」预览。 |
 | 编辑或试玩某一关 | 双击 [Start-AdventureEditor.cmd](Start-AdventureEditor.cmd)，选择目标关卡。正式路线可在[关卡表](current/adventure-editor/adventure-levels.tsv)中核对。 |
 | 接手开发或推送更新 | 先读[版本管理原则](docs/版本管理.md)，再按下方「开发与验证」选择入口。 |
 
 ## 当前可玩内容
 
-开发版有 **31 个关卡位置，其中 21 关已编排，10 关仍为占位**。6-1 至 6-6 为可编辑烟花屋顶占位关，各有 16 波。7-1 至 10-5 共 20 关已有波次编排。11-1 已编排 10 波，并提供独立试玩入口。**11-2 至 11-5 目前是占位关**，每关只有一波。关卡 ID、波次和奖励以正式 TSV 为准。[正式关卡表](current/adventure-editor/adventure-levels.tsv) · [逐关说明](docs/冒险与关卡编辑.md)
+开发版有 **31 个关卡位置，其中 27 关已编排，4 关仍为占位**。6-1 至 6-6 由烟花夜屋顶推进到三头舞龙终战。7-1 至 10-5 共 20 关已有波次编排。11-1 已编排 10 波，并提供独立试玩入口。**11-2 至 11-5 目前是占位关**，每关只有一波。关卡 ID、波次和奖励以正式 TSV 为准。[正式关卡表](current/adventure-editor/adventure-levels.tsv) · [逐关说明](docs/冒险与关卡编辑.md)
 
 | 章节 | 场景和玩法 |
 | --- | --- |
@@ -108,6 +108,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 | 继续开发、复测或恢复旧版 | [后续开发](docs/后续开发.md) · [测试与发布](docs/测试与发布.md) · [版本管理](docs/版本管理.md) |
 
 ## 最近更新
+
+- **2026-12-17 · 春节六关**　[关卡编辑器](Start-AdventureEditor.cmd)已编排五关植物奖励与[6-6 盘龙迎春](current/Start-6-6.cmd)。第 3 关引入舞狮，第 4 关引入炮仗车，第 5 关混编。第 6 关在首旗清场后进入三阶段舞龙战。
 
 - **2026-12-17 · 春节僵尸轮廓**　[舞狮](current/Start-LionDance-Test.cmd)、[舞龙](current/Start-DragonDance-Test.cmd)和[炮仗车](current/Start-FirecrackerCart-Test.cmd)改用按显示尺寸预处理的分件或飞行图集。动作、碰撞与伤害不变。
 

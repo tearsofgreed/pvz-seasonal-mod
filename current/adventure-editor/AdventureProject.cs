@@ -102,6 +102,14 @@ namespace AdventureEditor
         public AdventureTileState[,] Tiles = new AdventureTileState[GridRows, GridColumns];
         public bool IsModSlot { get { return AdventureProject.IsModSlot(Id); } }
         public int TileOverrideCount { get { return Tiles.Cast<AdventureTileState>().Count(tile => tile != AdventureTileState.Default); } }
+        public bool HasDragonFinale
+        {
+            get
+            {
+                return Id == 6006 && Waves.Count >= 3 && Waves.Skip(Waves.Count - 3)
+                    .All(w => w.Count == 1 && w[0].Zombie == 109 && w[0].Count == 1);
+            }
+        }
 
         public static int RowsForScene(int scene) { return scene == 2 || scene == 3 ? GridRows : GridRows - 1; }
 
@@ -420,6 +428,9 @@ namespace AdventureEditor
                     (level.FlagInterval != 0 && (level.FlagInterval < Math.Min(10, level.Waves.Count) || level.FlagInterval > level.Waves.Count)))
                     throw new InvalidDataException(title + " 的旗帜间隔须为 0，或介于 10 与总波数之间。少于 10 波的关卡可在末波设旗。");
 
+                if (level.Id == 6006 && level.Waves.Any(w => w.Any(s => s.Zombie == 109)) &&
+                    (!level.HasDragonFinale || level.Waves.Take(level.Waves.Count - 3).Any(w => w.Any(s => s.Zombie == 109))))
+                    throw new InvalidDataException("6-6 的舞龙首领需要在末三波各单独放 1 队舞龙。前面的普通波次请勿放入舞龙。");
                 for (int index = 0; index < level.Waves.Count; index++)
                 {
                     var wave = level.Waves[index];

@@ -631,7 +631,11 @@ namespace AdventureEditor
             for (int i = 0; !selected.UseOriginalWaves && i < selected.Waves.Count; i++)
             {
                 bool flag = selected.FlagInterval > 0 && (i + 1) % selected.FlagInterval == 0;
-                waves.Items.Add(String.Format("{0:00}   {1} 只{2}", i + 1, selected.Waves[i].Sum(spawn => spawn.Count), flag ? "  ⚑" : ""));
+                int stage = i - (selected.Waves.Count - 3);
+                if (stage >= 0 && selected.HasDragonFinale)
+                    waves.Items.Add(String.Format("{0:00}   {1}", i + 1, new[] { "逐色单龙", "随机双龙", "余龙合攻" }[stage]));
+                else
+                    waves.Items.Add(String.Format("{0:00}   {1} 只{2}", i + 1, selected.Waves[i].Sum(spawn => spawn.Count), flag ? "  ⚑" : ""));
             }
             if (position >= 0 && position < waves.Items.Count) waves.SelectedIndex = position;
             waves.EndUpdate();
@@ -649,6 +653,12 @@ namespace AdventureEditor
             }
             int index = waves.SelectedIndex;
             if (selected == null || index < 0 || index >= selected.Waves.Count) return;
+            if (selected.HasDragonFinale && index >= selected.Waves.Count - 3)
+            {
+                waveInfo.Text = "首领阶段 · 按剩余耐久反复进攻";
+                waveInfo.ForeColor = Ink;
+                return;
+            }
             int count = selected.Waves[index].Sum(spawn => spawn.Count);
             waveInfo.Text = String.Format("第 {0} 波    ·    {1} / 50 只", index + 1, count);
             waveInfo.ForeColor = count < 1 || count > 50 ? Color.Firebrick : Ink;
