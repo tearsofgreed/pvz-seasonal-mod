@@ -24750,7 +24750,7 @@ index 0000000000000000000000000000000000000000..7567981f9e7589c27698650f5634d194
 +    }
 +}
 diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
-index 7a332d1..be91ed5 100644
+index 7a332d1..c68b87e 100644
 --- a/Lawn/Zombie.cpp
 +++ b/Lawn/Zombie.cpp
 @@ -1,6 +1,25 @@
@@ -27825,18 +27825,19 @@ index 7a332d1..be91ed5 100644
      {
          mPhaseCounter--;
          if (mPhaseCounter == 0)
-@@ -11235,8 +12636,8 @@ bool Zombie::HasShadow()
+@@ -11235,8 +12636,9 @@ bool Zombie::HasShadow()
          mYampolineCounter > 0)
          return false;
  
 -    if (mZombieType == ZombieType::ZOMBIE_ZAMBONI ||
 -        mZombieType == ZombieType::ZOMBIE_CATAPULT ||
++    if (mZombieType == ZOMBIE_RABBIT_LORD && !RabbitLord::CastsShadow(*this)) return false;
 +    if (mZombieType == ZOMBIE_SNOWMOBILE || mZombieType == ZombieType::ZOMBIE_ZAMBONI ||
 +        IsCatapultZombie(mZombieType) ||
          mZombieType == ZombieType::ZOMBIE_BOSS)
          return false;
  
-@@ -11259,12 +12660,18 @@ bool Zombie::HasShadow()
+@@ -11259,12 +12661,18 @@ bool Zombie::HasShadow()
      if (Zombie::IsOnBoard() && mApp->mGameMode == GAMEMODE_CHALLENGE_ZOMBIQUARIUM) // Originally: || (I think they mistook && with ||
          return false;
  
@@ -27856,7 +27857,7 @@ index 7a332d1..be91ed5 100644
      if (mFromWave != Zombie::ZOMBIE_WAVE_WINNER)
          return true;
  
-@@ -11287,12 +12694,33 @@ bool Zombie::SetupDrawZombieWon(Graphics* g)
+@@ -11287,12 +12695,34 @@ bool Zombie::SetupDrawZombieWon(Graphics* g)
          break;
      }
  
@@ -27877,6 +27878,7 @@ index 7a332d1..be91ed5 100644
 +    if (mApp->mGameScene == SCENE_ZOMBIES_WON && HouseTeam::Winner(*this) && mBoard->StageHasRoof())
 +        return;
 +    HouseTeam::View teamView(*this, g);
++    if (mZombieType == ZOMBIE_RABBIT_LORD) { RabbitLord::Draw(*this,g,true); return; }
 +    if (mZombieType == ZOMBIE_SNOWMOBILE)
 +    {
 +        if (mApp->mGameScene == SCENE_ZOMBIES_WON && !SetupDrawZombieWon(g))
@@ -27890,7 +27892,7 @@ index 7a332d1..be91ed5 100644
      ZombieDrawPosition aDrawPos;
      GetDrawPos(aDrawPos);
      if (mApp->mGameScene == GameScenes::SCENE_ZOMBIES_WON && !SetupDrawZombieWon(g) || mZombiePhase == ZombiePhase::PHASE_ZOMBIE_BURNED)
-@@ -11359,7 +12787,7 @@ void Zombie::DrawShadow(Graphics* g)
+@@ -11359,7 +12789,7 @@ void Zombie::DrawShadow(Graphics* g)
          }
          aShadowOffsetY += 13.0f;
      }
@@ -27899,7 +27901,7 @@ index 7a332d1..be91ed5 100644
      {
          aScale *= 0.6f;
          aShadowOffsetY += 7.0f;
-@@ -11478,7 +12906,8 @@ void Zombie::DrawShadow(Graphics* g)
+@@ -11478,7 +12908,8 @@ void Zombie::DrawShadow(Graphics* g)
      }
  #endif
  
@@ -27909,7 +27911,7 @@ index 7a332d1..be91ed5 100644
          mZombiePhase == ZombiePhase::PHASE_IMP_GETTING_THROWN || mZombieType == ZombieType::ZOMBIE_BUNGEE || IsBouncingPogo() || IsFlying())
      {
          aShadowOffsetY += mAltitude;
-@@ -11525,7 +12954,8 @@ void Zombie::GetTrackPosition(const char* theTrackName, float& thePosX, float& t
+@@ -11525,7 +12956,8 @@ void Zombie::GetTrackPosition(const char* theTrackName, float& thePosX, float& t
  //0x534680
  bool Zombie::IsFlying()
  {
@@ -27919,7 +27921,7 @@ index 7a332d1..be91ed5 100644
  #ifdef _HAS_BLOOM_AND_DOOM_CONTENTS
          || mZombiePhase == ZombiePhase::PHASE_PROPELLER_FLYING
  #endif
-@@ -11597,6 +13027,11 @@ void Zombie::WalkIntoHouse()
+@@ -11597,6 +13029,11 @@ void Zombie::WalkIntoHouse()
  {
      AttachmentDetachCrossFadeParticleType(mAttachmentID, ParticleEffect::PARTICLE_ZAMBONI_SMOKE, nullptr);
      mFromWave = Zombie::ZOMBIE_WAVE_WINNER;
@@ -27931,7 +27933,7 @@ index 7a332d1..be91ed5 100644
      ReanimReenableClipping();
  
      if (mZombiePhase == ZombiePhase::PHASE_POLEVAULTER_PRE_VAULT)
-@@ -11661,7 +13096,7 @@ void Zombie::WalkIntoHouse()
+@@ -11661,7 +13098,7 @@ void Zombie::WalkIntoHouse()
          {
              mPosX -= 14.0f;
          }
@@ -27940,7 +27942,7 @@ index 7a332d1..be91ed5 100644
          {
              mPosX -= 28.0f;
          }
-@@ -11679,7 +13114,7 @@ void Zombie::WalkIntoHouse()
+@@ -11679,7 +13116,7 @@ void Zombie::WalkIntoHouse()
              aTrackToPlay = "anim_noidle";
          
          if (mZombieType == ZombieType::ZOMBIE_GARGANTUAR || mZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR ||
@@ -27949,7 +27951,7 @@ index 7a332d1..be91ed5 100644
              aChimneyScale = 0.75f;
  
          mScaleZombie = min(mScaleZombie, aChimneyScale);
-@@ -12691,7 +14126,7 @@ bool Zombie::PreloadZombieResources(ZombieType theZombieType)
+@@ -12691,7 +14128,7 @@ bool Zombie::PreloadZombieResources(ZombieType theZombieType)
              needPreload = true;
          ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_ZOMBIE_CHARRED_ZAMBONI, true);
      }
@@ -27958,7 +27960,7 @@ index 7a332d1..be91ed5 100644
      {
          if (&gReanimatorDefArray[(int)ReanimationType::REANIM_ZOMBIE_CHARRED_CATAPULT].mTracks.tracks == nullptr)
              needPreload = true;
-@@ -13110,4 +14545,4 @@ void Zombie::DropAllParticles(bool hasBody)
+@@ -13110,4 +14547,4 @@ void Zombie::DropAllParticles(bool hasBody)
      DropBalloonPropeller();
      DropPogoGlasses();
      if (hasBody)    DropHead(0u);
@@ -31749,10 +31751,10 @@ index 0000000..aacd1e7
 +}
 diff --git a/Lawn/RabbitLord.inl b/Lawn/RabbitLord.inl
 new file mode 100644
-index 0000000..c888ccb
+index 0000000..dc546a9
 --- /dev/null
 +++ b/Lawn/RabbitLord.inl
-@@ -0,0 +1,328 @@
+@@ -0,0 +1,352 @@
 +#pragma once
 +#include "../Sexy.TodLib/ReanimAtlas.h"
 +#include <cstdio>
@@ -31991,8 +31993,14 @@ index 0000000..c888ccb
 +            if (auto original = def.mReanimAtlas->GetEncodedReanimAtlas(image)) return original->mOriginalImage;
 +        return image;
 +    }
-+    void Draw(Zombie& z, Graphics* g)
++    bool CastsShadow(Zombie& z)
 +    {
++        return !z.IsOnBoard() || z.mBossMode == Dizzy || z.mBossMode == Bite ||
++            z.mBossMode == Leap || z.mBossMode == Patrol;
++    }
++    void Draw(Zombie& z, Graphics* g, bool shadow = false)
++    {
++        if (shadow && !CastsShadow(z)) return;
 +        static const Poses poses;
 +        if (!poses.ready) return;
 +        const bool live = z.IsOnBoard();
@@ -32026,6 +32034,24 @@ index 0000000..c888ccb
 +        if (mode == Fall) sample(192,73,t,20,false);
 +        float scale = live ? 1.f : .68f;
 +        const float x = g->mTransX+40-41*scale+(live ? z.mPosX-z.mX : 0);
++        if (shadow)
++        {
++            // Same interpolated shoe centers as the costume. Ground height is
++            // independent of the jumping body's altitude and walking bob.
++            float mid = 0;
++            for (int i=0; i<17; ++i)
++            {
++                const Piece& shoe = poses.frame[pose][i];
++                if (shoe.image == 6 || shoe.image == 12)
++                    mid += (shoe.x + (poses.frame[next][i].x-shoe.x)*mix)/32.f;
++            }
++            float cx = x-g->mTransX+mid*scale;
++            float cy = 112.f-2.f*scale+(live ? z.mPosY-z.mY : 0);
++            float w = 78.f*scale, h = 22.f*scale;
++            auto image = live && z.mBoard->StageIsNight() ? IMAGE_PLANTSHADOW2 : IMAGE_PLANTSHADOW;
++            TodDrawImageScaledF(g,image,cx-w*.5f,cy-h*.5f,w/image->mWidth,h/image->mHeight);
++            return;
++        }
 +        const float y = g->mTransY+112-130*scale+offset-z.mAltitude+(live ? z.mPosY-z.mY : 0);
 +        auto clip = g->mClipRect;
 +        if (mode == Dive || mode == Rise)
