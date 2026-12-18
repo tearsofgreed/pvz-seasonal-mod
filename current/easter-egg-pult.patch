@@ -1620,15 +1620,15 @@ index a73314a..4472221 100644
 +			mSeedBank->mSeedPackets[i].SetPacketType(cards[i]);
 +		if (GetAdventureEditorPreviewId() == DragonDance::Preview)
 +		{
-+			for (int row : {1, 2, 3})
++			for (int row = 0; row < 5; ++row)
 +			{
-+				NewPlant(1, row, SEED_FLOWERPOT, SEED_NONE);
-+				const SeedType plant = row == 1 ? SEED_MELONPULT : row == 2 ? SEED_BEE_ORCHID : SEED_GOLDEN_BAMBOO;
-+				NewPlant(1, row, plant, SEED_NONE);
-+				if (row != 1)
++				const SeedType back = row == 2 ? SEED_ANTHURIUM_RADAR : SEED_BEE_ORCHID;
++				const SeedType plants[] = { back, SEED_GOLDEN_BAMBOO, SEED_WINTERMELON, SEED_MELONPULT };
++				for (int col = 0; col < static_cast<int>(std::size(plants)); ++col)
 +				{
-+					NewPlant(0, row, SEED_FLOWERPOT, SEED_NONE);
-+					NewPlant(0, row, SEED_MELONPULT, SEED_NONE);
++					if (!GetTopPlantAt(col, row, TOPPLANT_CATAPULT_ORDER))
++						NewPlant(col, row, SEED_FLOWERPOT, SEED_NONE);
++					NewPlant(col, row, plants[col], SEED_NONE);
 +				}
 +			}
 +		}
