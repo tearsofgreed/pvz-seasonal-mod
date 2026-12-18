@@ -31749,10 +31749,10 @@ index 0000000..aacd1e7
 +}
 diff --git a/Lawn/RabbitLord.inl b/Lawn/RabbitLord.inl
 new file mode 100644
-index 0000000..46ad619
+index 0000000..c888ccb
 --- /dev/null
 +++ b/Lawn/RabbitLord.inl
-@@ -0,0 +1,314 @@
+@@ -0,0 +1,328 @@
 +#pragma once
 +#include "../Sexy.TodLib/ReanimAtlas.h"
 +#include <cstdio>
@@ -31800,23 +31800,46 @@ index 0000000..46ad619
 +        Plant* p = z.mBoard->GetTopPlantAt(col, row, TOPPLANT_EATING_ORDER);
 +        return p && p->mRow == row && !p->mDead && !p->mSquished && !p->IsIntangible() && !p->IsSpiky() ? p : nullptr;
 +    }
++    // Keep the logical crush cell independent of the mouth's contact point.
++    // Cache the offset during travel so a removed plant cannot shift the landing.
++    constexpr float EntranceX = 800.f;
++    float ContactX(Zombie& z)
++    {
++        int offset = z.mAnimCounter >= 40 && z.mAnimCounter <= 60 ? z.mAnimCounter : 50;
++        return float(z.mBoard->GridToPixelX(z.mTargetCol,z.mTargetRow)+offset);
++    }
 +    void Choose(Zombie& z, bool jump)
 +    {
-+        int choices[54], count = 0, occupied[54], targets = 0;
++        int rows[6], lanes = 0;
++        for (int r=0; r<6; ++r)
++            if (z.mBoard->mPlantRow[r] == PLANTROW_NORMAL) rows[lanes++] = r;
++        if (!lanes) return;
++        // Choose the lane first. Dense lanes must not attract more entrances.
++        const int entrance = jump ? -1 : rows[Rand(lanes)];
++        int choices[54], count = 0, occupied[9], targets = 0;
 +        const int first = jump && Stage(z) == 3 ? 3 : 0;
-+        for (int r = 0; r < 6; ++r)
++        for (int i=0; i<lanes; ++i)
 +        {
-+            if (z.mBoard->mPlantRow[r] != PLANTROW_NORMAL) continue;
++            int r = rows[i];
++            if (!jump && r != entrance) continue;
 +            for (int c = first; c < 9; ++c)
 +            {
-+                if (r == z.mRow && c == z.mTargetCol) continue;
++                if (jump && r == z.mRow && c == z.mTargetCol) continue;
 +                choices[count++] = 9*r+c;
 +                if (!jump && Food(z,c,r)) occupied[targets++] = 9*r+c;
 +            }
 +        }
-+        int square = targets ? occupied[Rand(targets)] : count ? choices[Rand(count)] : 8;
++        int square = targets ? occupied[Rand(targets)] : choices[Rand(count)];
 +        z.mTargetCol = square % 9;
 +        z.mTargetRow = square / 9;
++        z.mAnimCounter = 50;
++        if (Plant* p = Food(z,z.mTargetCol,z.mTargetRow))
++        {
++            Rect box = p->GetPlantRect();
++            // FindPlantTarget needs 20 px overlap. Limit oversized shells to this cell.
++            int x = box.mX+box.mWidth-20-z.mZombieAttackRect.mX;
++            z.mAnimCounter = (std::clamp)(x-z.mBoard->GridToPixelX(z.mTargetCol,z.mTargetRow),40,60);
++        }
 +        z.mBossBungeeCounter = z.mX;
 +        z.mBossStompCounter = z.mY;
 +        Start(z, jump ? Leap : Tunnel);
@@ -31824,7 +31847,7 @@ index 0000000..46ad619
 +    void Move(Zombie& z, float u, float height)
 +    {
 +        const int r = z.mTargetRow;
-+        float end = float(z.mBoard->GridToPixelX(z.mTargetCol,r));
++        float end = ContactX(z);
 +        float y = z.mBoard->GetPosYBasedOnRow(end+40,r)-30.f;
 +        z.mPosX = z.mBossBungeeCounter + u*(end-z.mBossBungeeCounter);
 +        z.mPosY = z.mBossStompCounter + u*(y-z.mBossStompCounter);
@@ -31832,14 +31855,12 @@ index 0000000..46ad619
 +        if (u >= .5f) z.mRow = r;
 +        z.mRenderOrder = Board::MakeRenderOrder(height > 0 ? RENDER_LAYER_PROJECTILE : RENDER_LAYER_ZOMBIE,z.mRow,9);
 +    }
-+    // Use one entrance at the right edge. A jump starts a new return line.
++    // Cross-lane movement is reserved for jumps. Retreat along the landing lane.
 +    void Dig(Zombie& z, float progress)
 +    {
-+        float x = float(z.mBoard->GridToPixelX(z.mTargetCol,z.mTargetRow));
-+        float y = z.mBoard->GetPosYBasedOnRow(x+40,z.mTargetRow)-30.f;
-+        float entranceY = z.mBoard->GetPosYBasedOnRow(780,1)-30.f;
-+        z.mPosX = 780.f+(x-780.f)*progress;
-+        z.mPosY = entranceY+(y-entranceY)*progress;
++        float x = ContactX(z);
++        z.mPosX = EntranceX+(x-EntranceX)*progress;
++        z.mPosY = z.mBoard->GetPosYBasedOnRow(x+40,z.mTargetRow)-30.f;
 +        z.mAltitude = 0;
 +        z.mRow = z.mTargetRow;
 +        z.mRenderOrder = Board::MakeRenderOrder(RENDER_LAYER_ZOMBIE,z.mRow,9);
@@ -31901,7 +31922,7 @@ index 0000000..46ad619
 +            break;
 +        case Retreat:
 +            Dig(z,1.f-t/105.f);
-+            if (t >= 105) Choose(z,false);
++            if (t >= 105) { Choose(z,false); Dig(z,0.f); }
 +            break;
 +        case Leap:
 +        {
@@ -32029,15 +32050,8 @@ index 0000000..46ad619
 +        }
 +        bool moving = mode==Tunnel || mode==Retreat;
 +        if (!moving && !(mode==Dive && t>=38) && !(mode==Rise && t<116)) return;
-+        float dx = 0, dy = 0;
-+        if (moving)
-+        {
-+            float end = float(z.mBoard->GridToPixelX(z.mTargetCol,z.mTargetRow));
-+            float direction = mode==Tunnel ? 1.f : -1.f;
-+            dx = direction*(end-780.f)/105.f;
-+            dy = direction*(z.mBoard->GetPosYBasedOnRow(end+40,z.mTargetRow)-
-+                z.mBoard->GetPosYBasedOnRow(780,1))/105.f;
-+        }
++        if (moving && (z.mTargetCol < 0 || !t)) return;
++        float dx = moving ? (mode==Tunnel ? 1.f : -1.f)*(ContactX(z)-EntranceX)/105.f : 0.f;
 +        // Sample behind the digger, clipping each clod against both banks.
 +        // The lower stone rim extends 30 pixels into the first land row.
 +        int top = z.mBoard->GridToPixelY(0,2), bottom = z.mBoard->GridToPixelY(0,4)+30;
@@ -32046,7 +32060,7 @@ index 0000000..46ad619
 +        if (pool && center>=top && center<bottom) return;
 +        for (int k=moving ? (std::min)(3,t/5) : 0; k>=0; --k)
 +        {
-+            int cx = 40-int(dx*k*5), cy = 104-int(dy*k*5);
++            int cx = 40-int(dx*k*5), cy = 104;
 +            int worldY = z.mY+cy;
 +            if (pool && worldY>=top && worldY<bottom) continue;
 +            int w = (moving ? 94 : 118)-k*19, h = (moving ? 30 : 37)-k*6;
