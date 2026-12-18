@@ -109,6 +109,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 ## 最近更新
 
+- **2026-12-18 · [图鉴和选卡顺序](说明文件.md#图鉴与选卡)**　新增植物按冒险解锁顺序排列，图鉴和选卡页每行八张。新增僵尸图鉴补齐龙珠旗手、舞龙车队、圣诞地精、圣诞老人、雪地摩托和兔子洞穴领主。
+
 - **2026-12-18 · [舞龙屋顶试玩](current/Start-DragonDance-Test.cmd)**　试玩每颗龙头有 168000 耐久，正式 6-6 仍为 4200。左侧四列已种好。第一列中间的醒狮红掌指挥四株蜂兰和第二列的五株黄金间碧竹，第三、四列用冰瓜和西瓜投手覆盖五路。
 
 - **2026-12-18 · [圣诞老人](current/Start-SantaSleigh-Test.cmd)和[舞狮](current/Start-LionDance-Test.cmd)试玩**　两关开场已种好五行植物。前三列支架上是冰瓜，下层是绯红湿伞，第四列是坚果。圣诞老人试玩本体耐久 4050，卡栏带高坚果、雪杉和苔藓，拉车鹿和普通驯鹿一样跳过普通坚果，撞高坚果、雪杉等高障碍时断角起身，植物不会被鹿撞扁，断角的拉车鹿脱队步行，最后一只脱队时炸橇。圣诞老人落地后轻晃三秒，清醒转身再逃跑。舞狮在夜屋顶开场出两队。
@@ -117,6 +119,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 - **2026-12-17 · [组合僵尸进家](docs/测试与发布.md)**　花篷、舞狮和圣诞雪橇整队进门，屋顶上会一起落入烟囱。舞龙逐节跟进，龙身一直延伸到画面外。
 
 - **2026-12-18 · [兔子洞穴领主泳池试玩](current/Start-RabbitLord-Test.cmd)**　开局已有两株水路日冕猪笼草。等兔子露头后点击笼身开火，钻地停火后可再次点击。底部显示阶段和剩余耐久。兔子随机选一条陆路向左挖入，从所在行向右挖出。钻地时隐藏阴影，跳跃时阴影留在地上。[三阶段规则](docs/模组现状.md#兔子洞穴领主)
+
+<details>
+<summary>展开较早的更新记录</summary>
 
 - **2026-12-17 · [雪地摩托试玩](current/Start-Snowmobile-Test.cmd)**　看第 2、3 行的雪地摩托驶离冰面，分别遇到地刺和坚果。第 5 行的苔藓直接在冰上拦车。突破防线的摩托会继续低速行驶，车身和影子随进门逐渐被遮住。编辑器可选「雪地摩托僵尸」。
 
@@ -152,3 +157,5 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 - **2026-12-14 · 烟花屋顶与大型泳池**　[6-1](current/Start-6-1.cmd)首旗后随机封两路，旧节日关顺延一章，沿用原有内部 ID。[四水路泳池](current/Start-LargePool-Test.cmd)可独立试玩。
 
 更早的[黄金间碧竹装填与分件](design/golden-bamboo/README.md)、[四株植物材质对照](design/paint-review/four-plants.png)和[历史发行记录](docs/测试与发布.md)仍可查阅。
+
+</details>
