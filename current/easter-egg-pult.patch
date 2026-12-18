@@ -7118,7 +7118,7 @@ new file mode 100644
 index 0000000..2647660
 --- /dev/null
 +++ b/Lawn/CatrinaZombie.cpp
-@@ -0,0 +1,478 @@
+@@ -0,0 +1,516 @@
 +#include "CatrinaZombie.h"
 +#include "Board.h"
 +#include "AdventureEditor.h"
@@ -7145,6 +7145,14 @@ index 0000000..2647660
 +    constexpr float Turn = 6.2831853f;
 +    constexpr int BeatTicks = 37;
 +    constexpr int PhraseTicks = BeatTicks * 6;
++    constexpr int SongTicks = PhraseTicks * 4;
++    constexpr int BreathTicks = 296;
++
++    float EasePose(float t, float start, float duration)
++    {
++        const float u = std::clamp((t - start) / duration, 0.f, 1.f);
++        return u * u * (3.f - 2.f * u);
++    }
 +    constexpr int Melody[] = {0, 3, 7, 5, 3, 0};
 +
 +    bool CanSing(Zombie& zombie)
@@ -7270,7 +7278,13 @@ index 0000000..2647660
 +            }
 +        }
 +        singer.mBossStompCounter = stage;
-+        singer.mSummonCounter = singer.mBossMode = 0;
++        // Only cue a new verse from rest. A stage change during a gesture
++        // opens the lanes immediately without snapping the arms back to zero.
++        if (singer.mBossMode >= 272 && singer.mBossMode < SongTicks - 38)
++        {
++            singer.mSummonCounter = singer.mBossMode = 0;
++            singer.mBossBungeeCounter = 1;
++        }
 +    }
 +
 +    // These three non-boss types leave the bungee counter unused (-1). Store
@@ -7355,7 +7369,12 @@ index 0000000..2647660
 +        zombie.StopEating();
 +        zombie.mZombiePhase = PHASE_CATRINA_SINGING;
 +        zombie.mSummonCounter = 0;
-+        if (trial) zombie.mBossMode = 0;
++        if (trial)
++        {
++            zombie.mBossMode = 0;
++            zombie.mBossHeadCounter = 0;   // Independent breathing clock.
++            zombie.mBossBungeeCounter = 1; // First gesture has no lead-in.
++        }
 +        zombie.PlayZombieReanim("anim_idle", REANIM_LOOP, 12, 12.0f);
 +        zombie.UpdateAnimSpeed();
 +    }
@@ -7364,9 +7383,11 @@ index 0000000..2647660
 +        if (trial)
 +        {
 +            ConductGraves(zombie);
-+            zombie.mBossMode = (zombie.mBossMode + 1) % (PhraseTicks * 4);
++            zombie.mBossMode = (zombie.mBossMode + 1) % SongTicks;
++            zombie.mBossHeadCounter = (zombie.mBossHeadCounter + 1) % BreathTicks;
++            if (zombie.mBossMode == PhraseTicks) zombie.mBossBungeeCounter = 0;
 +        }
-+        if ((!trial || zombie.mBossMode <= PhraseTicks) && zombie.mSummonCounter % BeatTicks == 0)
++        if ((!trial || zombie.mBossMode < PhraseTicks) && zombie.mSummonCounter % BeatTicks == 0)
 +            SingNote(zombie, zombie.mSummonCounter / BeatTicks);
 +        zombie.mSummonCounter = (zombie.mSummonCounter + 1) % PhraseTicks;
 +    }
@@ -7412,7 +7433,8 @@ index 0000000..2647660
 +    const float phase = motion.mAnimTime * Turn;
 +    const float step = walking ? std::sin(phase) : 0.0f;
 +    const float voiceTime = singing ? zombie.mSummonCounter % BeatTicks / static_cast<float>(BeatTicks) : 0.0f;
-+    const float sway = singing ? std::sin(zombie.mSummonCounter * Turn / PhraseTicks) : 0.0f;
++    const bool performing = trial && zombie.mZombiePhase == PHASE_CATRINA_SINGING;
++    const float cycle = zombie.mSummonCounter * Turn / PhraseTicks;
 +    const float jawOpen = singing ? std::sin(std::clamp(voiceTime * 1.28f, 0.0f, 1.0f) * Turn * .5f) : 0.0f;
 +    const float bite = biting ? (1.0f - std::cos(phase)) * .5f : 0.0f;
 +    const bool finale = trial && zombie.mZombiePhase == PHASE_ZOMBIE_DYING;
@@ -7422,14 +7444,23 @@ index 0000000..2647660
 +        float t = std::clamp((tick - start) / duration, 0.f, 1.f);
 +        return t * t * (3.f - 2.f * t);
 +    };
++    // Continue the last singing pose into the first part of the fall.
++    const float live = performing ? 1.f : finale ? 1.f - smooth(0, 35) : 0.f;
++    const float breath = zombie.mBossHeadCounter * Turn / BreathTicks;
++    const float inhale = live * std::sin(breath);
++    const bool cue = zombie.mBossBungeeCounter == 1;
++    const float q = float(zombie.mBossMode >= SongTicks - 38 ? zombie.mBossMode - SongTicks : zombie.mBossMode);
++    const float lift = live * (EasePose(q, cue ? 0.f : -38.f, cue ? 40.f : 48.f) - EasePose(q, 196.f, 65.f));
++    const float bend = live * (EasePose(q, cue ? 6.f : -28.f, cue ? 42.f : 51.f) - EasePose(q, 204.f, 68.f));
++    const float sway = std::sin(cycle) * (trial ? lift : float(singing));
 +    const float recoil = smooth(0, 19) - smooth(19, 26);
 +    const float sink = smooth(17, 44);
 +    const float bow = smooth(30, 52);
 +    const float settle = smooth(82, 10) - smooth(92, 14);
 +    const float lean = step * .045f + sway * .036f - bite * .09f - fall * 1.19f
-+        + .13f * recoil - 1.39f * bow + .095f * settle;
-+    SexyVector2 neck{59.0f + step * 1.4f + sway * .95f - bite * 4.0f + fall * 7.0f,
-+        46.0f - std::abs(step) * 2.0f - sway * 1.1f + bite * 1.2f + fall * 50.0f};
++        + .022f * inhale + .13f * recoil - 1.39f * bow + .095f * settle;
++    SexyVector2 neck{59.0f + 1.1f * inhale + step * 1.4f + sway * .95f - bite * 4.0f + fall * 7.0f,
++        46.0f - 1.4f * inhale - std::abs(step) * 2.0f - sway * 1.1f + bite * 1.2f + fall * 50.0f};
 +    if (finale)
 +    {
 +        neck.x += 28.f * std::sin(lean) - 6.f * bow;
@@ -7443,19 +7474,24 @@ index 0000000..2647660
 +        return Placement{image, source, joint, pivot, width / cellWidth, angle};
 +    };
 +    const auto jacket = place(Jacket, neck, {.49f, .08f}, 30.0f, lean);
-+    const auto skirt = place(Skirt, jacket.At({.48f, .71f}), {.40f, .08f}, 66.0f + 13.f * sink, finale ? 0.f : lean - step * .045f);
++    const auto skirt = place(Skirt, jacket.At({.48f, .71f}), {.40f, .08f}, 66.0f + 13.f * sink, (performing || finale) ?
++        .02f * live * std::sin(breath - .42f) + .017f * sway : lean - step * .045f);
 +    const auto farShoe = place(FarShoe, skirt.At({.59f, .69f}) + SexyVector2{-step * 8, -(std::max)(step, 0.0f) * 3},
 +        {.69f, .12f}, 17.0f, lean + step * .27f);
 +    const auto nearShoe = place(NearShoe, skirt.At({.36f, .69f}) + SexyVector2{step * 8, -(std::max)(-step, 0.0f) * 3},
 +        {.70f, .12f}, 18.0f, lean - step * .27f);
 +    const auto farSleeve = place(FarSleeve, jacket.At({.19f, .192f}), {.68f, .15f}, 21.0f,
-+        lean + .9f * bow + step * .21f + sway * .07f + (biting ? .86f + bite * .20f : 0.0f));
++        lean + .30f * bend + .06f * live * std::sin(breath - .4f) + .9f * bow + step * .21f + sway * .07f + (biting ? .86f + bite * .20f : 0.0f));
 +    const auto farHand = place(Hand, farSleeve.At({.17f, .87f}), {.84f, .17f}, 14.0f, farSleeve.angle);
++    const float shoulder = trial ? -.18f + .47f * lift + .11f * sway + .045f * live * std::sin(breath - .3f) :
++        singing ? .29f + sway * .11f : -.18f;
++    const float elbow = trial ? -.22f + .46f * bend + .045f * live * std::sin(breath - .65f)
++        + .045f * bend * std::sin(3.f * cycle) : singing ? .24f : -.22f;
 +    const auto upper = place(UpperSleeve, jacket.At({.73f, .205f}), {.69f, .15f}, 18.0f,
-+        lean + 1.03f * bow - step * .32f + (singing ? .29f + sway * .11f : (biting ? .65f + bite * .32f : -.18f)));
++        lean + 1.03f * bow - step * .32f + (biting ? .65f + bite * .32f : shoulder));
 +    const auto lower = place(LowerSleeve, upper.At({.22f, .84f}), {.79f, .16f}, 15.5f,
-+        upper.angle + (singing ? .24f : -.22f));
-+    const auto hand = place(Hand, lower.At({.27f, .86f}), {.85f, .16f}, 17.0f, lower.angle - .22f);
++        upper.angle + elbow);
++    const auto hand = place(Hand, lower.At({.27f, .86f}), {.85f, .16f}, 17.0f, lower.angle - .22f + .085f * live * std::sin(breath - .75f));
 +    const auto brooch = place(Brooch, jacket.At({.67f, .46f}), {.49f, .45f}, 9.0f, lean);
 +    const float lowestPoint = (std::max)({skirt.At({.08f, .79f}).y, skirt.At({.5f, .98f}).y,
 +        nearShoe.At({.12f, .9f}).y, farShoe.At({.12f, .9f}).y});
@@ -7501,10 +7537,10 @@ index 0000000..2647660
 +    const Color farColor(165, 146, 178);
 +    paint(farHand, farColor);
 +    paint(farSleeve, farColor);
-+    if (finale)
++    if (performing || finale)
 +    {
-+        paint(place(FarShoe, {71.f, 107.f}, {.69f, .12f}, 17.f, -.28f * sink), farColor);
-+        paint(place(NearShoe, {56.f, 107.f}, {.70f, .12f}, 18.f, .27f * sink));
++        paint(place(FarShoe, {71.f, 106.f + sink}, {.69f, .12f}, 17.f, -.28f * sink), farColor);
++        paint(place(NearShoe, {56.f, 106.f + sink}, {.70f, .12f}, 18.f, .27f * sink));
 +    }
 +    else
 +    {
@@ -7521,9 +7557,10 @@ index 0000000..2647660
 +        // Draw the existing motion's head, lower jaw and hair directly from their native tracks.
 +        // Keep the hat and face on the same local rotation as the native jaw.
 +        const auto beforeHead = motion.mOverlayMatrix;
-+        if (finale)
++        if (performing || finale)
 +        {
-+            const float tilt = lean - .16f * smooth(42, 44);
++            const float tilt = .08f * lift + .024f * live * std::sin(breath - .25f)
++                + (finale ? lean - .16f * smooth(42, 44) : 0.f);
 +            SexyMatrix3 turn;
 +            turn.LoadIdentity();
 +            turn.m00 = turn.m11 = std::cos(tilt);
@@ -7588,12 +7625,13 @@ index 0000000..2647660
 +
 +    if (singing)
 +    {
++        const float opacity = (1.f - voiceTime) * (trial ? EasePose(voiceTime, 0.f, .16f) : 1.f);
 +        const auto note = place(Note, {neck.x - 49.0f - 15.0f * voiceTime, neck.y - 11.0f - 22.0f * voiceTime},
 +            {.5f, .5f}, 13.0f + 4.0f * voiceTime, sway * .14f);
-+        paint(note, Color(255, 255, 255, static_cast<int>(255.0f * (1.0f - voiceTime))));
++        paint(note, Color(255, 255, 255, static_cast<int>(255.0f * opacity)));
 +        const auto petals = place(Petals, {neck.x + 23.0f, neck.y - 9.0f - 16.0f * voiceTime},
 +            {.5f, .5f}, 15.0f, voiceTime * -.52f);
-+        paint(petals, Color(255, 255, 255, static_cast<int>(178.0f * (1.0f - voiceTime))));
++        paint(petals, Color(255, 255, 255, static_cast<int>(178.0f * opacity)));
 +    }
 +    return true;
 +}
