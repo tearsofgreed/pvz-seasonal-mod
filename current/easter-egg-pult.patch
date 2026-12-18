@@ -17515,63 +17515,63 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
  SexyString Plant::GetToolTip(SeedType theSeedType)
  {
 +    if (theSeedType == SEED_FLYING_UMBRELLA)
-+        return _S("Plant on an Umbrella Leaf. Click the base, then a tile, to guard its surrounding 3x3 area. Click the base again to redeploy.");
++        return TodStringTranslate(_S("Upgrade an Umbrella Leaf. Click the base, then a tile to guard the area."));
 +    if (theSeedType == SEED_DANDELION)
-+        return _S("Wind or a Blover scatters eight seeds downwind. Each bursts like a Cherry Bomb on landing. Dandelion disappears after releasing them.");
++        return TodStringTranslate(_S("Wind scatters explosive seeds. The plant disappears after releasing them."));
 +    if (theSeedType == SEED_BEE_ORCHID)
-+        return _S("Click Bee Orchid and aim to override Anthurium Radar. It pursues the nearest zombie to your click until the target dies or is lost.");
++        return TodStringTranslate(_S("Click Bee Orchid, then click near a zombie to send her flower after it."));
 +    if (theSeedType == SEED_ANTHURIUM_RADAR)
-+        return _S("Directs ready artillery and idle Bee Orchids anywhere on the field. Starts Sun Corona at its usual sun cost. Limit one.");
++        return TodStringTranslate(_S("Automatically aims artillery and directs idle Bee Orchids. Limit one."));
 +    if (theSeedType == SEED_GOLDEN_BAMBOO)
-+        return _S("Click the mortar, then a tile to aim. Empty tubes keep firing shoots. Plant a Bamboo Firecracker on the mortar to load one tube. Each confirmed target fires one loaded firecracker.");
++        return TodStringTranslate(_S("Click the mortar, then a tile to aim. Plant a Bamboo Firecracker on it to load a tube."));
 +    if (theSeedType == SEED_COTTON)
-+        return _S("Cotton puffs ride the wind along their lane. In still air they drift among nearby tiles in a 3x3 area. Puffs burst on contact with zombies.");
++        return TodStringTranslate(_S("Sends explosive cotton puffs down its lane with the wind."));
 +    if (theSeedType == SeedType::SEED_EASTER_EGG_PULT)
-+        return _S("Lobs seven random eggs, including Doom, Gift and Stink eggs. Plant on a Melon-pult.");
++        return TodStringTranslate(_S("Upgrade a Melon-pult to launch surprise eggs. Some can damage your own plants."));
 +    if (theSeedType == SeedType::SEED_HALLOWEEN_LANTERN)
-+        return _S("Each second, follows the unfrozen zombie closest to the house. Clears fog and reveals invisible zombies. Combines a Plantern and its Pumpkin. Limit one.");
++        return TodStringTranslate(_S("Combine a Plantern and its Pumpkin to follow zombies with a moving light. Limit one."));
 +    if (theSeedType == SeedType::SEED_TRELLIS)
-+        return _S("A trellis platform. Plants go directly on top, like a Flower Pot; Flower Pot and oversized plants such as Cob Cannon cannot. Upper shooters only hit airborne zombies in their own row.");
++        return TodStringTranslate(_S("Grow two layers. Click high for the platform or low for the ground. Removing it drops the top plants."));
 +    if (theSeedType == SeedType::SEED_MOSS)
-+        return _S("Melts one icy tile, then disappears. Zombies take damage while walking over it.");
++        return TodStringTranslate(_S("Plant on ice to thaw one tile. Moss disappears when the ice melts."));
 +    if (theSeedType == SeedType::SEED_SNOW_FIR)
-+        return _S("A tall blocker that stops vaulting zombies, but has only normal plant health.");
++        return TodStringTranslate(_S("Stops zombies that try to vault over it. Has ordinary plant health."));
 +    if (theSeedType == SeedType::SEED_CHRISTMAS_TREE)
-+        return _S("Plant on a Snow Fir. Only one can exist. Homing stars can hit flying zombies. Blocks vaulting zombies.");
++        return TodStringTranslate(_S("Upgrade a Snow Fir. Fires homing stars at ground and flying zombies. Limit one."));
 +    if (theSeedType == SeedType::SEED_MISTLETOE_TRELLIS)
-+        return _S("Each berry makes a small sun. Plant on a Trellis.");
++        return TodStringTranslate(_S("Upgrade a Trellis to grow berries that produce sun."));
 +    if (theSeedType == SEED_THORN_TRELLIS)
-+        return _S("Plant on a Trellis. Wall-nut toughness. Biting zombies take Spikeweed damage.");
++        return TodStringTranslate(_S("Upgrade a Trellis. As tough as a Wall-nut, with thorns that hurt biting zombies."));
 +    if (theSeedType == SEED_SUN_PITCHER)
-+        return _S("Automatically collects landed sun in the surrounding 3 by 3 tiles.");
++        return TodStringTranslate(_S("Collects fallen sun in the surrounding nine tiles."));
 +    if (theSeedType == SEED_SUN_LILY)
-+        return _S("Each adds 5 to every sky sun and increases sky sun drop rate by 10%. Bonuses stack up to five times.");
++        return TodStringTranslate(_S("Makes sun fall faster and increases its value. Up to five lilies count."));
 +    if (theSeedType == SEED_ROYAL_WATER_LILY)
-+        return _S("Upgrades four empty Lily Pads in a 2x2 square. Supports plants, including Cob Cannon and ground traps.");
++        return TodStringTranslate(_S("Upgrade four empty Lily Pads in a 2x2 square to support large plants."));
 +    if (theSeedType == SEED_WISP_SAPLING)
-+        return _S("Lights one green wisp per second and automatically releases all five when charged. The wisps light fog and can hit flying zombies.");
++        return TodStringTranslate(_S("Stores wisps, then fires them together. Their light reaches through the haze."));
 +    if (theSeedType == SEED_CANDLE_KONJAC)
-+        return _S("Burns for 20 seconds and lights like Torchwood. Wisps move three times as fast, grow 50% larger, and deal double damage. Bonuses do not stack.");
++        return TodStringTranslate(_S("Burns briefly to light the haze and strengthen wisps. The bonus does not stack."));
 +    if (theSeedType == SEED_GHOSTFIRE)
-+        return _S("Lights like Torchwood. Its wandering flames can hit flying zombies and freeze slowed targets. Cyan peas slow their target. Snow peas thaw into normal peas.");
++        return TodStringTranslate(_S("Lights the fog and changes peas that pass through its flame."));
 +    if (theSeedType == SEED_BAMBOO_FIRECRACKER)
-+        return _S("Click to aim during the two-second fuse. Lands at a random tile if you do not pick one.");
++        return TodStringTranslate(_S("Pick a target before the fuse burns out."));
 +    if (theSeedType == SEED_WATER_GHOST)
-+        return _S("Plant in an empty pool tile. Zombies pass through. Only a shovel can remove it. Its tips burn when planted at night.");
++        return TodStringTranslate(_S("Plant in open water to slow zombies passing through its tile."));
 +    if (theSeedType == SEED_FESTIVAL_MARIGOLD)
-+        return _S("Plant directly. Click notes to collect seven pitches. Repeated pitches fire a melody. With all seven, sings and fires to the lawn music. Limit one.");
++        return TodStringTranslate(_S("Click floating notes to collect seven different pitches. Then it attacks in time with the music. Limit one."));
 +    if (theSeedType == SEED_SLEEP_BEAN)
-+        return _S("Puts an awake mushroom to sleep, day or night. Coffee Bean wakes it.");
++        return TodStringTranslate(_S("Puts an awake mushroom to sleep, day or night."));
 +    if (theSeedType == SEED_DREAM_LANTERN)
-+        return _S("Sleep Bean makes a yellow note and a lantern. Store one instant plant. Tap the lantern, let a zombie hit it, or use Coffee Bean to release the effect.");
++        return TodStringTranslate(_S("Use Sleep Bean, then plant an instant attack in the bubble. Click it or let a zombie bite it to trigger it."));
 +    if (theSeedType == SEED_SCARLET_WAXCAP)
-+        return _S("Fires piercing spores and hides from nearby zombies. Tap its cap three times to release its attacking spirit. After the spirit returns, wake it with Coffee Bean.");
++        return TodStringTranslate(_S("Fires piercing spores. Tap the cap three times quickly to free its spirit. Each tap costs health."));
 +    if (theSeedType == SEED_DREAMSONG)
-+        return _S("Awake: blocks like a Wall-nut. Asleep: fires piercing spores. Starts asleep by day and awake at night. Coffee Bean wakes it; Sleep Bean puts it to sleep.");
++        return TodStringTranslate(_S("Awake, it blocks zombies. Asleep, it fires piercing spores."));
 +    if (theSeedType == SEED_SUN_BOUQUET)
-+        return _S("Upgrade a Sun-Praying Lily with five or more on the lawn. Consumes all lilies. Limit one. Doubles sun made by plants and enlarges sun by 75%.");
++        return TodStringTranslate(_S("Grow five Sun-Praying Lilies. Upgrade one and consume the rest to double sun made by plants. Limit one."));
 +    if (theSeedType == SEED_SUN_CORONA)
-+        return _S("Plant on a Sun Pitcher. Click to charge and fire. Every three shots cost 5 sun.");
++        return TodStringTranslate(_S("Upgrade a Sun Pitcher. Click to fire. Each burst costs 5 sun."));
 +
      const PlantDefinition& aPlantDef = GetPlantDefinition(theSeedType);
      SexyString aToolTip = StrFormat(_S("[%s_TOOLTIP]"), aPlantDef.mPlantName);
@@ -23531,7 +23531,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
 index 72f17b9..3c12b4e 100644
 --- a/Lawn/Widget/AlmanacDialog.cpp
 +++ b/Lawn/Widget/AlmanacDialog.cpp
-@@ -15,6 +15,133 @@
+@@ -15,6 +15,168 @@
  #include "../../SexyAppFramework/WidgetManager.h"
  #include "../../Sexy.TodLib/Reanimator.h"
  #include "../../SexyAppFramework/Font.h"
@@ -23554,70 +23554,105 @@ index 72f17b9..3c12b4e 100644
 +		return theSeedType >= SEED_EASTER_EGG_PULT && theSeedType < NUM_SEED_TYPES;
 +	}
 +
-+	const SexyChar* GetModPlantFlavor(SeedType theSeed)
++	struct ModPlantEntry
++	{
++		const SexyChar* mRules;
++		const SexyChar* mStory;
++	};
++
++	ModPlantEntry GetModPlantEntry(SeedType theSeed)
 +	{
 +		switch (theSeed)
 +		{
 +		case SEED_BEE_ORCHID:
-+			return _S("\"My eyes are up here.\" Bee Orchid blinks. The pair you were watching never moved.");
++			return { _S("Each plant commands one flower. Click the plant, then a spot. The flower chases the nearest zombie to that spot. Aim again to change targets."),
++				_S("My eyes are up here. The pair you were watching never moved.") };
 +		case SEED_EASTER_EGG_PULT:
-+			return _S("He keeps a tally of his eggs. The hens keep a separate tally of the ones he still owes them.");
++			return { _S("Plant on a Melon-pult. Every egg holds a surprise. An unlucky landing can destroy a friendly plant and leave a crater."),
++				_S("He keeps a tally of the eggs. The hens keep a separate tally of the ones he owes them.") };
 +		case SEED_HALLOWEEN_LANTERN:
-+			return _S("She leaves the porch light on for trick-or-treaters. The zombies always come dressed as themselves.");
++			return { _S("Put a Pumpkin around a Plantern and plant the lantern there. It follows the nearest unfrozen threat to your house, lighting the fog as it goes. Limit one."),
++				_S("Every Halloween she goes out alone and comes home with a few bright little friends.") };
 +		case SEED_TRELLIS:
-+			return _S("He calls himself upper management. The plants downstairs would like a word.");
++			return { _S("Click high or low to plant or dig. X-RAY shows the ground. On top, straight shots only hit flyers. Below, the roof blocks lobbed shots. Removing the frame loses its top plants."),
++				_S("The upstairs neighbors keep asking for a bigger mailbox. The downstairs neighbors want a skylight.") };
 +		case SEED_MOSS:
-+			return _S("Moss calls it a warm welcome. The ice takes it personally.");
++			return { _S("Plant directly on a frozen tile. Give Moss time to melt the ice, then use the cleared space for another plant."),
++				_S("He loves bare feet. Bare feet have mixed feelings about him.") };
 +		case SEED_SNOW_FIR:
-+			return _S("Snow Fir insists he passed the height requirement fair and square. The tape measure was just standing in a little snow.");
++			return { _S("Tall enough to stop a vault, but no tougher than an ordinary plant. Put some firepower behind it."),
++				_S("Snow Fir never bows. Every Christmas a few reindeer learn this the hard way.") };
 +		case SEED_CHRISTMAS_TREE:
-+			return _S("Every January he takes down the star. Every January it comes back with better aim.");
++			return { _S("Plant on a Snow Fir. It still stops vaulting zombies and now sends stars after targets on the ground and in the air. Limit one."),
++				_S("Every January he takes down the star. Every January it finds its way back.") };
 +		case SEED_MISTLETOE_TRELLIS:
-+			return _S("His idea of a holiday bonus is a little sun. He insists it's very competitive.");
++			return { _S("Plant on a Trellis. Plants already on its platform stay put. Each berry produces a small sun."),
++				_S("He calls it a holiday bonus. The tenants call it rent money.") };
 +		case SEED_SUN_PITCHER:
-+			return _S("He picks up every sun he finds. He says it's just good lawn manners.");
++			return { _S("Waits for sun to land, then collects it from its own tile and the eight around it. Each sun keeps its full value."),
++				_S("He picks up every sun he finds. He calls it good lawn manners.") };
 +		case SEED_SUN_LILY:
-+			return _S("She asks the sky for more sun every morning. The sky has started recognizing her voice.");
++			return { _S("Each lily makes sun fall more often and adds value to every new sun from the sky. The first five lilies count."),
++				_S("She sends the sky a thank-you note every morning. Lately it has started writing back.") };
 +		case SEED_SUN_CORONA:
-+			return _S("He offers three shots for five sun. He finds customers make up their minds faster when he turns around to demonstrate.");
++			return { _S("Plant on a Sun Pitcher. Click the pitcher to charge and fire. Each burst of three shots costs 5 sun. It stops if it runs out of sun or targets."),
++				_S("He offers three shots for five sun. Most customers take a step back during the demonstration.") };
 +		case SEED_THORN_TRELLIS:
-+			return _S("He polished his welcome sign all morning. The thorns make it surprisingly hard to read up close.");
++			return { _S("Upgrade a Trellis without disturbing its tenants. The frame has Wall-nut toughness. Zombies hurt themselves when they bite it."),
++				_S("He spent all morning polishing his welcome sign. Nobody gets close enough to read it.") };
 +		case SEED_SUN_BOUQUET:
-+			return _S("She asked five lilies to pose for a group photo. Somehow she wound up being the whole group.");
++			return { _S("With at least five Sun-Praying Lilies, upgrade one. All the others are consumed, even extras. Sun made by plants doubles in value. Limit one."),
++				_S("Since she moved in, Sun Corona has stopped asking for a bigger cannon.") };
 +		case SEED_SLEEP_BEAN:
-+			return _S("He has never finished a bedtime story. He considers that a five-star review.");
++			return { _S("Plant on an awake mushroom to put it to sleep. Coffee Bean wakes it again."),
++				_S("He has never finished a bedtime story. He considers that a five-star review.") };
 +		case SEED_DREAMSONG:
-+			return _S("He writes all his songs in his sleep. When he's awake, he insists he doesn't snore in tune.");
++			return { _S("Awake, it guards like a Wall-nut. Asleep, it trades toughness for piercing spores. Use Sleep Bean or Coffee Bean to switch roles."),
++				_S("After a good nap he feels like a brand-new mushroom. Every single time.") };
 +		case SEED_SCARLET_WAXCAP:
-+			return _S("His cap is a doorbell. He finds one ring polite, two rings impatient, and three rings deeply personal.");
++			return { _S("Fires through zombies and hides when they get close. Tap the cap three times quickly to free its spirit. Each tap hurts it and can be fatal. It sleeps when the spirit returns."),
++				_S("One knock is polite. Three knocks wake the whole cemetery.") };
 +		case SEED_DREAM_LANTERN:
-+			return _S("He swears he can keep a secret. The secret is usually a Cherry Bomb.");
++			return { _S("Use Sleep Bean to make a bubble. Load one Cherry Bomb, Jalapeno, Ice-shroom or Doom-shroom. Click the bubble or let a zombie bite it to trigger the plant."),
++				_S("She asked for a quiet wake-up call. Nobody told the Cherry Bomb.") };
 +		case SEED_FESTIVAL_MARIGOLD:
-+			return _S("She knows seven notes. She takes requests in exact change.");
++			return { _S("Plant directly. Click floating notes to fill the seven pitches. Once complete, it fires piercing notes to the lawn music. Limit one."),
++				_S("She says the best music lives somewhere between a dream and the moment you wake up.") };
 +		case SEED_GHOSTFIRE:
-+			return _S("She likes to give guests a warm welcome. Her wisps are still working on the welcome part.");
++			return { _S("Aim a row of pea shooters through its flame. The bloom lights the haze and sends out wandering blue flames at night."),
++				_S("She offered a chilly visitor a warm welcome. He is still standing there.") };
 +		case SEED_WATER_GHOST:
-+			return _S("Everyone calls him a ghost. He calls it living rent-free in the deep end.");
++			return { _S("Plant in an empty pool tile without a Lily Pad. Waterborne zombies pass through it, but slow down while crossing that tile."),
++				_S("At night, swimmers sometimes leave a little pink light behind.") };
 +		case SEED_BAMBOO_FIRECRACKER:
-+			return _S("He gives everyone five seconds to get out of the way. He spends four of them announcing it.");
++			return { _S("Click a tile within two seconds to aim the blast. Wait too long and the firecracker lands at random."),
++				_S("He always starts the countdown at ten. Nobody knows why.") };
 +		case SEED_CANDLE_KONJAC:
-+			return _S("He tries to stay calm under pressure. So far he's burned through four shades of calm.");
++			return { _S("Burns for 20 seconds. While it burns, it lights the haze and makes wisps faster and stronger. Extra flames do not multiply the bonus."),
++				_S("Four different colors turned up at his birthday party. Nobody wanted to blow out the candle.") };
 +		case SEED_DANDELION:
-+			return _S("The wind carries off eight little surprises. His hair goes with them.");
++			return { _S("A gust carries the seeds downwind. They explode where they land. Dandelion disappears after scattering them."),
++				_S("When the forecast says calm, she goes to have a word with Blover.") };
 +		case SEED_WISP_SAPLING:
-+			return _S("He lost his leaves last fall. The five lights are his idea of a comeback.");
++			return { _S("Builds up green wisps on its branches and releases them in a volley. The wisps light the fog and can hit flying zombies."),
++				_S("He wanted fireflies for his birthday. These are a little bigger than he expected.") };
 +		case SEED_FLYING_UMBRELLA:
-+			return _S("She keeps an eye on the sky. The other eye watches the landing.");
++			return { _S("Plant on an Umbrella Leaf. Click the base and choose a tile to guard a 3x3 area around it. Use the same base to send it elsewhere."),
++				_S("She keeps one eye on the sky. The other watches the landing.") };
 +		case SEED_COTTON:
-+			return _S("He asked for a little more volume. The wind obliged.");
++			return { _S("Cotton puffs drift with the wind along their lane and burst on contact with zombies. Check the wind direction before planting."),
++				_S("On quiet days he pays a little visit to the neighbors.") };
 +		case SEED_GOLDEN_BAMBOO:
-+			return _S("He counts down from three. The other two tubes always join in.");
++			return { _S("Click the mortar, then a tile. Empty tubes keep firing shoots there. Load up to three Bamboo Firecrackers. Each new aim fires one loaded shell."),
++				_S("His neighbors used to complain about the noise. Then he discovered fireworks.") };
 +		case SEED_ANTHURIUM_RADAR:
-+			return _S("She rarely raises her voice. A flick of the flower gets everyone moving.");
++			return { _S("Directs Bamboo Firecrackers, Cob Cannons, Golden Bamboo Mortars and idle Bee Orchids. You can still aim by hand. Limit one."),
++				_S("She barely moves a petal and the whole back row stands to attention.") };
 +		case SEED_ROYAL_WATER_LILY:
-+			return _S("People keep telling Royal Water Lily his eyes are too small, so lately he's been thinking about getting a bigger pair. He's got the room. He just needs Cob Cannon to move over.");
++			return { _S("Arrange four empty Lily Pads in a square. Plant on one to join all four into a platform big enough for a Cob Cannon."),
++				_S("He asks guests to wipe their feet. The prickly ones are excused.") };
 +		default:
-+			return nullptr;
++			return {};
 +		}
 +	}
 +
@@ -23665,7 +23700,7 @@ index 72f17b9..3c12b4e 100644
  
  bool gZombieDefeated[NUM_ZOMBIE_TYPES] = { false };
  
-@@ -29,6 +156,7 @@ AlmanacDialog::AlmanacDialog(LawnApp* theApp) : LawnDialog(theApp, DIALOG_ALMANA
+@@ -29,6 +191,7 @@ AlmanacDialog::AlmanacDialog(LawnApp* theApp) : LawnDialog(theApp, DIALOG_ALMANA
  	mPlant = nullptr;
  	mDrawStandardBack = false;
  	mScrollAmount = 0;
@@ -23673,7 +23708,7 @@ index 72f17b9..3c12b4e 100644
  	TodLoadResources("DelayLoad_Almanac");
  	for (int i = 0; i < LENGTH(mZombiePerfTest); i++) mZombiePerfTest[i] = nullptr;
  	LawnDialog::Resize(0, 0, BOARD_WIDTH, BOARD_HEIGHT);
-@@ -80,6 +208,17 @@ AlmanacDialog::AlmanacDialog(LawnApp* theApp) : LawnDialog(theApp, DIALOG_ALMANA
+@@ -80,6 +243,17 @@ AlmanacDialog::AlmanacDialog(LawnApp* theApp) : LawnDialog(theApp, DIALOG_ALMANA
  	mZombieButton->mDrawStoneButton = true;
  	mZombieButton->mParentWidget = this;
  
@@ -23691,7 +23726,7 @@ index 72f17b9..3c12b4e 100644
  	mScrollbar = new ScrollbarWidget(mApp, ScrollbarMode::VERTICAL);
  	mScrollbar->SetDisabled(true);
  
-@@ -95,6 +234,8 @@ AlmanacDialog::~AlmanacDialog()
+@@ -95,6 +269,8 @@ AlmanacDialog::~AlmanacDialog()
  	if (mIndexButton)	delete mIndexButton;
  	if (mPlantButton)	delete mPlantButton;
  	if (mZombieButton)	delete mZombieButton;
@@ -23700,7 +23735,7 @@ index 72f17b9..3c12b4e 100644
  	if (mScrollbar)		delete mScrollbar;
  	ClearPlantsAndZombies();
  	mFollowersList.clear();
-@@ -152,14 +293,18 @@ void AlmanacDialog::RemovedFromManager(WidgetManager* theWidgetManager)
+@@ -152,14 +328,18 @@ void AlmanacDialog::RemovedFromManager(WidgetManager* theWidgetManager)
  void AlmanacDialog::SetupPlant()
  {
  	ClearPlantsAndZombies();
@@ -23720,7 +23755,7 @@ index 72f17b9..3c12b4e 100644
  
  	mPlant = new Plant();
  	mPlant->mBoard = nullptr;
-@@ -174,11 +319,37 @@ void AlmanacDialog::SetupZombie()
+@@ -174,11 +354,37 @@ void AlmanacDialog::SetupZombie()
  {
  	ClearPlantsAndZombies();
  
@@ -23763,7 +23798,7 @@ index 72f17b9..3c12b4e 100644
  
  	if (mSelectedZombie == ZombieType::ZOMBIE_BOBSLED)
  	{
-@@ -210,7 +381,26 @@ void AlmanacDialog::SetupZombie()
+@@ -210,7 +416,26 @@ void AlmanacDialog::SetupZombie()
  void AlmanacDialog::SetPage(AlmanacPage thePage)
  {
  	mOpenPage = thePage;
@@ -23790,7 +23825,7 @@ index 72f17b9..3c12b4e 100644
  
  	if (mOpenPage == AlmanacPage::ALMANAC_PAGE_INDEX)
  	{
-@@ -249,12 +439,20 @@ void AlmanacDialog::SetPage(AlmanacPage thePage)
+@@ -249,12 +474,20 @@ void AlmanacDialog::SetPage(AlmanacPage thePage)
  void AlmanacDialog::ShowPlant(SeedType theSeedType)
  {
  	mSelectedSeed = theSeedType;
@@ -23812,7 +23847,7 @@ index 72f17b9..3c12b4e 100644
  	SetPage(ALMANAC_PAGE_ZOMBIES);
  }
  
-@@ -265,6 +463,17 @@ void AlmanacDialog::Update()
+@@ -265,6 +498,17 @@ void AlmanacDialog::Update()
  	mIndexButton->Update();
  	mPlantButton->Update();
  	mZombieButton->Update();
@@ -23831,7 +23866,7 @@ index 72f17b9..3c12b4e 100644
 +	else if (mZombie) mZombie->Update();
 -	if (mZombie) mZombie->Update();
  	for (Zombie* aZombie : mZombiePerfTest)
-@@ -279,3 +488,8 @@
+@@ -279,3 +523,8 @@
  	{
 +		if (aZombie && mShowingModEntries)
 +		{
@@ -23841,7 +23876,7 @@ index 72f17b9..3c12b4e 100644
 +		else if (aZombie) aZombie->Update();
 -		if (aZombie) aZombie->Update();
  	}
-@@ -286,7 +500,7 @@ void AlmanacDialog::Update()
+@@ -286,7 +535,7 @@ void AlmanacDialog::Update()
  		int aMouseX = mApp->mWidgetManager->mLastMouseX;
  		int aMouseY = mApp->mWidgetManager->mLastMouseY;
  		if (SeedHitTest(aMouseX, aMouseY) != SeedType::SEED_NONE || ZombieHitTest(aMouseX, aMouseY) != ZombieType::ZOMBIE_INVALID ||
@@ -23850,7 +23885,7 @@ index 72f17b9..3c12b4e 100644
  		{
  			mApp->SetCursor(CURSOR_HAND);
  		}
-@@ -309,9 +523,21 @@ void AlmanacDialog::Update()
+@@ -309,9 +558,21 @@ void AlmanacDialog::Update()
  	MarkDirty();
  }
  
@@ -23874,7 +23909,7 @@ index 72f17b9..3c12b4e 100644
  }
  
  //0x401E70
-@@ -341,14 +567,14 @@ void AlmanacDialog::DrawIndex(Graphics* g)
+@@ -341,14 +602,14 @@ void AlmanacDialog::DrawIndex(Graphics* g)
  void AlmanacDialog::DrawPlants(Graphics* g)
  {
  	g->DrawImage(Sexy::IMAGE_ALMANAC_PLANTBACK, 0, 0);
@@ -23892,7 +23927,7 @@ index 72f17b9..3c12b4e 100644
  		{
  			if (aSeedType == SeedType::SEED_IMITATER)
  			{
-@@ -365,8 +591,7 @@ void AlmanacDialog::DrawPlants(Graphics* g)
+@@ -365,8 +626,7 @@ void AlmanacDialog::DrawPlants(Graphics* g)
  		}
  	}
  
@@ -23902,7 +23937,7 @@ index 72f17b9..3c12b4e 100644
  	{
  		bool aNight = mSelectedSeed == SeedType::SEED_SEASHROOM;
  		g->DrawImage(aNight ? Sexy::IMAGE_ALMANAC_GROUNDNIGHTPOOL : Sexy::IMAGE_ALMANAC_GROUNDPOOL, 521, 107);
-@@ -393,23 +618,43 @@ void AlmanacDialog::DrawPlants(Graphics* g)
+@@ -393,23 +653,40 @@ void AlmanacDialog::DrawPlants(Graphics* g)
  	{
  		g->PushState();
  		mPlant->BeginDraw(g);
@@ -23915,26 +23950,23 @@ index 72f17b9..3c12b4e 100644
  	PlantDefinition& aPlantDef = GetPlantDefinition(mSelectedSeed);
  	SexyString aName = Plant::GetNameString(mSelectedSeed, SEED_NONE);
 -	SexyString aDescriptionName = StrFormat(_S("[%s_DESCRIPTION]"), aPlantDef.mPlantName);
-+	SexyString aDescriptionName = IsModSeed(mSelectedSeed) ? Plant::GetToolTip(mSelectedSeed) :
-+		StrFormat(_S("[%s_DESCRIPTION]"), aPlantDef.mPlantName);
-+	if (mSelectedSeed == SEED_DREAMSONG)
-+		aDescriptionName = _S("Fires piercing spores while asleep. Finishing sleep produces Do; finishing a wake produces La and restores 4000 health. Either note may produce a bonus Si.");
++	const auto entry = GetModPlantEntry(mSelectedSeed);
  	TodDrawString(g, aName, 617, 288, Sexy::FONT_DWARVENTODCRAFT18YELLOW, Color::White, DS_ALIGN_CENTER);
 -	TodDrawStringWrapped(g, aDescriptionName, Rect(485, 309, 258, 230), Sexy::FONT_BRIANNETOD12, Color(40, 50, 90), DS_ALIGN_LEFT);
 +	const Rect aDescription(485, 309, 258, 204);
 +	const Color aRulesColor(40, 50, 90);
-+	if (const SexyChar* aFlavor = GetModPlantFlavor(mSelectedSeed))
++	if (entry.mRules)
 +	{
 +		Font* aFont = Sexy::FONT_BRIANNETOD12;
-+		const int aRulesHeight = TodDrawStringWrappedHelper(g, TodStringTranslate(aDescriptionName), aDescription,
++		const int aRulesHeight = TodDrawStringWrappedHelper(g, TodStringTranslate(entry.mRules), aDescription,
 +			aFont, aRulesColor, DS_ALIGN_LEFT, true);
 +		const int aFlavorY = aDescription.mY + aRulesHeight + 13;
-+		TodDrawStringWrapped(g, aFlavor, Rect(aDescription.mX, aFlavorY, aDescription.mWidth, 513 - aFlavorY),
++		TodDrawStringWrapped(g, TodStringTranslate(entry.mStory), Rect(aDescription.mX, aFlavorY, aDescription.mWidth, 513 - aFlavorY),
 +			aFont, Color(92, 69, 52), DS_ALIGN_LEFT);
 +	}
 +	else
 +	{
-+		TodDrawStringWrapped(g, aDescriptionName, aDescription, Sexy::FONT_BRIANNETOD12, aRulesColor, DS_ALIGN_LEFT);
++		TodDrawStringWrapped(g, StrFormat(_S("[%s_DESCRIPTION]"), aPlantDef.mPlantName), aDescription, Sexy::FONT_BRIANNETOD12, aRulesColor, DS_ALIGN_LEFT);
 +	}
  
  	if (mSelectedSeed != SeedType::SEED_IMITATER)
@@ -23950,7 +23982,7 @@ index 72f17b9..3c12b4e 100644
  			_S("{KEYWORD}{WAIT_TIME}: {STAT}{WAIT_TIME_LENGTH}"), 
  			_S("{WAIT_TIME_LENGTH}"),
  			aPlantDef.mRefreshTime == 750 ? _S("[WAIT_TIME_SHORT]") : aPlantDef.mRefreshTime == 3000 ? _S("[WAIT_TIME_LONG]") : _S("[WAIT_TIME_VERY_LONG]")
-@@ -422,11 +667,79 @@ void AlmanacDialog::DrawPlants(Graphics* g)
+@@ -422,11 +699,79 @@ void AlmanacDialog::DrawPlants(Graphics* g)
  //0x402C00
 +bool AlmanacDialog::DrawLivePreview(Graphics* g)
 +{
@@ -24032,7 +24064,7 @@ index 72f17b9..3c12b4e 100644
  	{
  		ZombieType aZombieType = GetZombieType(i);
  		int aPosX, aPosY;
-@@ -450,60 +763,67 @@ void AlmanacDialog::DrawZombies(Graphics* g)
+@@ -450,60 +795,67 @@ void AlmanacDialog::DrawZombies(Graphics* g)
  					g->SetColorizeImages(false);
  				}
  
@@ -24150,7 +24182,7 @@ index 72f17b9..3c12b4e 100644
  				g->PushState();
  				g->SetLinearBlend(false);
  				g->DrawImage(Sexy::IMAGE_ALMANAC_ZOMBIEWINDOW2, aPosX, aPosY);
-@@ -521,9 +841,14 @@ void AlmanacDialog::DrawZombies(Graphics* g)
+@@ -521,9 +873,14 @@ void AlmanacDialog::DrawZombies(Graphics* g)
  		}
  	}
  
@@ -24167,27 +24199,27 @@ index 72f17b9..3c12b4e 100644
  	{
  		int followerID = 0;
  		for (Zombie* aFolllower : mFollowersList) {
-@@ -536,5 +861,5 @@ void AlmanacDialog::DrawZombies(Graphics* g)
+@@ -536,5 +893,5 @@ void AlmanacDialog::DrawZombies(Graphics* g)
  				g->SetClipRect(-42 - 50 * followerID, -51, 197, 187);
  				if (aFolllower->mZombieType != ZombieType::ZOMBIE_BUNGEE && aFolllower->mZombieType != ZombieType::ZOMBIE_BOSS &&
 +					aFolllower->mZombieType != ZombieType::ZOMBIE_ZAMBONI && !IsCatapultZombie(aFolllower->mZombieType))
 -					aFolllower->mZombieType != ZombieType::ZOMBIE_ZAMBONI && aFolllower->mZombieType != ZombieType::ZOMBIE_CATAPULT)
  					aFolllower->DrawShadow(g);
  				if (followerID == 1) {
-@@ -558,4 +883,5 @@ void AlmanacDialog::DrawZombies(Graphics* g)
+@@ -558,4 +915,5 @@ void AlmanacDialog::DrawZombies(Graphics* g)
  		case ZombieType::ZOMBIE_BALLOON:		g->TranslateF(0, -20);		break;
  		case ZombieType::ZOMBIE_BUNGEE:			g->TranslateF(15, 0);		break;
 +		case ZOMBIE_FIRECRACKER_CART:
  		case ZombieType::ZOMBIE_CATAPULT:		g->TranslateF(-10, 0);		break;
  		case ZombieType::ZOMBIE_BOSS:			g->TranslateF(-540, -175);	break;
-@@ -563,5 +889,5 @@ void AlmanacDialog::DrawZombies(Graphics* g)
+@@ -563,5 +921,5 @@ void AlmanacDialog::DrawZombies(Graphics* g)
  		}
  		if (mZombie->mZombieType != ZombieType::ZOMBIE_BUNGEE && mZombie->mZombieType != ZombieType::ZOMBIE_BOSS &&
 +			mZombie->mZombieType != ZombieType::ZOMBIE_ZAMBONI && !IsCatapultZombie(mZombie->mZombieType))
 -			mZombie->mZombieType != ZombieType::ZOMBIE_ZAMBONI && mZombie->mZombieType != ZombieType::ZOMBIE_CATAPULT)
  			mZombie->DrawShadow(g);
  		mZombie->Draw(g);
-@@ -577,14 +903,21 @@ void AlmanacDialog::DrawZombies(Graphics* g)
+@@ -577,14 +935,21 @@ void AlmanacDialog::DrawZombies(Graphics* g)
  	g->DrawImage(Sexy::IMAGE_ALMANAC_ZOMBIECARD, 455, 78);
  
  	ZombieDefinition& aZombieDef = GetZombieDefinition(mSelectedZombie);
@@ -24211,7 +24243,7 @@ index 72f17b9..3c12b4e 100644
  	{
  		aHeader = TodStringTranslate(StrFormat(_S("[%s_HEADER]"), aZombieDef.mZombieName));
  		aDescription = TodStringTranslate(StrFormat(_S("[%s_DESCRIPTION]"), aZombieDef.mZombieName));
-@@ -661,6 +994,7 @@ void AlmanacDialog::Draw(Graphics* g)
+@@ -661,6 +1026,7 @@ void AlmanacDialog::Draw(Graphics* g)
  	mIndexButton->Draw(g);
  	mPlantButton->Draw(g);
  	mZombieButton->Draw(g);
@@ -24219,7 +24251,7 @@ index 72f17b9..3c12b4e 100644
  
  	if (!mScrollbar->mDisabled)
  	{
-@@ -676,14 +1010,22 @@ void AlmanacDialog::Draw(Graphics* g)
+@@ -676,14 +1042,22 @@ void AlmanacDialog::Draw(Graphics* g)
  
  void AlmanacDialog::GetSeedPosition(SeedType theSeedType, int& x, int& y)
  {
@@ -24246,7 +24278,7 @@ index 72f17b9..3c12b4e 100644
  			x -= 52;
  	}
  }
-@@ -693,9 +1035,9 @@ SeedType AlmanacDialog::SeedHitTest(int x, int y)
+@@ -693,9 +1067,9 @@ SeedType AlmanacDialog::SeedHitTest(int x, int y)
  {
  	if (mMouseVisible && mOpenPage == AlmanacPage::ALMANAC_PAGE_PLANTS)
  	{
@@ -24258,7 +24290,7 @@ index 72f17b9..3c12b4e 100644
  			{
  				int aSeedX, aSeedY;
  				GetSeedPosition(aSeedType, aSeedX, aSeedY);
-@@ -720,6 +1062,9 @@ bool AlmanacDialog::ZombieHasSilhouette(ZombieType theZombieType)
+@@ -720,6 +1094,9 @@ bool AlmanacDialog::ZombieHasSilhouette(ZombieType theZombieType)
  //0x403A10
  bool AlmanacDialog::ZombieIsShown(ZombieType theZombieType)
  {
@@ -24268,7 +24300,7 @@ index 72f17b9..3c12b4e 100644
  	// 试玩模式下，仅展示潜水僵尸及其之前出现的僵尸
  	if (mApp->IsTrialStageLocked() && theZombieType > ZombieType::ZOMBIE_SNORKEL)
  		return false;
-@@ -773,7 +1118,13 @@ bool AlmanacDialog::ZombieHasDescription(ZombieType theZombieType)
+@@ -773,7 +1150,13 @@ bool AlmanacDialog::ZombieHasDescription(ZombieType theZombieType)
  
  void AlmanacDialog::GetZombiePosition(ZombieType theZombieType, int& x, int& y)
  {
@@ -24283,7 +24315,7 @@ index 72f17b9..3c12b4e 100644
  		x = 192, y = 486;
  	else
  	{
-@@ -792,7 +1143,7 @@ ZombieType AlmanacDialog::ZombieHitTest(int x, int y)
+@@ -792,7 +1175,7 @@ ZombieType AlmanacDialog::ZombieHitTest(int x, int y)
  {
  	if (mMouseVisible && mOpenPage == AlmanacPage::ALMANAC_PAGE_ZOMBIES)
  	{
@@ -24292,7 +24324,7 @@ index 72f17b9..3c12b4e 100644
  		{
  			ZombieType aZombieType = GetZombieType(i);
  			if (aZombieType != ZombieType::ZOMBIE_INVALID && ZombieIsShown(aZombieType))
-@@ -814,12 +1165,17 @@ void AlmanacDialog::MouseUp(int x, int y, int theClickCount)
+@@ -814,12 +1197,17 @@ void AlmanacDialog::MouseUp(int x, int y, int theClickCount)
  	else if (mZombieButton->IsMouseOver())	SetPage(ALMANAC_PAGE_ZOMBIES);
  	else if (mCloseButton->IsMouseOver())	mApp->KillAlmanacDialog();
  	else if (mIndexButton->IsMouseOver())	SetPage(ALMANAC_PAGE_INDEX);
@@ -24311,7 +24343,7 @@ index 72f17b9..3c12b4e 100644
  		mApp->PlaySample(Sexy::SOUND_TAP);
  	if (mZombieButton->IsMouseOver())
  		mApp->PlaySample(Sexy::SOUND_GRAVEBUTTON);
-@@ -874,4 +1230,4 @@ void AlmanacDialog::AddedToManager(WidgetManager* theWidgetManager)
+@@ -874,4 +1262,4 @@ void AlmanacDialog::AddedToManager(WidgetManager* theWidgetManager)
  
  void AlmanacDialog::OrderInManagerChanged()
  {
