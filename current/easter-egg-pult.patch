@@ -31749,10 +31749,10 @@ index 0000000..aacd1e7
 +}
 diff --git a/Lawn/RabbitLord.inl b/Lawn/RabbitLord.inl
 new file mode 100644
-index 0000000..404686c
+index 0000000..46ad619
 --- /dev/null
 +++ b/Lawn/RabbitLord.inl
-@@ -0,0 +1,250 @@
+@@ -0,0 +1,314 @@
 +#pragma once
 +#include "../Sexy.TodLib/ReanimAtlas.h"
 +#include <cstdio>
@@ -31762,7 +31762,7 @@ index 0000000..404686c
 +// BossBungeeCounter/StompCounter = takeoff X/Y. TargetCol/Row hold the next landing.
 +namespace RabbitLord
 +{
-+    enum Action { Tunnel, Rise, Dizzy, Bite, Dive, Leap, Patrol, Fall };
++    enum Action { Tunnel, Rise, Dizzy, Bite, Dive, Leap, Patrol, Fall, Retreat };
 +    constexpr int Health = 96000;
 +    int Stage(const Zombie& z)
 +    {
@@ -31771,7 +31771,7 @@ index 0000000..404686c
 +    }
 +    bool Hidden(const Zombie& z)
 +    {
-+        return z.mBossMode == Tunnel || (z.mBossMode == Dive && z.mPhaseCounter >= 75) ||
++        return z.mBossMode == Tunnel || z.mBossMode == Retreat || (z.mBossMode == Dive && z.mPhaseCounter >= 75) ||
 +            (z.mBossMode == Rise && z.mPhaseCounter < 30);
 +    }
 +    void Start(Zombie& z, Action mode)
@@ -31832,6 +31832,18 @@ index 0000000..404686c
 +        if (u >= .5f) z.mRow = r;
 +        z.mRenderOrder = Board::MakeRenderOrder(height > 0 ? RENDER_LAYER_PROJECTILE : RENDER_LAYER_ZOMBIE,z.mRow,9);
 +    }
++    // Use one entrance at the right edge. A jump starts a new return line.
++    void Dig(Zombie& z, float progress)
++    {
++        float x = float(z.mBoard->GridToPixelX(z.mTargetCol,z.mTargetRow));
++        float y = z.mBoard->GetPosYBasedOnRow(x+40,z.mTargetRow)-30.f;
++        float entranceY = z.mBoard->GetPosYBasedOnRow(780,1)-30.f;
++        z.mPosX = 780.f+(x-780.f)*progress;
++        z.mPosY = entranceY+(y-entranceY)*progress;
++        z.mAltitude = 0;
++        z.mRow = z.mTargetRow;
++        z.mRenderOrder = Board::MakeRenderOrder(RENDER_LAYER_ZOMBIE,z.mRow,9);
++    }
 +    void Chew(Zombie& z, Plant* p)
 +    {
 +        if (!z.mIsEating) { z.mIsEating = true; z.mSummonCounter = 0; }
@@ -31857,9 +31869,9 @@ index 0000000..404686c
 +        switch (z.mBossMode)
 +        {
 +        case Tunnel:
-+            if (z.mTargetCol < 0) Choose(z,false);
-+            Move(z,(std::min)(1.f,t/135.f),0);
-+            if (t >= 135) { Start(z,Rise); z.mApp->PlayFoley(FOLEY_DIRT_RISE); }
++            if (z.mTargetCol < 0) { Choose(z,false); t = 0; }
++            Dig(z,t/105.f);
++            if (t >= 105) { Start(z,Rise); z.mApp->PlayFoley(FOLEY_DIRT_RISE); }
 +            break;
 +        case Rise:
 +            if (t >= 126) Start(z,Dizzy);
@@ -31885,7 +31897,11 @@ index 0000000..404686c
 +        }
 +        case Dive:
 +            if (stage == 3 && t < 49) Choose(z,true);
-+            else if (t >= 115) Choose(z,false);
++            else if (t >= 115) Start(z,Retreat);
++            break;
++        case Retreat:
++            Dig(z,1.f-t/105.f);
++            if (t >= 105) Choose(z,false);
 +            break;
 +        case Leap:
 +        {
@@ -31961,45 +31977,93 @@ index 0000000..404686c
 +        const bool live = z.IsOnBoard();
 +        const int t = live ? z.mPhaseCounter : 0;
 +        const int mode = live ? z.mBossMode : Dizzy;
-+        int pose = 68;
-+        float offset = 0;
++        int pose = 68, next = 68;
++        float mix = 0, offset = 0;
++        auto sample = [&](int first, int count, int ticks, int rate, bool loop)
++        {
++            int index = ticks*rate/100;
++            mix = (ticks*rate%100)*.01f;
++            pose = first+(loop ? index%count : (std::min)(count-1,index));
++            next = first+(loop ? (index+1)%count : (std::min)(count-1,index+1));
++        };
 +        auto smooth = [](float u) { u = (std::clamp)(u,0.f,1.f); return u*u*(3-2*u); };
 +        if (mode == Rise)
 +        {
-+            pose = 112+(std::min)(25,t/5);
++            sample(112,26,t,20,false);
 +            float u = (std::max)(0.f,1-t/82.f);
 +            float v = (std::clamp)((t-89)/31.f,0.f,1.f);
 +            offset = 244*u*u-20+20*v*v;
 +        }
-+        if (mode == Dizzy) pose = 68+t*14/100%20;
++        if (mode == Dizzy) sample(68,20,t,14,true);
 +        if (mode == Bite || mode == Patrol)
-+            pose = z.mIsEating ? 36+z.mSummonCounter*16/100%32 : (mode==Patrol ? t*6/100%36 : 68);
-+        if (mode == Dive) { pose=88+(std::min)(23,t/5); offset=224*smooth((t-49)/64.f); }
-+        if (mode == Leap) pose = 138+(std::min)(53,t/5);
-+        if (mode == Fall) pose = 192+(std::min)(72,t/5);
++        {
++            if (z.mIsEating) sample(36,32,z.mSummonCounter,16,true);
++            else if (mode == Patrol) sample(0,36,t,6,true);
++        }
++        if (mode == Dive) { sample(88,24,t,20,false); offset=224*smooth((t-49)/64.f); }
++        if (mode == Leap) sample(138,54,t,20,false);
++        if (mode == Fall) sample(192,73,t,20,false);
 +        float scale = live ? 1.f : .68f;
-+        const float x = g->mTransX+40-41*scale;
-+        const float y = g->mTransY+112-130*scale+offset-z.mAltitude;
++        const float x = g->mTransX+40-41*scale+(live ? z.mPosX-z.mX : 0);
++        const float y = g->mTransY+112-130*scale+offset-z.mAltitude+(live ? z.mPosY-z.mY : 0);
 +        auto clip = g->mClipRect;
 +        if (mode == Dive || mode == Rise)
 +            clip.mHeight = (std::max)(0,(std::min)(clip.mHeight,int(g->mTransY+117)-clip.mY));
-+        if (mode != Tunnel && clip.mHeight)
-+        for (const Piece& p : poses.frame[pose])
++        if (mode != Tunnel && mode != Retreat && clip.mHeight)
++        for (int i=0; i<17; ++i)
 +        {
++            const Piece& p = poses.frame[pose][i];
++            const Piece& q = poses.frame[next][i];
++            auto blend = [mix](short a, short b) { return (a+(b-a)*mix)/16.f; };
 +            auto img = p.image==16 ? Stock(18,0) : p.image==17 ? Stock(21,0) :
 +                (p.image>=0 && p.image<16 ? static_cast<Sexy::Image*>(z.mApp->mRabbitLordArt[p.image]) : nullptr);
 +            if (!img) continue;
 +            SexyMatrix3 m; m.LoadIdentity();
-+            m.m00 = p.xx*scale/(16*img->mWidth); m.m01 = p.xy*scale/(16*img->mHeight);
-+            m.m10 = p.yx*scale/(16*img->mWidth); m.m11 = p.yy*scale/(16*img->mHeight);
-+            m.m02 = x+p.x*scale/16; m.m12 = y+p.y*scale/16;
++            m.m00 = blend(p.xx,q.xx)*scale/img->mWidth; m.m01 = blend(p.xy,q.xy)*scale/img->mHeight;
++            m.m10 = blend(p.yx,q.yx)*scale/img->mWidth; m.m11 = blend(p.yy,q.yy)*scale/img->mHeight;
++            m.m02 = x+blend(p.x,q.x)*scale; m.m12 = y+blend(p.y,q.y)*scale;
 +            Rect src(0,0,img->mWidth,img->mHeight);
 +            TodBltMatrix(g,img,m,clip,z.mChilledCounter ? Color(155,192,255) : Color(255,255,255),g->mDrawMode,src);
 +            if (z.mJustGotShotCounter>6)
 +                TodBltMatrix(g,img,m,clip,Color(255,240,215,70),Graphics::DRAWMODE_ADDITIVE,src);
 +        }
-+        if (mode==Tunnel || (mode==Dive && t>=38) || (mode==Rise && t<116))
-+            if (auto soil=Stock(30,128+t*12/100%6))
-+                g->DrawImage(soil,Rect(-19,86,118,37),Rect(0,0,soil->mWidth,soil->mHeight));
++        bool moving = mode==Tunnel || mode==Retreat;
++        if (!moving && !(mode==Dive && t>=38) && !(mode==Rise && t<116)) return;
++        float dx = 0, dy = 0;
++        if (moving)
++        {
++            float end = float(z.mBoard->GridToPixelX(z.mTargetCol,z.mTargetRow));
++            float direction = mode==Tunnel ? 1.f : -1.f;
++            dx = direction*(end-780.f)/105.f;
++            dy = direction*(z.mBoard->GetPosYBasedOnRow(end+40,z.mTargetRow)-
++                z.mBoard->GetPosYBasedOnRow(780,1))/105.f;
++        }
++        // Sample behind the digger, clipping each clod against both banks.
++        // The lower stone rim extends 30 pixels into the first land row.
++        int top = z.mBoard->GridToPixelY(0,2), bottom = z.mBoard->GridToPixelY(0,4)+30;
++        bool pool = z.mBoard->StageHasPool();
++        int center = z.mY+104;
++        if (pool && center>=top && center<bottom) return;
++        for (int k=moving ? (std::min)(3,t/5) : 0; k>=0; --k)
++        {
++            int cx = 40-int(dx*k*5), cy = 104-int(dy*k*5);
++            int worldY = z.mY+cy;
++            if (pool && worldY>=top && worldY<bottom) continue;
++            int w = (moving ? 94 : 118)-k*19, h = (moving ? 30 : 37)-k*6;
++            auto soil = Stock(30,128+(z.mZombieAge*12/100+6-k)%6);
++            if (!soil) continue;
++            auto saved = g->mClipRect;
++            if (pool)
++            {
++                int edge = int(g->mTransY)-z.mY+(worldY<top ? top : bottom);
++                int lo = worldY<top ? saved.mY : (std::max)(edge,saved.mY);
++                int hi = worldY<top ? (std::min)(edge,saved.mY+saved.mHeight) : saved.mY+saved.mHeight;
++                if (hi<=lo) continue;
++                g->mClipRect.mY = lo;
++                g->mClipRect.mHeight = hi-lo;
++            }
++            g->DrawImage(soil,Rect(cx-w/2,cy-h/2,w,h),Rect(0,0,soil->mWidth,soil->mHeight));
++            g->mClipRect = saved;
++        }
 +    }
 +}
