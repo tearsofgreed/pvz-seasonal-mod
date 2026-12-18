@@ -328,6 +328,7 @@ function Copy-CatrinaZombieArt {
         Copy-Item -LiteralPath (Join-Path $source "parts/$part.png") -Destination $dest -Force
     }
     Copy-Item -LiteralPath (Join-Path $source 'runtime/hat.png') -Destination $dest -Force
+    Copy-Item -LiteralPath (Join-Path $source 'runtime/boss-hat.png') -Destination $dest -Force
     Copy-Item -LiteralPath (Join-Path $source 'voice.wav') -Destination $soundDest -Force
 }
 function Copy-GiftImpArt {
