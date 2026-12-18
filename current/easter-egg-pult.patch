@@ -21194,7 +21194,7 @@ index 44a6c1d..909ca37 100644
  #include "../LawnApp.h"
  #include "CursorObject.h"
  #include "../Resources.h"
-@@ -189,6 +191,113 @@ void SeedPacket::Update()
+@@ -189,6 +191,131 @@ void SeedPacket::Update()
  //0x487380
  void SeedPacketDrawSeed(Graphics* g, float x, float y, SeedType theSeedType, SeedType theImitaterType, float theOffsetX, float theOffsetY, float theScale)
  {
@@ -21206,6 +21206,24 @@ index 44a6c1d..909ca37 100644
 +		{
 +			g->DrawImage(aCard, FloatRoundToInt(x + g->mScaleX), FloatRoundToInt(y),
 +				FloatRoundToInt(48.f * g->mScaleX), FloatRoundToInt(67.2f * g->mScaleY));
++			return;
++		}
++	}
++	if (aPortraitSeed == SEED_SLEEP_BEAN)
++	{
++		if (Image* portrait = gLawnApp->mSleepBeanPortrait)
++		{
++			if (anImitater)
++				portrait = FilterEffectGetImage(portrait, FILTER_EFFECT_WASHED_OUT);
++			// The visible 216 x 288 silhouette in the 384 px master occupies
++			// the same 19 x 26 slot as the original padded atlas artwork.
++			g->PushState();
++			g->SetLinearBlend(true);
++			g->SetPixelArtBlend(false);
++			g->DrawImage(portrait, FloatRoundToInt(x + 7.f * g->mScaleX),
++				FloatRoundToInt(y + 14.f * g->mScaleY), FloatRoundToInt(34.f * g->mScaleX),
++				FloatRoundToInt(35.f * g->mScaleY));
++			g->PopState();
 +			return;
 +		}
 +	}
@@ -21308,7 +21326,7 @@ index 44a6c1d..909ca37 100644
  	Image* aImage = IMAGE_PACKET_PLANTS;
  	SeedType aSeedType = theSeedType;
  	if (theSeedType == SeedType::SEED_IMITATER && theImitaterType != SeedType::SEED_NONE)
-@@ -245,7 +354,7 @@ void SeedPacketDrawSeed(Graphics* g, float x, float y, SeedType theSeedType, See
+@@ -245,7 +372,7 @@ void SeedPacketDrawSeed(Graphics* g, float x, float y, SeedType theSeedType, See
  	{
  		TodDrawImageCelScaledF(g, aImage, x, y, 10, 0, g->mScaleX, g->mScaleY);
  	}
@@ -21317,7 +21335,7 @@ index 44a6c1d..909ca37 100644
  	{
  		TodDrawImageCelScaledF(g, aImage, x, y, 11, 0, g->mScaleX, g->mScaleY);
  	}
-@@ -267,11 +376,35 @@ void SeedPacketDrawSeed(Graphics* g, float x, float y, SeedType theSeedType, See
+@@ -267,11 +394,35 @@ void SeedPacketDrawSeed(Graphics* g, float x, float y, SeedType theSeedType, See
  		{
  			g->SetClipRect(x + theOffsetX + 25, g->mClipRect.mY, 40, g->mClipRect.mHeight);
  		}
@@ -21354,7 +21372,7 @@ index 44a6c1d..909ca37 100644
  //0x4876F0
  void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedType theImitaterType, float thePercentDark, int theGrayness, bool theDrawCost, bool theUseCurrentCost)
  {
-@@ -305,9 +438,13 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
+@@ -305,9 +456,13 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
  		theSeedType == SeedType::SEED_ZOMBIQUARIUM_SNORKLE ? 7 :
  		theSeedType == SeedType::SEED_ZOMBIQUARIUM_TROPHY ? 8 : 2;
  
@@ -21369,7 +21387,7 @@ index 44a6c1d..909ca37 100644
  		else if (aPacketBackground == 1) TodDrawImageScaledF(g, Sexy::IMAGE_SEEDPACKETUPGRADE_LARGER, x, y, g->mScaleX * 0.5f, g->mScaleY * 0.5f);
  		else if (aPacketBackground == 2) TodDrawImageScaledF(g, Sexy::IMAGE_SEEDPACKET_LARGER, x, y, g->mScaleX * 0.5f, g->mScaleY * 0.5f);
  		else
-@@ -336,7 +473,105 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
+@@ -336,7 +491,105 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
  		aOffsetY = 22.0f;
  		break;
  
@@ -21475,7 +21493,7 @@ index 44a6c1d..909ca37 100644
  		aScale = 0.55f;
  		aOffsetX = 0;
  		aOffsetY = 9.0f;
-@@ -363,6 +598,36 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
+@@ -363,6 +616,36 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
  		aOffsetY = 12.0f;
  		break;
  
@@ -21512,7 +21530,7 @@ index 44a6c1d..909ca37 100644
  	case SeedType::SEED_PUMPKINSHELL:
  	case SeedType::SEED_CHOMPER:
  	case SeedType::SEED_HYPNOSHROOM:
-@@ -376,6 +641,17 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
+@@ -376,6 +659,17 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
  	case SeedType::SEED_DOOMSHROOM:
  	case SeedType::SEED_SQUASH:
  	case SeedType::SEED_SPIKEWEED:
@@ -21530,7 +21548,7 @@ index 44a6c1d..909ca37 100644
  	case SeedType::SEED_PLANTERN:
  	case SeedType::SEED_TORCHWOOD:
  	case SeedType::SEED_TANGLEKELP:
-@@ -421,6 +697,7 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
+@@ -421,6 +715,7 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
  
  	case SeedType::SEED_MELONPULT:
  	case SeedType::SEED_WINTERMELON:
@@ -21538,7 +21556,7 @@ index 44a6c1d..909ca37 100644
  		aScale = 0.35f;
  		aOffsetX = 18.0f;
  		aOffsetY = 19.0f;
-@@ -556,6 +833,8 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
+@@ -556,6 +851,8 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
  	{
  		SeedPacketDrawSeed(g, x, y, theSeedType, theImitaterType, aOffsetX, aOffsetY, aScale);
  	}
@@ -21547,7 +21565,7 @@ index 44a6c1d..909ca37 100644
  
  	if (thePercentDark > 0.0f)
  	{
-@@ -563,11 +842,16 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
+@@ -563,11 +860,16 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
  		g->SetColor(Color(64, 64, 64, 255));
  		g->SetColorizeImages(true);
  		g->ClipRect(x, y, SEED_PACKET_WIDTH * g->mScaleX, aDarknessHeight * g->mScaleY);
@@ -21565,7 +21583,7 @@ index 44a6c1d..909ca37 100644
  		g->SetColor(Color::White);
  		g->SetColorizeImages(false);
  		g->ClearClipRect();
-@@ -846,7 +1130,35 @@ void SeedPacket::MouseDown(int x, int y, int theClickCount)
+@@ -846,7 +1148,35 @@ void SeedPacket::MouseDown(int x, int y, int theClickCount)
  			{
  				mBoard->DisplayAdvice(_S("[ADVICE_PLANT_NEEDS_REPEATER]"), MessageStyle::MESSAGE_STYLE_HINT_LONG, AdviceType::ADVICE_PLANT_NEEDS_REPEATER);
  			}
@@ -22467,7 +22485,7 @@ index 6288072..932c557 100644
  	}
  	else if (theSeedType == SeedType::SEED_EXPLODE_O_NUT)
  	{
-@@ -432,12 +455,69 @@ MemoryImage* ReanimatorCache::MakeCachedPlantFrame(SeedType theSeedType, DrawVar
+@@ -432,12 +455,70 @@ MemoryImage* ReanimatorCache::MakeCachedPlantFrame(SeedType theSeedType, DrawVar
  		}
  	}
  
@@ -22495,7 +22513,7 @@ index 6288072..932c557 100644
 +	aZombie.DieNoLoot();
 +}
 +
-+static void TrimZombiePreview(MemoryImage& theImage)
++static void TrimZombiePreview(MemoryImage& theImage, int density)
 +{
 +	int aLeft = theImage.mWidth, aTop = theImage.mHeight, aRight = 0, aBottom = 0;
 +	const auto* aPixels = theImage.GetBits();
@@ -22511,8 +22529,9 @@ index 6288072..932c557 100644
 +	if (aLeft >= aRight || aTop >= aBottom)
 +		return;
 +	const int aWidth = aRight - aLeft, aHeight = aBottom - aTop;
-+	// Area average the premultiplied render target once, before caching the card.
-+	const int step = max(1, max(aWidth / 58, aHeight / 54));
++	// Density counts half-pixels per logical pixel, including a margin for small windows.
++	// Only prefilter oversized groups, never enlarge the source to fill the cache.
++	const int step = max(1, max(2 * aWidth / (58 * density), 2 * aHeight / (54 * density)));
 +	const int w = (aWidth + step - 1) / step, h = (aHeight + step - 1) / step;
 +	std::vector<unsigned long> pixels(w * h);
 +	for (int y = 0; y < h; ++y)
@@ -22538,7 +22557,7 @@ index 6288072..932c557 100644
  MemoryImage* ReanimatorCache::MakeCachedZombieFrame(ZombieType theZombieType)
  {
  	int maxWidth = 200;
-@@ -447,15 +527,44 @@ MemoryImage* ReanimatorCache::MakeCachedZombieFrame(ZombieType theZombieType)
+@@ -447,15 +528,44 @@ MemoryImage* ReanimatorCache::MakeCachedZombieFrame(ZombieType theZombieType)
  	if (theZombieType == ZombieType::ZOMBIE_CACHED_POLEVAULTER_WITH_POLE)	maxWidth = 250;
  	if (theZombieType == ZombieType::ZOMBIE_BUNGEE) maxHeight = 810;
  
@@ -22583,13 +22602,13 @@ index 6288072..932c557 100644
 +		SDL_SetRenderTarget(LawnApp::mSDLRenderer, aPreviousTarget);
 +		MemoryImage* aPreview = ConvertSDL3ImageToMemoryImage(aMemoryImage);
 +		if (aPreview)
-+			TrimZombiePreview(*aPreview);
++			TrimZombiePreview(*aPreview, max(3, int(mPortraitDensity[theZombieType])));
 +		return aPreview;
 +	}
  
  	ZombieType aUseZombieType = theZombieType;
  	if (theZombieType == ZombieType::ZOMBIE_CACHED_POLEVAULTER_WITH_POLE)
-@@ -631,13 +740,17 @@ MemoryImage* ReanimatorCache::MakeCachedZombieFrame(ZombieType theZombieType)
+@@ -631,13 +741,17 @@ MemoryImage* ReanimatorCache::MakeCachedZombieFrame(ZombieType theZombieType)
  		}
  		aMemoryGraphics.SetLinearBlend(true);
  
@@ -22614,7 +22633,7 @@ index 6288072..932c557 100644
  	}
  #ifdef _HAS_NEW_DANCERS
  	else if (theZombieType == ZombieType::ZOMBIE_DANCER)
-@@ -749,7 +862,7 @@ MemoryImage* ReanimatorCache::MakeCachedZombieFrame(ZombieType theZombieType)
+@@ -749,7 +863,7 @@ MemoryImage* ReanimatorCache::MakeCachedZombieFrame(ZombieType theZombieType)
  		DrawReanimatorFrame(&aMemoryGraphics, aPosX, aPosY, aZombieDef.mReanimationType, aTrackName, DrawVariation::VARIATION_NORMAL, DrawFilterVariation::FILTERVARIATION_NONE, DrawBitVariation::BITVARIATION_NONE);
  	}
  
@@ -22623,7 +22642,7 @@ index 6288072..932c557 100644
  
  	return ConvertSDL3ImageToMemoryImage(aMemoryImage);
  }
-@@ -762,8 +875,8 @@ void ReanimatorCache::ReanimatorCacheInitialize()
+@@ -762,8 +876,8 @@ void ReanimatorCache::ReanimatorCacheInitialize()
  		mPlantImages[i] = nullptr;
  	for (int i = 0; i < LawnMowerType::NUM_MOWER_TYPES; i++)
  		mLawnMowers[i] = nullptr;
@@ -22634,7 +22653,7 @@ index 6288072..932c557 100644
  }
  
  //0x46FED0
-@@ -779,8 +892,8 @@ void ReanimatorCache::ReanimatorCacheDispose()
+@@ -779,8 +893,8 @@ void ReanimatorCache::ReanimatorCacheDispose()
  	}
  	for (int i = 0; i < LawnMowerType::NUM_MOWER_TYPES; i++)
  		delete mLawnMowers[i];
@@ -22645,7 +22664,7 @@ index 6288072..932c557 100644
  }
  
  
-@@ -806,6 +919,8 @@ void ReanimatorCache::DrawCachedPlant(Graphics* g, float thePosX, float thePosY,
+@@ -806,6 +920,8 @@ void ReanimatorCache::DrawCachedPlant(Graphics* g, float thePosX, float thePosY,
  		if (aImage == nullptr)
  		{
  			aImage = MakeCachedPlantFrame(theSeedType, theDrawVariation, theFilterVariation, theDrawBitVariation);
@@ -22654,7 +22673,7 @@ index 6288072..932c557 100644
  			ReanimCacheImageVariation aNewImageVariation;
  			aNewImageVariation.mSeedType = theSeedType;
  			aNewImageVariation.mDrawVariation = theDrawVariation;
-@@ -831,6 +946,8 @@ void ReanimatorCache::DrawCachedPlant(Graphics* g, float thePosX, float thePosY,
+@@ -831,6 +947,8 @@ void ReanimatorCache::DrawCachedPlant(Graphics* g, float thePosX, float thePosY,
  		if (aImage == nullptr)
  		{
  			aImage = MakeCachedPlantFrame(theSeedType, DrawVariation::VARIATION_NORMAL, theFilterVariation, theDrawBitVariation);
@@ -22663,7 +22682,7 @@ index 6288072..932c557 100644
  			ReanimCacheImageVariation aNewImageVariation;
  			aNewImageVariation.mSeedType = theSeedType;
  			aNewImageVariation.mDrawVariation = DrawVariation::VARIATION_NORMAL;
-@@ -856,6 +973,8 @@ void ReanimatorCache::DrawCachedPlant(Graphics* g, float thePosX, float thePosY,
+@@ -856,6 +974,8 @@ void ReanimatorCache::DrawCachedPlant(Graphics* g, float thePosX, float thePosY,
  		if (aImage == nullptr)
  		{
  			aImage = MakeCachedPlantFrame(theSeedType, DrawVariation::VARIATION_NORMAL, theFilterVariation, theDrawBitVariation);
@@ -22672,7 +22691,7 @@ index 6288072..932c557 100644
  			ReanimCacheImageVariation aNewImageVariation;
  			aNewImageVariation.mSeedType = theSeedType;
  			aNewImageVariation.mDrawVariation = DrawVariation::VARIATION_NORMAL;
-@@ -874,6 +993,8 @@ void ReanimatorCache::DrawCachedPlant(Graphics* g, float thePosX, float thePosY,
+@@ -874,6 +994,8 @@ void ReanimatorCache::DrawCachedPlant(Graphics* g, float thePosX, float thePosY,
  			mPlantImages[(int)theSeedType] = aImage;
  		}
  	}
@@ -22681,7 +22700,7 @@ index 6288072..932c557 100644
  
  	int aOffsetX, aOffsetY, aWidth, aHeight;
  	GetPlantImageSize(theSeedType, aOffsetX, aOffsetY, aWidth, aHeight);
-@@ -917,15 +1038,39 @@ void ReanimatorCache::DrawCachedMower(Graphics* g, float thePosX, float thePosY,
+@@ -917,15 +1039,61 @@ void ReanimatorCache::DrawCachedMower(Graphics* g, float thePosX, float thePosY,
  	
  	if (mLawnMowers[(int)theMowerType] == nullptr)
  		mLawnMowers[(int)theMowerType] = MakeCachedMowerFrame(theMowerType);
@@ -22707,6 +22726,28 @@ index 6288072..932c557 100644
 +	if (theZombieType < ZOMBIE_NORMAL || theZombieType >= NUM_CACHED_ZOMBIE_TYPES || theZombieType == NUM_ZOMBIE_TYPES)
 +		return nullptr;
 +	auto*& anImage = mZombieImages[theZombieType];
++	if (theZombieType >= ZOMBIE_REINDEER && theZombieType < NUM_ZOMBIE_TYPES)
++	{
++		// Quantize the output scale in half-pixel steps. Rebuild on window
++		// scale changes, without using the desktop size for a windowed game.
++		auto* renderer = LawnApp::mSDLRenderer;
++		float sx = 1.f, sy = 1.f;
++		SDL_GetRenderScale(renderer, &sx, &sy);
++		int logicalW = 0, logicalH = 0;
++		SDL_FRect viewport{};
++		SDL_RendererLogicalPresentation mode{};
++		if (SDL_GetRenderLogicalPresentation(renderer, &logicalW, &logicalH, &mode) &&
++			mode != SDL_LOGICAL_PRESENTATION_DISABLED && logicalW > 0 &&
++			SDL_GetRenderLogicalPresentationRect(renderer, &viewport))
++			sx *= viewport.w / logicalW;
++		const int density = std::clamp(int(ceilf(sx * 2.f)), 3, 8);
++		if (mPortraitDensity[theZombieType] != density)
++		{
++			delete anImage;
++			anImage = nullptr;
++			mPortraitDensity[theZombieType] = static_cast<unsigned char>(density);
++		}
++	}
 +	if (!anImage)
 +		anImage = MakeCachedZombieFrame(theZombieType);
 +	return anImage;
@@ -22731,11 +22772,12 @@ diff --git a/Lawn/System/ReanimationLawn.h b/Lawn/System/ReanimationLawn.h
 index f68cccb..71d38e4 100644
 --- a/Lawn/System/ReanimationLawn.h
 +++ b/Lawn/System/ReanimationLawn.h
-@@ -42,13 +42,16 @@ public:
+@@ -42,13 +42,17 @@ public:
      void                    DrawCachedPlant(Graphics* g, float thePosX, float thePosY, SeedType theSeedType, DrawVariation theDrawVariation, DrawFilterVariation theFilterVariation = DrawFilterVariation::FILTERVARIATION_NONE, unsigned int theBitVariation = 0U);
      void                    DrawCachedMower(Graphics* g, float thePosX, float thePosY, LawnMowerType theMowerType, DrawFilterVariation theFilterVariation = DrawFilterVariation::FILTERVARIATION_NONE);
      void                    DrawCachedZombie(Graphics* g, float thePosX, float thePosY, ZombieType theZombieType, DrawFilterVariation theFilterVariation = DrawFilterVariation::FILTERVARIATION_NONE);
 +    void                    DrawCachedZombieFitted(Graphics* g, const Rect& theBounds, ZombieType theZombieType);
++    unsigned char           mPortraitDensity[NUM_CACHED_ZOMBIE_TYPES] = {};
 +    MemoryImage*            GetCachedZombieFrame(ZombieType theZombieType);
 +    static float            GetFrameScale();
      SDL3Image*              MakeBlankSDL3Image(int theWidth, int theHeight);
@@ -29398,7 +29440,7 @@ index c7fd21a..1c1dbbd 100644
  //0x4528E0
  void LawnApp::LoadingThreadProc()
  {
-@@ -2843,6 +3299,227 @@ void LawnApp::LoadingThreadProc()
+@@ -2843,6 +3299,228 @@ void LawnApp::LoadingThreadProc()
  	TodHesitationTrace("trail");
  
  	TodParticleLoadDefinitions(gLawnParticleArray, LENGTH(gLawnParticleArray));
@@ -29483,6 +29525,7 @@ index c7fd21a..1c1dbbd 100644
 +		LoadPlantLayer(aCoronaArt[i], mSunCoronaArt[i]);
 +	LoadPlantLayer("sun-corona/portrait", mSunCoronaPortrait);
 +	LoadPlantLayer("sleep-bean/leaf", mSleepBeanLeafImage);
++	LoadPlantLayer("sleep-bean/portrait", mSleepBeanPortrait);
 +	LoadPlantLayer("sleep-bean/body", mSleepBeanBodyImages[0]);
 +	LoadPlantLayer("sleep-bean/body-dim", mSleepBeanBodyImages[1]);
 +	LoadPlantLayer("sleep-bean/body-dark", mSleepBeanBodyImages[2]);
@@ -29626,7 +29669,7 @@ index c7fd21a..1c1dbbd 100644
  	//aDuration = max(aTimer.GetDuration(), 0);
  	aTimer.Start();
  
-@@ -2857,7 +3534,20 @@ void LawnApp::LoadingThreadProc()
+@@ -2857,7 +3535,20 @@ void LawnApp::LoadingThreadProc()
  
  	//GetNumPreloadingTasks();
  	if (!IsParticleEditor())
@@ -29647,7 +29690,7 @@ index c7fd21a..1c1dbbd 100644
  	TodHesitationTrace("finished loading");
  }
  
-@@ -2897,6 +3587,10 @@ void LawnApp::LoadingCompleted()
+@@ -2897,6 +3588,10 @@ void LawnApp::LoadingCompleted()
  		KillBoard();
  		ShowParticleEditor();
  	}
@@ -29658,7 +29701,7 @@ index c7fd21a..1c1dbbd 100644
  	else
  	{
  		ShowGameSelector();
-@@ -3247,6 +3941,8 @@ void LawnApp::PlayFoleyPitch(FoleyType theFoleyType, float thePitch)
+@@ -3247,6 +3942,8 @@ void LawnApp::PlayFoleyPitch(FoleyType theFoleyType, float thePitch)
  //0x453670
  SexyString LawnApp::GetStageString(int theLevel)
  {
@@ -29667,7 +29710,7 @@ index c7fd21a..1c1dbbd 100644
  	int aArea = ClampInt((abs(theLevel) - 1) / LEVELS_PER_AREA + 1, 1, ADVENTURE_AREAS + 1);
  	int aSub = abs(theLevel) - (aArea - 1) * LEVELS_PER_AREA;
  	SexyString aFormat;
-@@ -3379,7 +4075,7 @@ bool LawnApp::IsWallnutBowlingLevel()
+@@ -3379,7 +4076,7 @@ bool LawnApp::IsWallnutBowlingLevel()
  	if (mGameMode == GameMode::GAMEMODE_CHALLENGE_WALLNUT_BOWLING || mGameMode == GameMode::GAMEMODE_CHALLENGE_WALLNUT_BOWLING_2)
  		return true;
  
@@ -29676,7 +29719,7 @@ index c7fd21a..1c1dbbd 100644
  }
  
  //0x453870
-@@ -3397,7 +4093,7 @@ bool LawnApp::IsWhackAZombieLevel()
+@@ -3397,7 +4094,7 @@ bool LawnApp::IsWhackAZombieLevel()
  	if (mGameMode == GameMode::GAMEMODE_CHALLENGE_WHACK_A_ZOMBIE)
  		return true;
  
@@ -29685,7 +29728,7 @@ index c7fd21a..1c1dbbd 100644
  }
  
  //0x4538C0
-@@ -3406,7 +4102,7 @@ bool LawnApp::IsLittleTroubleLevel()
+@@ -3406,7 +4103,7 @@ bool LawnApp::IsLittleTroubleLevel()
  	if (mBoard == nullptr)
  		return false;
  
@@ -29694,7 +29737,7 @@ index c7fd21a..1c1dbbd 100644
  }
  
  //0x4538F0
-@@ -3423,7 +4119,7 @@ bool LawnApp::IsScaryPotterLevel()
+@@ -3423,7 +4120,7 @@ bool LawnApp::IsScaryPotterLevel()
  	if (mBoard == nullptr)
  		return false;
  
@@ -29703,7 +29746,7 @@ index c7fd21a..1c1dbbd 100644
  }
  
  //0x453920
-@@ -3435,7 +4131,7 @@ bool LawnApp::IsStormyNightLevel()
+@@ -3435,7 +4132,7 @@ bool LawnApp::IsStormyNightLevel()
  	if (mGameMode == GameMode::GAMEMODE_CHALLENGE_STORMY_NIGHT)
  		return true;
  
@@ -29712,7 +29755,7 @@ index c7fd21a..1c1dbbd 100644
  }
  
  //0x453950
-@@ -3447,7 +4143,7 @@ bool LawnApp::IsBungeeBlitzLevel()
+@@ -3447,7 +4144,7 @@ bool LawnApp::IsBungeeBlitzLevel()
  	if (mGameMode == GameMode::GAMEMODE_CHALLENGE_BUNGEE_BLITZ)
  		return true;
  
@@ -29721,7 +29764,7 @@ index c7fd21a..1c1dbbd 100644
  }
  
  //0x453980
-@@ -3457,10 +4153,10 @@ bool LawnApp::IsMiniBossLevel()
+@@ -3457,10 +4154,10 @@ bool LawnApp::IsMiniBossLevel()
  		return false;
  
  	return
@@ -29736,7 +29779,7 @@ index c7fd21a..1c1dbbd 100644
  }
  
  //0x4539D0
-@@ -3472,7 +4168,7 @@ bool LawnApp::IsFinalBossLevel()
+@@ -3472,7 +4169,7 @@ bool LawnApp::IsFinalBossLevel()
  	if (mGameMode == GameMode::GAMEMODE_CHALLENGE_FINAL_BOSS)
  		return true;
  
@@ -29745,7 +29788,7 @@ index c7fd21a..1c1dbbd 100644
  }
  
  //0x453A00
-@@ -3581,12 +4277,15 @@ SeedType LawnApp::GetAwardSeedForLevel(int theLevel)
+@@ -3581,12 +4278,15 @@ SeedType LawnApp::GetAwardSeedForLevel(int theLevel)
  //0x453AC0
  int LawnApp::GetSeedsAvailable()
  {
@@ -29762,7 +29805,7 @@ index c7fd21a..1c1dbbd 100644
  		return maxPlants;
  	}
  
-@@ -3597,6 +4296,120 @@ int LawnApp::GetSeedsAvailable()
+@@ -3597,6 +4297,120 @@ int LawnApp::GetSeedsAvailable()
  //0x453B20
  bool LawnApp::HasSeedType(SeedType theSeedType)
  {
@@ -29883,7 +29926,7 @@ index c7fd21a..1c1dbbd 100644
  	if (IsTrialStageLocked() && theSeedType >= SeedType::SEED_JALAPENO)
  		return false;
  
-@@ -3651,6 +4464,151 @@ bool LawnApp::SeedTypeAvailable(SeedType theSeedType)
+@@ -3651,6 +4465,151 @@ bool LawnApp::SeedTypeAvailable(SeedType theSeedType)
  	return HasSeedType(theSeedType);
  }
  
@@ -30035,7 +30078,7 @@ index c7fd21a..1c1dbbd 100644
  //0x453C30
  Reanimation* LawnApp::AddReanimation(float theX, float theY, int theRenderOrder, ReanimationType theReanimationType)
  {
-@@ -3815,7 +4773,7 @@ bool LawnApp::HasFinishedAdventure()
+@@ -3815,7 +4774,7 @@ bool LawnApp::HasFinishedAdventure()
  //0x454190
  bool LawnApp::IsFirstTimeAdventureMode()
  {
@@ -30044,7 +30087,7 @@ index c7fd21a..1c1dbbd 100644
  }
  
  //0x4541B0
-@@ -4503,7 +5461,6 @@ void LawnApp::EnforceCursor()
+@@ -4503,7 +5462,6 @@ void LawnApp::EnforceCursor()
  	{
  		switch (mCursorNum)
  		{
@@ -30052,7 +30095,7 @@ index c7fd21a..1c1dbbd 100644
  			case CURSOR_HAND: newCursor = mSDLHandCursor; break;
  			case CURSOR_DRAGGING: newCursor = mSDLDraggingCursor; break;
  			case CURSOR_TEXT: newCursor = mSDLTextCursor; break;
-@@ -4651,7 +5608,7 @@ SexyString LawnGetCurrentLevelName()
+@@ -4651,7 +5609,7 @@ SexyString LawnGetCurrentLevelName()
  		return _S("Not Playing");
  	}
  
@@ -30061,7 +30104,7 @@ index c7fd21a..1c1dbbd 100644
  	{
  		return gLawnApp->GetStageString(gLawnApp->mBoard->mLevel);
  	}
-@@ -4888,4 +5845,4 @@ void LawnApp::DoMoreSettingsDialog()
+@@ -4888,4 +5846,4 @@ void LawnApp::DoMoreSettingsDialog()
  {
  	MoreSettingsDialog* aDialog = new MoreSettingsDialog(this);
  	AddDialog(Dialogs::DIALOG_MORESETTINGS, aDialog);
@@ -30107,7 +30150,7 @@ index da45155..674a34f 100644
  class ReanimatorCache;
  class ProfileMgr;
  class PlayerInfo;
-@@ -71,6 +77,97 @@ public:
+@@ -71,6 +77,98 @@ public:
  class LawnApp : public SexyApp
  {
  public:
@@ -30130,6 +30173,7 @@ index da45155..674a34f 100644
 +	Sexy::SharedImageRef mSunCoronaArt[5];
 +	Sexy::SharedImageRef mSunCoronaPortrait;
 +	Sexy::SharedImageRef mSleepBeanLeafImage;
++	Sexy::SharedImageRef mSleepBeanPortrait;
 +	Sexy::SharedImageRef mSleepBeanBodyImages[3];
 +	Sexy::SharedImageRef mDreamsongArt[21];
 +	Sexy::SharedImageRef mFestivalMarigoldArt[4];
@@ -30205,7 +30249,7 @@ index da45155..674a34f 100644
  	static SDL_Window*				mSDLWindow;
  	static SDL_Renderer*			mSDLRenderer;
  	static SDL_Cursor*				mSDLPointerCursor;
-@@ -83,6 +180,9 @@ public:
+@@ -83,6 +181,9 @@ public:
  
  public:
  	Board*							mBoard;											//+0x768
@@ -30215,7 +30259,7 @@ index da45155..674a34f 100644
  	TitleScreen*					mTitleScreen;									//+0x76C
  	GameSelector*					mGameSelector;									//+0x770
  	SeedChooserScreen*				mSeedChooserScreen;								//+0x774
-@@ -311,6 +411,7 @@ public:
+@@ -311,6 +412,7 @@ public:
  	void							CrazyDaveDie();
  	void							CrazyDaveStopTalking();
  	void							PreloadForUser();
@@ -30223,7 +30267,7 @@ index da45155..674a34f 100644
  	int								GetNumPreloadingTasks();
  	int								LawnMessageBox(int theDialogId, const SexyChar* theHeaderName, const SexyChar* theLinesName, const SexyChar* theButton1Name, const SexyChar* theButton2Name, int theButtonMode);
  	virtual void					EnforceCursor();
-@@ -394,4 +495,4 @@ extern bool gFastMo;  //0x6A9EAB
+@@ -394,4 +496,4 @@ extern bool gFastMo;  //0x6A9EAB
  extern bool gSlowMo;  //0x6A9EAA
  extern LawnApp* gLawnApp;  //0x6A9EC0
  extern int gSlowMoCounter;  //0x6A9EC4

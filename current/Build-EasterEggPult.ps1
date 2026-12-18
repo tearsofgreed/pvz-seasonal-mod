@@ -272,7 +272,7 @@ function Copy-SleepBeanArt {
     $source = Join-Path $PSScriptRoot 'art/sleep-bean'
     $dest = Join-Path $binDir 'extension/images/sleep-bean'
     [IO.Directory]::CreateDirectory($dest) | Out-Null
-    foreach ($layer in 'leaf','body','body-dim','body-dark') {
+    foreach ($layer in 'leaf','body','body-dim','body-dark','portrait') {
         Copy-Item -LiteralPath (Join-Path $source "$layer.png") -Destination $dest -Force
     }
 }
