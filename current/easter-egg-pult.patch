@@ -1810,9 +1810,9 @@ index a73314a..4472221 100644
 +		{
 +			for (int col = 0; col < 3; ++col)
 +			{
-+				NewPlant(col, row, col == 1 ? SEED_SCARLET_WAXCAP : SEED_REPEATER, SEED_NONE);
++				NewPlant(col, row, SEED_SCARLET_WAXCAP, SEED_NONE);
 +				NewPlant(col, row, SEED_TRELLIS, SEED_NONE);
-+				NewPlant(col, row, col == 2 ? SEED_KERNELPULT : SEED_CABBAGEPULT, SEED_NONE, PLANT_TILE_LAYER_ELEVATED);
++				NewPlant(col, row, SEED_WINTERMELON, SEED_NONE, PLANT_TILE_LAYER_ELEVATED);
 +			}
 +			NewPlant(3, row, SEED_WALLNUT, SEED_NONE);
 +		}
@@ -7118,7 +7118,7 @@ new file mode 100644
 index 0000000..2647660
 --- /dev/null
 +++ b/Lawn/CatrinaZombie.cpp
-@@ -0,0 +1,405 @@
+@@ -0,0 +1,478 @@
 +#include "CatrinaZombie.h"
 +#include "Board.h"
 +#include "AdventureEditor.h"
@@ -7252,49 +7252,83 @@ index 0000000..2647660
 +        z.mBodyHealth * 3 <= z.mBodyMaxHealth * 2 ? 2 : 1;
 +}
 +
-+static void CallGraves(Zombie& z)
++static void ConductGraves(Zombie& singer)
 +{
-+    Board& board = *z.mBoard;
-+    const int stage = CatrinaZombie::Stage(z);
-+    for (int row = 3 - stage; row <= 1 + stage; ++row)
++    Board& board = *singer.mBoard;
++    const int stage = CatrinaZombie::Stage(singer);
++    // The trial never restores a cleared grave. Only populate newly reached lanes.
++    if (stage > singer.mBossStompCounter)
 +    {
-+        auto* grave = PickGrave(board, row, CenterX(z));
-+        if (!grave) continue;
++        for (int row = 3 - stage; row <= 1 + stage; ++row)
++        {
++            if (std::abs(row - 2) < singer.mBossStompCounter) continue;
++            for (int col = 0; col < MAX_GRID_SIZE_X; ++col)
++            {
++                if (board.CanAddGraveStoneAt(col, row) && !board.IsIceAt(col, row) &&
++                    !board.GetTopPlantAt(col, row, TOPPLANT_ANY) && !board.GetTrellisAt(col, row))
++                    board.AddAGraveStone(col, row)->mGridItemCounter = 100;
++            }
++        }
++        singer.mBossStompCounter = stage;
++        singer.mSummonCounter = singer.mBossMode = 0;
++    }
++
++    // These three non-boss types leave the bungee counter unused (-1). Store
++    // the source cell there so movement and lane changes cannot steal a slot.
++    bool occupied[MAX_GRID_SIZE_X * 5]{};
++    Zombie* child = nullptr;
++    while (board.IterateZombies(child))
++    {
++        int cell = child->mBossBungeeCounter;
++        if (cell >= 0 && cell < MAX_GRID_SIZE_X * 5 && !child->IsDeadOrDying() &&
++            !child->mMindControlled && (child->mZombieType == ZOMBIE_NORMAL ||
++            child->mZombieType == ZOMBIE_TRAFFIC_CONE || child->mZombieType == ZOMBIE_PAIL))
++            occupied[cell] = true;
++    }
++
++    GridItem* grave = nullptr;
++    while (board.IterateGridItems(grave))
++    {
++        if (grave->mGridItemType != GRIDITEM_GRAVESTONE || std::abs(grave->mGridY - 2) >= stage ||
++            grave->mGridItemState == GRIDITEM_STATE_UNDEAD_GRAVE_RETREATING) continue;
++        const int cell = grave->mGridY * MAX_GRID_SIZE_X + grave->mGridX;
++        if (occupied[cell]) continue;
 +        const int roll = Rand(4);
 +        ZombieType type = stage == 3 && roll == 3 ? ZOMBIE_PAIL :
 +            stage >= 2 && roll == 2 ? ZOMBIE_TRAFFIC_CONE : ZOMBIE_NORMAL;
-+        if (Zombie* child = board.AddZombieInRow(type, row, z.mFromWave))
-+            child->RiseFromGrave(grave->mGridX, row);
++        if (Zombie* next = board.AddZombieInRow(type, grave->mGridY, singer.mFromWave))
++        {
++            next->mBossBungeeCounter = cell;
++            next->RiseFromGrave(grave->mGridX, grave->mGridY);
++            occupied[cell] = true;
++        }
 +    }
 +}
 +
 +void CatrinaZombie::DrawGraves(Zombie& z, Graphics* g)
 +{
-+    if (!CanSing(z) || z.mZombiePhase != PHASE_CATRINA_SINGING || z.mBossMode >= PhraseTicks) return;
++    if (!CanSing(z) || z.mZombiePhase != PHASE_CATRINA_SINGING) return;
 +    Graphics fx(*g);
 +    fx.SetColorizeImages(true);
-+    const int stage = Stage(z);
-+    for (int row = 3 - stage; row <= 1 + stage; ++row)
++    GridItem* grave = nullptr;
++    while (z.mBoard->IterateGridItems(grave))
 +    {
-+        auto* grave = PickGrave(*z.mBoard, row, CenterX(z));
-+        if (!grave) continue;
++        if (grave->mGridItemType != GRIDITEM_GRAVESTONE) continue;
++        int row = grave->mGridY;
 +        int x = z.mBoard->GridToPixelX(grave->mGridX, row) + 40;
 +        int y = z.mBoard->GridToPixelY(grave->mGridX, row);
-+        for (int i = 0; i < 5; ++i)
++        for (int i = 0; i < 2; ++i)
 +        {
-+            int age = z.mBossMode - i * 13;
-+            if (age < 0) continue;
-+            float t = (age % 82) / 82.f;
-+            Image* art = z.mApp->mCatrinaZombieArt[i % 2 ? Note : Petals];
++            int age = (z.mBossMode + grave->mGridX * 29 + row * 53 + i * 55) % 111;
++            float t = age / 111.f;
++            Image* art = z.mApp->mCatrinaZombieArt[i ? Note : Petals];
 +            if (!art) continue;
-+            int size = i % 2 ? 17 : 15;
-+            float opacity = std::sin(t * Turn * .5f) * (std::min)(1.f, (PhraseTicks - z.mBossMode) / 24.f);
-+            fx.SetColor(Color(255,255,255,int(245 * opacity)));
-+            fx.DrawImage(art, x - 8 + int(23 * std::sin(i * 3.7f + row + t * 3)), y + (row == 0 ? 38 : 9) - int(56*t), size, size);
++            int size = i ? 16 : 14;
++            fx.SetColor(Color(255,255,255,int(225 * std::sin(t * Turn * .5f))));
++            fx.DrawImage(art, x - 8 + int(19 * std::sin(i * 3.7f + row + t * 3)), y + (row == 0 ? 42 : 13) - int(52*t), size, size);
 +        }
 +    }
 +}
-+
 +
 +bool CatrinaZombie::UpdateSong(Zombie& zombie)
 +{
@@ -7329,8 +7363,7 @@ index 0000000..2647660
 +    {
 +        if (trial)
 +        {
-+            if (zombie.mBossMode == BeatTicks * 4)
-+                CallGraves(zombie);
++            ConductGraves(zombie);
 +            zombie.mBossMode = (zombie.mBossMode + 1) % (PhraseTicks * 4);
 +        }
 +        if ((!trial || zombie.mBossMode <= PhraseTicks) && zombie.mSummonCounter % BeatTicks == 0)
@@ -7382,11 +7415,26 @@ index 0000000..2647660
 +    const float sway = singing ? std::sin(zombie.mSummonCounter * Turn / PhraseTicks) : 0.0f;
 +    const float jawOpen = singing ? std::sin(std::clamp(voiceTime * 1.28f, 0.0f, 1.0f) * Turn * .5f) : 0.0f;
 +    const float bite = biting ? (1.0f - std::cos(phase)) * .5f : 0.0f;
-+    const float fall = fallen ? std::clamp(motion.mAnimTime * 1.25f, 0.0f, 1.0f) : 0.0f;
-+    const SexyVector2 neck{59.0f + step * 1.4f + sway * .95f - bite * 4.0f + fall * 7.0f,
++    const bool finale = trial && zombie.mZombiePhase == PHASE_ZOMBIE_DYING;
++    const float fall = fallen && !finale ? std::clamp(motion.mAnimTime * 1.25f, 0.0f, 1.0f) : 0.0f;
++    const float tick = finale ? float(DeathTicks - zombie.mPhaseCounter) : 0.f;
++    const auto smooth = [tick](float start, float duration) {
++        float t = std::clamp((tick - start) / duration, 0.f, 1.f);
++        return t * t * (3.f - 2.f * t);
++    };
++    const float recoil = smooth(0, 19) - smooth(19, 26);
++    const float sink = smooth(17, 44);
++    const float bow = smooth(30, 52);
++    const float settle = smooth(82, 10) - smooth(92, 14);
++    const float lean = step * .045f + sway * .036f - bite * .09f - fall * 1.19f
++        + .13f * recoil - 1.39f * bow + .095f * settle;
++    SexyVector2 neck{59.0f + step * 1.4f + sway * .95f - bite * 4.0f + fall * 7.0f,
 +        46.0f - std::abs(step) * 2.0f - sway * 1.1f + bite * 1.2f + fall * 50.0f};
-+    const float lean = step * .045f + sway * .036f - bite * .09f - fall * 1.19f;
-+
++    if (finale)
++    {
++        neck.x += 28.f * std::sin(lean) - 6.f * bow;
++        neck.y += 28.f * (1.f - std::cos(lean)) + 24.f * sink - 3.f * settle;
++    }
 +    const auto place = [&](Part part, const SexyVector2& joint, const SexyVector2& pivot, float width, float angle)
 +    {
 +        Image* image = images[part];
@@ -7395,23 +7443,23 @@ index 0000000..2647660
 +        return Placement{image, source, joint, pivot, width / cellWidth, angle};
 +    };
 +    const auto jacket = place(Jacket, neck, {.49f, .08f}, 30.0f, lean);
-+    const auto skirt = place(Skirt, jacket.At({.48f, .71f}), {.40f, .08f}, 66.0f, lean - step * .045f);
++    const auto skirt = place(Skirt, jacket.At({.48f, .71f}), {.40f, .08f}, 66.0f + 13.f * sink, finale ? 0.f : lean - step * .045f);
 +    const auto farShoe = place(FarShoe, skirt.At({.59f, .69f}) + SexyVector2{-step * 8, -(std::max)(step, 0.0f) * 3},
 +        {.69f, .12f}, 17.0f, lean + step * .27f);
 +    const auto nearShoe = place(NearShoe, skirt.At({.36f, .69f}) + SexyVector2{step * 8, -(std::max)(-step, 0.0f) * 3},
 +        {.70f, .12f}, 18.0f, lean - step * .27f);
 +    const auto farSleeve = place(FarSleeve, jacket.At({.19f, .192f}), {.68f, .15f}, 21.0f,
-+        lean + step * .21f + sway * .07f + (biting ? .86f + bite * .20f : 0.0f));
++        lean + .9f * bow + step * .21f + sway * .07f + (biting ? .86f + bite * .20f : 0.0f));
 +    const auto farHand = place(Hand, farSleeve.At({.17f, .87f}), {.84f, .17f}, 14.0f, farSleeve.angle);
 +    const auto upper = place(UpperSleeve, jacket.At({.73f, .205f}), {.69f, .15f}, 18.0f,
-+        lean - step * .32f + (singing ? .29f + sway * .11f : (biting ? .65f + bite * .32f : -.18f)));
++        lean + 1.03f * bow - step * .32f + (singing ? .29f + sway * .11f : (biting ? .65f + bite * .32f : -.18f)));
 +    const auto lower = place(LowerSleeve, upper.At({.22f, .84f}), {.79f, .16f}, 15.5f,
 +        upper.angle + (singing ? .24f : -.22f));
 +    const auto hand = place(Hand, lower.At({.27f, .86f}), {.85f, .16f}, 17.0f, lower.angle - .22f);
 +    const auto brooch = place(Brooch, jacket.At({.67f, .46f}), {.49f, .45f}, 9.0f, lean);
 +    const float lowestPoint = (std::max)({skirt.At({.08f, .79f}).y, skirt.At({.5f, .98f}).y,
 +        nearShoe.At({.12f, .9f}).y, farShoe.At({.12f, .9f}).y});
-+    const float floorOffset = fallen ? (std::min)(0.0f, 126.0f - lowestPoint) : 0.0f;
++    const float floorOffset = fallen && !finale ? (std::min)(0.0f, 126.0f - lowestPoint) : 0.0f;
 +
 +    ReanimatorTransform headTransform;
 +    motion.GetCurrentTransform(motion.FindTrackIndex("anim_head1"), &headTransform);
@@ -7426,14 +7474,16 @@ index 0000000..2647660
 +
 +    const auto paint = [&](const Placement& part, const Color& tone = Color::White)
 +    {
-+        const auto center = part.At({.5f, .5f});
++        auto center = part.At({.5f, .5f});
++        const float drape = finale && &part == &skirt ? 1.f - .58f * sink : 1.f;
++        center.y = part.joint.y + (center.y - part.joint.y) * drape;
 +        const float c = std::cos(part.angle) * part.scale, s = std::sin(part.angle) * part.scale;
 +        SexyMatrix3 matrix;
 +        matrix.LoadIdentity();
 +        matrix.m00 = c;
 +        matrix.m01 = -s;
 +        matrix.m10 = s;
-+        matrix.m11 = c;
++        matrix.m11 = c * drape;
 +        matrix.m02 = center.x;
 +        matrix.m12 = center.y + floorOffset;
 +        SexyMatrix3Multiply(matrix, motion.mOverlayMatrix, matrix);
@@ -7451,8 +7501,16 @@ index 0000000..2647660
 +    const Color farColor(165, 146, 178);
 +    paint(farHand, farColor);
 +    paint(farSleeve, farColor);
-+    paint(farShoe, farColor);
-+    paint(nearShoe);
++    if (finale)
++    {
++        paint(place(FarShoe, {71.f, 107.f}, {.69f, .12f}, 17.f, -.28f * sink), farColor);
++        paint(place(NearShoe, {56.f, 107.f}, {.70f, .12f}, 18.f, .27f * sink));
++    }
++    else
++    {
++        paint(farShoe, farColor);
++        paint(nearShoe);
++    }
 +    paint(skirt);
 +    paint(jacket);
 +    paint(brooch);
@@ -7461,6 +7519,20 @@ index 0000000..2647660
 +        if (hatVisible && !trial)
 +            paint(hat);
 +        // Draw the existing motion's head, lower jaw and hair directly from their native tracks.
++        // Keep the hat and face on the same local rotation as the native jaw.
++        const auto beforeHead = motion.mOverlayMatrix;
++        if (finale)
++        {
++            const float tilt = lean - .16f * smooth(42, 44);
++            SexyMatrix3 turn;
++            turn.LoadIdentity();
++            turn.m00 = turn.m11 = std::cos(tilt);
++            turn.m10 = std::sin(tilt);
++            turn.m01 = -turn.m10;
++            turn.m02 = neck.x - turn.m00 * neck.x - turn.m01 * neck.y;
++            turn.m12 = neck.y - turn.m10 * neck.x - turn.m11 * neck.y;
++            SexyMatrix3Multiply(motion.mOverlayMatrix, beforeHead, turn);
++        }
 +        const auto original = motion.mOverlayMatrix;
 +        const auto shiftHead = [&](const SexyVector2& offset)
 +        {
@@ -7505,6 +7577,7 @@ index 0000000..2647660
 +        }
 +        else if (hatVisible)
 +            paint(hatFront);
++        motion.mOverlayMatrix = beforeHead;
 +    }
 +    if (zombie.mHasArm)
 +    {
@@ -7529,7 +7602,7 @@ new file mode 100644
 index 0000000..7bedb8f
 --- /dev/null
 +++ b/Lawn/CatrinaZombie.h
-@@ -0,0 +1,21 @@
+@@ -0,0 +1,22 @@
 +#pragma once
 +
 +class LawnApp;
@@ -7540,6 +7613,7 @@ index 0000000..7bedb8f
 +
 +namespace CatrinaZombie
 +{
++    inline constexpr int DeathTicks = 135;
 +    inline constexpr int Preview = 91060;
 +    int Stage(const Zombie& zombie);
 +    void DrawGraves(Zombie& zombie, Sexy::Graphics* g);
@@ -25620,7 +25694,7 @@ index 7a332d1..c68b87e 100644
 +        mVariant = false;
 +        if (GetAdventureEditorPreviewId() == CatrinaZombie::Preview && theFromWave >= 0)
 +        {
-+            mBodyHealth = 4500;
++            mBodyHealth = 13500;
 +            mPosX = 608.f;
 +        }
 +        else
@@ -27802,7 +27876,7 @@ index 7a332d1..c68b87e 100644
      {
          DieNoLoot();
          return;
-@@ -10782,8 +12117,19 @@ void Zombie::PlayDeathAnim(unsigned int theDamageFlags)
+@@ -10782,8 +12117,27 @@ void Zombie::PlayDeathAnim(unsigned int theDamageFlags)
      }
  
      AttachmentReanimTypeDie(mAttachmentID, ReanimationType::REANIM_ZOMBIE_SURPRISE);
@@ -27810,6 +27884,14 @@ index 7a332d1..c68b87e 100644
 +    Ghostfire::TrySpawnPinkDeathWisp(*this);
      StopEating();
  
++    if (mZombieType == ZOMBIE_CATRINA && GetAdventureEditorPreviewId() == CatrinaZombie::Preview)
++    {
++        mVelX = 0.f;
++        mZombiePhase = PHASE_ZOMBIE_DYING;
++        mPhaseCounter = CatrinaZombie::DeathTicks;
++        aBodyReanim->mAnimRate = 0.f;
++        return;
++    }
 +    if (mZombieType == ZOMBIE_CHICK || mZombieType == ZOMBIE_SANTA)
 +    {
 +        mFlyingHealth = 0;
@@ -27822,7 +27904,7 @@ index 7a332d1..c68b87e 100644
      if (mShieldType != ShieldType::SHIELDTYPE_NONE)
      {
          DropShield(1U);
-@@ -10806,6 +12152,14 @@ void Zombie::PlayDeathAnim(unsigned int theDamageFlags)
+@@ -10806,6 +12160,14 @@ void Zombie::PlayDeathAnim(unsigned int theDamageFlags)
      mVelX = 0.0f;
      ZombiePhase mPrevPhase = mZombiePhase;
      mZombiePhase = ZombiePhase::PHASE_ZOMBIE_DYING;
@@ -27837,7 +27919,7 @@ index 7a332d1..c68b87e 100644
      if (mZombieHeight == ZombieHeight::HEIGHT_ZOMBIQUARIUM)
      {
          PlayZombieReanim("anim_aquarium_death", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 14.0f);
-@@ -10819,7 +12173,7 @@ void Zombie::PlayDeathAnim(unsigned int theDamageFlags)
+@@ -10819,7 +12181,7 @@ void Zombie::PlayDeathAnim(unsigned int theDamageFlags)
      float aDeathAnimRate;
      const char* aDeathTrackName = "anim_death";
  
@@ -27846,7 +27928,7 @@ index 7a332d1..c68b87e 100644
  #ifdef _HAS_NEW_GIGA_ZOMBIES
          || mZombieType == ZombieType::ZOMBIE_BLACK_FOOTBALL
  #endif
-@@ -10934,7 +12288,7 @@ void Zombie::DoDaisies()
+@@ -10934,7 +12296,7 @@ void Zombie::DoDaisies()
      if (mBoard->mPlantRow[mRow] == PlantRowType::PLANTROW_POOL)
          return;
  
@@ -27855,10 +27937,17 @@ index 7a332d1..c68b87e 100644
          return;
  
      if (mBoard->StageHasRoof())
-@@ -10971,6 +12325,57 @@ void Zombie::DoDaisies()
+@@ -10971,6 +12333,64 @@ void Zombie::DoDaisies()
  //0x5336B0
  void Zombie::UpdateDeath()
  {
++    if (mZombieType == ZOMBIE_CATRINA && GetAdventureEditorPreviewId() == CatrinaZombie::Preview)
++    {
++        if (mPhaseCounter > 0) --mPhaseCounter;
++        if (mPhaseCounter == CatrinaZombie::DeathTicks - 82) mApp->PlayFoley(FOLEY_ZOMBIE_FALLING);
++        if (mPhaseCounter == 0 && mZombieFade < 0) mZombieFade = 20;
++        return;
++    }
 +    if (mZombieType == ZOMBIE_CHICK)
 +    {
 +        if (mPhaseCounter > 0)
@@ -27913,7 +28002,7 @@ index 7a332d1..c68b87e 100644
      Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
      if (aBodyReanim == nullptr)
      {
-@@ -11012,10 +12417,13 @@ void Zombie::UpdateDeath()
+@@ -11012,10 +12432,13 @@ void Zombie::UpdateDeath()
              }
              break;
          }
@@ -27927,7 +28016,7 @@ index 7a332d1..c68b87e 100644
          case ZombieType::ZOMBIE_BOSS:
              aFallTime = -1.0f;
              break;
-@@ -11190,7 +12598,7 @@ void Zombie::UpdateDeath()
+@@ -11190,7 +12613,7 @@ void Zombie::UpdateDeath()
              mApp->PlayFoley(FoleyType::FOLEY_EXPLOSION);
          }
      }
@@ -27936,7 +28025,7 @@ index 7a332d1..c68b87e 100644
      {
          mPhaseCounter--;
          if (mPhaseCounter == 0)
-@@ -11235,8 +12643,9 @@ bool Zombie::HasShadow()
+@@ -11235,8 +12658,9 @@ bool Zombie::HasShadow()
          mYampolineCounter > 0)
          return false;
  
@@ -27948,7 +28037,7 @@ index 7a332d1..c68b87e 100644
          mZombieType == ZombieType::ZOMBIE_BOSS)
          return false;
  
-@@ -11259,12 +12668,18 @@ bool Zombie::HasShadow()
+@@ -11259,12 +12683,18 @@ bool Zombie::HasShadow()
      if (Zombie::IsOnBoard() && mApp->mGameMode == GAMEMODE_CHALLENGE_ZOMBIQUARIUM) // Originally: || (I think they mistook && with ||
          return false;
  
@@ -27968,7 +28057,7 @@ index 7a332d1..c68b87e 100644
      if (mFromWave != Zombie::ZOMBIE_WAVE_WINNER)
          return true;
  
-@@ -11287,12 +12702,34 @@ bool Zombie::SetupDrawZombieWon(Graphics* g)
+@@ -11287,12 +12717,34 @@ bool Zombie::SetupDrawZombieWon(Graphics* g)
          break;
      }
  
@@ -28003,7 +28092,7 @@ index 7a332d1..c68b87e 100644
      ZombieDrawPosition aDrawPos;
      GetDrawPos(aDrawPos);
      if (mApp->mGameScene == GameScenes::SCENE_ZOMBIES_WON && !SetupDrawZombieWon(g) || mZombiePhase == ZombiePhase::PHASE_ZOMBIE_BURNED)
-@@ -11359,7 +12796,7 @@ void Zombie::DrawShadow(Graphics* g)
+@@ -11359,7 +12811,7 @@ void Zombie::DrawShadow(Graphics* g)
          }
          aShadowOffsetY += 13.0f;
      }
@@ -28012,7 +28101,7 @@ index 7a332d1..c68b87e 100644
      {
          aScale *= 0.6f;
          aShadowOffsetY += 7.0f;
-@@ -11478,7 +12915,8 @@ void Zombie::DrawShadow(Graphics* g)
+@@ -11478,7 +12930,8 @@ void Zombie::DrawShadow(Graphics* g)
      }
  #endif
  
@@ -28022,7 +28111,7 @@ index 7a332d1..c68b87e 100644
          mZombiePhase == ZombiePhase::PHASE_IMP_GETTING_THROWN || mZombieType == ZombieType::ZOMBIE_BUNGEE || IsBouncingPogo() || IsFlying())
      {
          aShadowOffsetY += mAltitude;
-@@ -11525,7 +12963,8 @@ void Zombie::GetTrackPosition(const char* theTrackName, float& thePosX, float& t
+@@ -11525,7 +12978,8 @@ void Zombie::GetTrackPosition(const char* theTrackName, float& thePosX, float& t
  //0x534680
  bool Zombie::IsFlying()
  {
@@ -28032,7 +28121,7 @@ index 7a332d1..c68b87e 100644
  #ifdef _HAS_BLOOM_AND_DOOM_CONTENTS
          || mZombiePhase == ZombiePhase::PHASE_PROPELLER_FLYING
  #endif
-@@ -11597,6 +13036,11 @@ void Zombie::WalkIntoHouse()
+@@ -11597,6 +13051,11 @@ void Zombie::WalkIntoHouse()
  {
      AttachmentDetachCrossFadeParticleType(mAttachmentID, ParticleEffect::PARTICLE_ZAMBONI_SMOKE, nullptr);
      mFromWave = Zombie::ZOMBIE_WAVE_WINNER;
@@ -28044,7 +28133,7 @@ index 7a332d1..c68b87e 100644
      ReanimReenableClipping();
  
      if (mZombiePhase == ZombiePhase::PHASE_POLEVAULTER_PRE_VAULT)
-@@ -11661,7 +13105,7 @@ void Zombie::WalkIntoHouse()
+@@ -11661,7 +13120,7 @@ void Zombie::WalkIntoHouse()
          {
              mPosX -= 14.0f;
          }
@@ -28053,7 +28142,7 @@ index 7a332d1..c68b87e 100644
          {
              mPosX -= 28.0f;
          }
-@@ -11679,7 +13123,7 @@ void Zombie::WalkIntoHouse()
+@@ -11679,7 +13138,7 @@ void Zombie::WalkIntoHouse()
              aTrackToPlay = "anim_noidle";
          
          if (mZombieType == ZombieType::ZOMBIE_GARGANTUAR || mZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR ||
@@ -28062,7 +28151,7 @@ index 7a332d1..c68b87e 100644
              aChimneyScale = 0.75f;
  
          mScaleZombie = min(mScaleZombie, aChimneyScale);
-@@ -12691,7 +14135,7 @@ bool Zombie::PreloadZombieResources(ZombieType theZombieType)
+@@ -12691,7 +14150,7 @@ bool Zombie::PreloadZombieResources(ZombieType theZombieType)
              needPreload = true;
          ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_ZOMBIE_CHARRED_ZAMBONI, true);
      }
@@ -28071,7 +28160,7 @@ index 7a332d1..c68b87e 100644
      {
          if (&gReanimatorDefArray[(int)ReanimationType::REANIM_ZOMBIE_CHARRED_CATAPULT].mTracks.tracks == nullptr)
              needPreload = true;
-@@ -13110,4 +14554,4 @@ void Zombie::DropAllParticles(bool hasBody)
+@@ -13110,4 +14569,4 @@ void Zombie::DropAllParticles(bool hasBody)
      DropBalloonPropeller();
      DropPogoGlasses();
      if (hasBody)    DropHead(0u);
