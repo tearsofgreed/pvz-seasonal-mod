@@ -313,7 +313,7 @@ function Copy-SantaSleighArt {
     $source = Join-Path $PSScriptRoot 'art/santa-yeti/runtime'
     $dest = Join-Path $binDir 'extension/images/santa-yeti'
     [IO.Directory]::CreateDirectory($dest) | Out-Null
-    foreach ($clip in 'ride','break','walk','chew','death','throw') {
+    foreach ($clip in 'ride','break','walk','chew','death','throw','wreck-v3','stun-v3') {
         Copy-Item -LiteralPath (Join-Path $source "$clip.png") -Destination $dest -Force
     }
 }
