@@ -352,6 +352,11 @@ function Copy-DragonDanceArt {
     [IO.Directory]::CreateDirectory($dest) | Out-Null
     Copy-Item -Path (Join-Path $source '*.png') -Destination $dest -Force
 }
+function Copy-RabbitLordArt {
+    $dest = Join-Path $binDir 'extension/images/rabbit-lord'
+    [IO.Directory]::CreateDirectory($dest) | Out-Null
+    Copy-Item -Path (Join-Path $PSScriptRoot 'art/rabbit-lord/*') -Destination $dest -Force
+}
 function Copy-SnowmobileArt {
     $dest = Join-Path $binDir 'extension/images/snowmobile'
     [IO.Directory]::CreateDirectory($dest) | Out-Null
@@ -603,6 +608,7 @@ Copy-BeeOrchidArt
 Copy-CanopyZombieArt
 Copy-LionDanceArt
 Copy-FirecrackerCartArt
+Copy-RabbitLordArt
 Copy-SnowmobileArt
 Copy-DragonDanceArt
 Copy-RabbitZombieArt

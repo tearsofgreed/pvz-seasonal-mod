@@ -44,7 +44,7 @@ namespace AdventureEditor
             "普通僵尸|旗帜僵尸|路障僵尸|撑杆僵尸|铁桶僵尸|读报僵尸|铁栅门僵尸|橄榄球僵尸|舞王僵尸||" +
             "|潜水僵尸|造冰车|雪橇僵尸小队|海豚骑士僵尸|玩偶匣僵尸|气球僵尸|矿工僵尸|跳跳僵尸|雪人僵尸|" +
             "蹦极僵尸|扶梯僵尸|投石车僵尸|伽刚特尔|小鬼僵尸")
-            .Concat(new[] { new Choice(32, "红眼伽刚特尔"), new Choice(100, "驯鹿僵尸"), new Choice(101, "抬花篷僵尸"), new Choice(102, "兔子僵尸"), new Choice(103, "小鸡僵尸"), new Choice(104, "卡特里娜夫人"), new Choice(105, "圣诞老人僵尸（雪橇）"), new Choice(106, "圣诞地精僵尸"), new Choice(107, "舞狮僵尸（三人）"), new Choice(108, "炮仗车僵尸"), new Choice(109, "舞龙僵尸（含龙珠旗手）"), new Choice(110, "龙珠旗手"), new Choice(111, "雪地摩托僵尸") }).ToArray();
+            .Concat(new[] { new Choice(32, "红眼伽刚特尔"), new Choice(100, "驯鹿僵尸"), new Choice(101, "抬花篷僵尸"), new Choice(102, "兔子僵尸"), new Choice(103, "小鸡僵尸"), new Choice(104, "卡特里娜夫人"), new Choice(105, "圣诞老人僵尸（雪橇）"), new Choice(106, "圣诞地精僵尸"), new Choice(107, "舞狮僵尸（三人）"), new Choice(108, "炮仗车僵尸"), new Choice(109, "舞龙僵尸（含龙珠旗手）"), new Choice(110, "龙珠旗手"), new Choice(111, "雪地摩托僵尸"), new Choice(112, "兔子洞穴领主") }).ToArray();
 
         public static readonly Choice[] Seeds = new[] { new Choice(-1, "无植物解锁") }.Concat(Choices(0,
             "豌豆射手|向日葵|樱桃炸弹|坚果|土豆雷|寒冰射手|大嘴花|双发射手|小喷菇|阳光菇|大喷菇|墓碑吞噬者|" +
