@@ -1582,8 +1582,8 @@ index a73314a..4472221 100644
 +	}
 +	else if (GetAdventureEditorPreviewId() == 91035)
 +	{
-+		const SeedType cards[] = { SEED_MELONPULT, SEED_WINTERMELON, SEED_TRELLIS, SEED_WALLNUT,
-+			SEED_PUMPKINSHELL, SEED_UMBRELLA, SEED_JALAPENO, SEED_CHERRYBOMB };
++		const SeedType cards[] = { SEED_MELONPULT, SEED_WINTERMELON, SEED_TALLNUT, SEED_SNOW_FIR,
++			SEED_MOSS, SEED_UMBRELLA, SEED_JALAPENO, SEED_CHERRYBOMB };
 +		for (int i = 0; i < 8; ++i) mSeedBank->mSeedPackets[i].SetPacketType(cards[i]);
 +	}
 +	else if (GetAdventureEditorPreviewId() == CatrinaZombie::Preview)
@@ -20466,7 +20466,7 @@ diff --git a/Lawn/SantaSleigh.h b/Lawn/SantaSleigh.h
 new file mode 100644
 --- /dev/null
 +++ b/Lawn/SantaSleigh.h
-@@ -0,0 +1,375 @@
+@@ -0,0 +1,379 @@
 +#pragma once
 +
 +#include "Board.h"
@@ -20500,9 +20500,9 @@ new file mode 100644
 +    enum Animation { Ride, Break, Walk, Chew, Death, Throw, AnimationCount };
 +    struct Clip { const char* mName; int mFrames, mTicks, mX, mY; };
 +    constexpr Clip Clips[AnimationCount] = {
-+        { "ride", 32, 4, -40, -64 }, { "break", 12, 4, -105, -78 },
++        { "ride", 32, 2, -40, -64 }, { "break", 12, 4, -105, -78 },
 +        { "walk", 33, 5, -105, -78 }, { "chew", 28, 5, -105, -78 }, { "death", 27, 5, -105, -78 },
-+        { "throw", 40, 4, -40, -76 },
++        { "throw", 56, 4, -40, -76 },
 +    };
 +    // The art was posed on the original Yeti rig at lawn scale and exported at 2x.
 +    constexpr int Columns = 6, FrameWidth = 268, BreakFrameWidth = 312, FrameHeight = 207, TextureScale = 2;
@@ -20786,8 +20786,8 @@ new file mode 100644
 +        {
 +            anAnim = Walk;
 +            const int ticks = StunTicks - theSanta.mPhaseCounter;
-+            // Finish planting both feet, then rock between nearby poses on the Yeti rig.
-+            const int pose = ticks < 12 ? ticks / 3 : 4 + (int)roundf(sinf((ticks - 12) * .087f));
++            // Plant the feet once. Reversing walk frames repeatedly makes the boots snap during stun.
++            const int pose = (std::min)(ticks / 4, 4);
 +            aTime = pose * Clips[Walk].mTicks;
 +        }
 +        else if (Breaking(theSanta))
@@ -20806,7 +20806,10 @@ new file mode 100644
 +            return false;
 +        const Clip& aClip = Clips[anAnim];
 +        int aFrame = (std::max)(aTime, 0) / (Escaping(theSanta) ? RunFrameTicks : aClip.mTicks);
-+        if (anAnim == Break || anAnim == Death)
++        // Sample the fast reach and follow-through twice as often, keeping release at tick 108.
++        if (anAnim == Throw)
++            aFrame = aTime < 64 ? aTime / 4 : aTime < 128 ? 16 + (aTime - 64) / 2 : 48 + (aTime - 128) / 4;
++        else if (anAnim == Break || anAnim == Death)
 +            aFrame = (std::min)(aFrame, aClip.mFrames - 1);
 +        else
 +            aFrame %= aClip.mFrames;
@@ -20823,7 +20826,8 @@ new file mode 100644
 +            (1.0f - aScale) * 108.0f);
 +        const int height = FrameHeight + (anAnim == Throw ? 12 : 0);
 +        const int cellHeight = height * TextureScale;
-+        Sexy::Rect aCell(aFrame % Columns * aCellWidth, aFrame / Columns * cellHeight, aCellWidth, cellHeight);
++        const int columns = anAnim == Throw ? 7 : Columns;
++        Sexy::Rect aCell(aFrame % columns * aCellWidth, aFrame / columns * cellHeight, aCellWidth, cellHeight);
 +        Sexy::Rect aBox(aX, aY, static_cast<int>(aWidth), static_cast<int>(height * aScale));
 +        if (anAnim == Ride || anAnim == Throw)
 +            DrawReins(theSanta, g, aX, aY + (int)((height - FrameHeight) * aScale), aScale);
@@ -25780,7 +25784,7 @@ index 7a332d1..c68b87e 100644
          break;
  
 +    case ZOMBIE_SANTA:
-+        mBodyHealth = SantaSleigh::YetiHealth;
++        mBodyHealth = SantaSleigh::YetiHealth * (GetAdventureEditorPreviewId() == 91035 ? 3 : 1);
 +        mZombieRect = Rect(43, -6, 67, 115);
 +        mZombieAttackRect = Rect(34, 0, 35, 115);
 +        mVelX = SantaSleigh::GroundSpeed;
