@@ -31519,7 +31519,7 @@ new file mode 100644
 +
 +int DragonDance::FullHealth()
 +{
-+    return GetAdventureEditorPreviewId() == Preview ? 42000 : 4200;
++    return GetAdventureEditorPreviewId() == Preview ? 168000 : 4200;
 +}
 +
 +bool DragonDance::Trial(const Board& b)
