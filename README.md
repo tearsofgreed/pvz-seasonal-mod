@@ -109,6 +109,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 ## 最近更新
 
+- **2026-12-18 · [圣诞老人](current/Start-SantaSleigh-Test.cmd)和[舞狮](current/Start-LionDance-Test.cmd)试玩**　两关开场已种好五行植物。前三列支架上是冰瓜，下层是绯红湿伞，第四列是坚果。圣诞老人保留冰面，舞狮在夜屋顶开场出两队。
 - **2026-12-18 · [卡特里娜夫人 Boss 试玩](current/Start-CatrinaBoss-Test.cmd)**　前三列支架上是冰瓜，下层是绯红湿伞。夫人有 13500 耐久，依次在一行、三行和五行的空格立碑。夫人演唱时逐渐抬手、收手，换阶段时接着做完当前动作。每碑先起一只，倒下后原碑立即补一只。用墓碑吞噬者可切断该格的召唤。[阵容与阶段](docs/冒险与关卡编辑.md#卡特里娜夫人独立试玩)
 
 - **2026-12-17 · [组合僵尸进家](docs/测试与发布.md)**　花篷、舞狮和圣诞雪橇整队进门，屋顶上会一起落入烟囱。舞龙逐节跟进，龙身一直延伸到画面外。
@@ -133,7 +134,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 - **2026-12-17 · 炮仗车僵尸**　打开[夜屋顶试玩](current/Start-FirecrackerCart-Test.cmd)，看第 2 行的炮仗落地爆炸、第 4 行的炮仗被莴苣弹走。也可以把叶子保护伞升级成旋翼莴苣，调往另一行。编辑器选「炮仗车僵尸」即可单独编排。
 
-- **2026-12-16 · 舞狮僵尸**　打开[舞狮试玩](current/Start-LionDance-Test.cmd)，看第 2 行的西瓜投手打狮头。点第 3 行蜂兰，再点破洞里露出的脸，也可以让第 4 行黄金间碧竹瞄准中排所在格。编辑器选「舞狮僵尸（三人）」可投放整队。
+- **2026-12-16 · 舞狮僵尸**　编辑器选「舞狮僵尸（三人）」可投放整队。在[舞狮试玩](current/Start-LionDance-Test.cmd)中可从卡栏种下蜂兰，瞄准破洞里露出的脸，也可以用黄金间碧竹瞄准中排所在格。
 
 - **2026-12-16 · 红掌指挥动效**　在[蜂兰试玩](current/Start-BeeOrchid-Test.cmd)种下红掌。蜂兰自动追击时花冠抬起，穗尖连续发出金弧。手动接管最后一株后，信号停止，花冠落回。叶片始终保持原来的轻摆。
 - **2026-12-16 · 金卡限种提示**　[红掌试玩](current/Start-AnthuriumRadar-Test.cmd)开局已有一株红掌，冷却结束后红掌卡仍会保持暗色。铲除红掌后，阳光充足且冷却完毕时即可再次拿起。
