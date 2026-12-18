@@ -6430,7 +6430,7 @@ index 2717162..e05115e 100644
 +	unsigned int mSelectedFlyingUmbrella = 0;
 +	int mFireworkStart = 0;
 +	int mFireworkFlags = 0;
-+	int mDragonHealth[3] = {DragonDance::FullHealth, DragonDance::FullHealth, DragonDance::FullHealth};
++	int mDragonHealth[3] = {DragonDance::FullHealth(), DragonDance::FullHealth(), DragonDance::FullHealth()};
 +	HazeTargeting*					mHazeTargeting = nullptr; // Scoped to projectile updates, outside the saved fields.
 +	unsigned int					mBloverWindStartTime = 0;
 +	unsigned int					mBloverWindEndTime = 0;
@@ -22987,7 +22987,7 @@ index ce65675..340bcdf 100644
 +	{
 +		theContext.SyncBytes(theBoard->mDragonHealth, sizeof(theBoard->mDragonHealth));
 +		for (int hp : theBoard->mDragonHealth)
-+			if (hp < 0 || hp > DragonDance::FullHealth) theContext.mFailed = true;
++			if (hp < 0 || hp > DragonDance::FullHealth()) theContext.mFailed = true;
 +	}
 +	if (!theContext.mReading || theContext.mBuildVersion > SAVE_FILE_VERSION_BEFORE_FIREWORKS)
 +    {
@@ -25780,7 +25780,7 @@ index 7a332d1..c68b87e 100644
  
 +    case ZOMBIE_DRAGON_DANCE:
 +        mVariant = false;
-+        mBodyHealth = DragonDance::FullHealth;
++        mBodyHealth = DragonDance::FullHealth();
 +        mZombieRect = Rect(2, -20, 123, 126);
 +        mZombieAttackRect = Rect(5, 0, 62, 115);
 +        LoadPlainZombieReanim();
@@ -27930,7 +27930,7 @@ index 7a332d1..c68b87e 100644
 +    if (mZombieType == ZOMBIE_SNOWMOBILE) { Snowmobile::Break(*this, false); return; }
 +    if (!mDead && mBoard && DragonDance::Trial(*mBoard) && (mZombieType == ZOMBIE_DRAGON_DANCE || DragonDance::Front(*this)))
 +    {
-+        DragonDance::Hit(*this, DragonDance::FullHealth);
++        DragonDance::Hit(*this, DragonDance::FullHealth());
 +        return;
 +    }
 +    if (mDead || mZombiePhase == ZombiePhase::PHASE_ZOMBIE_MOWERED || mZombieType == ZombieType::ZOMBIE_BOSS ||
@@ -31236,7 +31236,7 @@ diff --git a/Lawn/DragonDance.cpp b/Lawn/DragonDance.cpp
 new file mode 100644
 --- /dev/null
 +++ b/Lawn/DragonDance.cpp
-@@ -0,0 +1,646 @@
+@@ -0,0 +1,653 @@
 +#include "DragonDance.h"
 +#include "RoofFireworks.h"
 +#include "../Sexy.TodLib/TodParticle.h"
@@ -31517,6 +31517,11 @@ new file mode 100644
 +    }
 +}
 +
++int DragonDance::FullHealth()
++{
++    return GetAdventureEditorPreviewId() == Preview ? 42000 : 4200;
++}
++
 +bool DragonDance::Trial(const Board& b)
 +{
 +    const auto* level = b.mApp->mAdventureEditorLevel;
@@ -31577,11 +31582,12 @@ new file mode 100644
 +
 +    // The three TSV slots identify the colours. Repeated sorties do not consume a slot.
 +    int candidates[3], count=0;
++    const int third = FullHealth() / 3;
 +    int stage=1;
 +    for(;stage<=3;++stage)
 +    {
 +        for(int i=0;i<3;++i)
-+            if(b.mDragonHealth[i]>(3-stage)*Third) candidates[count++]=i;
++            if(b.mDragonHealth[i]>(3-stage)*third) candidates[count++]=i;
 +        if(count) break;
 +    }
 +    if(!count) return;
@@ -31628,7 +31634,7 @@ new file mode 100644
 +        g->FillRect(x,y,140,16);
 +        if(hp>0)
 +        {
-+            const int w=(std::max)(1,140*hp/FullHealth);
++            const int w=(std::max)(1,140*hp/FullHealth());
 +            g->SetColor(fill[i]);
 +            g->FillRect(x,y,w,16);
 +            g->SetColor(Color(255,248,197,128));
@@ -31658,6 +31664,7 @@ new file mode 100644
 +        if(z.mBodyHealth<=89) Retreat(*f,true);
 +        return true;
 +    }
++    const int third = FullHealth() / 3;
 +    const bool trial=z.mBoard && Trial(*z.mBoard) && z.mFromWave>=0 && z.mFromWave<3;
 +    if(trial) z.mBoard->mDragonHealth[z.mFromWave]=z.mBodyHealth;
 +    if(!z.mBodyHealth)
@@ -31672,8 +31679,8 @@ new file mode 100644
 +            Release(z);
 +        }
 +    }
-+    else if(trial && ((before>2*Third && z.mBodyHealth<=2*Third) ||
-+                      (before>Third && z.mBodyHealth<=Third)))
++    else if(trial && ((before>2*third && z.mBodyHealth<=2*third) ||
++                      (before>third && z.mBodyHealth<=third)))
 +        Retreat(z,false);
 +    return true;
 +}
@@ -32060,7 +32067,7 @@ index 0000000..59f5afe
 +namespace DragonDance
 +{
 +    inline constexpr int TeamId = 109, GuideId = 110, Preview = 91057;
-+    inline constexpr int FullHealth = 4200, Third = FullHealth / 3;
++    int FullHealth();
 +    bool Trial(const Board& board);
 +    void UpdateTrial(Board& board);
 +    void DrawTrial(Board& board, Sexy::Graphics* g);
