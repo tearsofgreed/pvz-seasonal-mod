@@ -88,7 +88,7 @@ index e71e3c2..d7615e4 100644
 @@ -12,6 +12,7 @@
  #include "Lawn/ScarletWaxcap.h"
  #include "Lawn/DreamLantern.h"
- #include "Lawn/AdventureEditor.h"
+ #include "Lawn/WeatherDialogue.h"
 +#include "Lawn/ChineseCampaign.h"
  #include "Lawn/LawnCommon.h"
  #include "Lawn/Plant.h"

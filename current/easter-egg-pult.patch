@@ -8266,12 +8266,12 @@ index 85363b0..e90d487 100644
  public:
  	CursorPreview();
 diff --git a/Lawn/CutScene.cpp b/Lawn/CutScene.cpp
-index 5393451..689d4ed 100644
+index 5393451..947a53f 100644
 --- a/Lawn/CutScene.cpp
 +++ b/Lawn/CutScene.cpp
 @@ -1,4 +1,5 @@
  #include "Board.h"
-+#include "AdventureEditor.h"
++#include "WeatherDialogue.h"
  #include "Plant.h"
  #include "Zombie.h"
  #include "GridItem.h"
@@ -8284,6 +8284,41 @@ index 5393451..689d4ed 100644
  
  	if (mCrazyDaveDialogStart != -1)
  	{
+@@ -857,7 +860,21 @@ void CutScene::StartLevelIntro()
+ 		isRestart = true;
+ 	}
+ 
+-	if (mApp->IsFirstTimeAdventureMode() && aLevel == 11)
++	if (const auto* level = mApp->mAdventureEditorLevel)
++	{
++		// Single-level previews can replay the dialogue without changing campaign progress.
++		const bool preview = GetAdventureEditorPreviewId() != 0;
++		auto* player = mApp->mPlayerInfo;
++		if (!isRestart && player && !mBoard->mIsReplay)
++			for (const auto& d : kWeatherDialogues)
++				if (level->mId == d.mLevel && level->mWeather == d.mWeather &&
++					(preview || (!(player->mWeatherDialoguesSeen & d.mSeenBit) && !player->HasCompletedEditorLevel(level->mId))))
++				{
++					mCrazyDaveDialogStart = d.mFirst;
++					break;
++				}
++	}
++	else if (mApp->IsFirstTimeAdventureMode() && aLevel == 11)
+ 	{
+ 		mCrazyDaveDialogStart = 201;
+ 	}
+@@ -1799,6 +1816,11 @@ void CutScene::AdvanceCrazyDaveDialog(bool theJustSkipping)
+ 	// 推进戴夫对话，若不存在下一句则令戴夫退出
+ 	if (!mApp->AdvanceCrazyDaveText())
+ 	{
++		if (const auto* d = FindWeatherDialogue(mApp->mCrazyDaveMessageIndex); d && !GetAdventureEditorPreviewId() && mApp->mPlayerInfo)
++		{
++			mApp->mPlayerInfo->mWeatherDialoguesSeen |= d->mSeenBit;
++			mApp->WriteCurrentUserConfig();
++		}
+ 		mApp->CrazyDaveLeave();
+ 		if (mApp->IsFinalBossLevel() && mApp->IsAdventureMode())
+ 		{
 diff --git a/Lawn/Dandelion.h b/Lawn/Dandelion.h
 new file mode 100644
 index 0000000..85b87a5
@@ -22072,10 +22107,10 @@ index a849d38..c33f807 100644
  	int							GetNumLoadingTasks();
  };
 diff --git a/Lawn/System/PlayerInfo.cpp b/Lawn/System/PlayerInfo.cpp
-index 3fa25bf..eddad98 100644
+index 3fa25bf..7b4ae6e 100644
 --- a/Lawn/System/PlayerInfo.cpp
 +++ b/Lawn/System/PlayerInfo.cpp
-@@ -108,6 +108,36 @@ void PlayerInfo::SyncDetails(DataSync& theSync)
+@@ -108,6 +108,37 @@ void PlayerInfo::SyncDetails(DataSync& theSync)
  #endif
  	SafeSync(theSync.SyncBool(mDidRIPMode));
  	SafeSync(theSync.SyncLong(mRIPLevel));
@@ -22104,6 +22139,7 @@ index 3fa25bf..eddad98 100644
 +		mCompletedEditorLevels = std::move(aCompleted);
 +		// Older version-12 saves end after the completed-level list.
 +		theSync.SyncLong(mAdventureGrantedCards[2]);
++		theSync.SyncLong(mWeatherDialoguesSeen);
 +	}
 +	catch (const DataReaderException&)
 +	{
@@ -22112,7 +22148,7 @@ index 3fa25bf..eddad98 100644
  }
  
  //0x469400
-@@ -199,6 +229,65 @@ void PlayerInfo::Reset()
+@@ -199,6 +230,66 @@ void PlayerInfo::Reset()
  #endif
  	mDidRIPMode = false;
  	mRIPLevel = 1;
@@ -22121,6 +22157,7 @@ index 3fa25bf..eddad98 100644
 +	mAdventureGrantedCards[1] = 0;
 +	mAdventureGrantedCards[2] = 0;
 +	mCompletedEditorLevels.clear();
++	mWeatherDialoguesSeen = 0;
 +}
 +
 +bool PlayerInfo::HasCompletedEditorLevel(int theId) const
@@ -22179,7 +22216,7 @@ index 3fa25bf..eddad98 100644
  
  void PlayerInfo::AddCoins(int theAmount)
 diff --git a/Lawn/System/PlayerInfo.h b/Lawn/System/PlayerInfo.h
-index bb9f432..a47390d 100644
+index bb9f432..4d8da17 100644
 --- a/Lawn/System/PlayerInfo.h
 +++ b/Lawn/System/PlayerInfo.h
 @@ -43,6 +43,15 @@ public:
@@ -22198,17 +22235,18 @@ index bb9f432..a47390d 100644
  class PlayerInfo
  {
  public:
-@@ -79,6 +88,9 @@ public:
+@@ -79,6 +88,10 @@ public:
      bool                mEarnedAchievements[(int)AchievementId::MAX_ACHIEVEMENTS];            //+GOTY @Patoke: 0x24
      bool                mShownAchievements[(int)AchievementId::MAX_ACHIEVEMENTS];             //+GOTY @Patoke: 0x38    
      bool                mPlantedPlants[(int)SeedType::SEED_LEFTPEATER]; //+GOTY @InLiothixie
 +    int                 mCustomPlantUnlocks;                 // Bitmask of unlocked mod plants.
 +    unsigned long       mAdventureGrantedCards[3];
 +    std::vector<int>    mCompletedEditorLevels;
++    unsigned long       mWeatherDialoguesSeen;
  #ifdef _HAS_ZOMBATAR
      bool                mAckZombatarTOS;
  #endif
-@@ -95,6 +107,9 @@ public:
+@@ -95,6 +108,9 @@ public:
      void                DeleteUserFiles();
      void                LoadDetails();
      void                SaveDetails();
@@ -25431,6 +25469,84 @@ index 0000000000000000000000000000000000000000..7567981f9e7589c27698650f5634d194
 +                aFlameScale, 1.0f, FILTER_EFFECT_GREEN_WISP);
 +        }
 +    }
++}
+diff --git a/Lawn/WeatherDialogue.h b/Lawn/WeatherDialogue.h
+new file mode 100644
+--- /dev/null
++++ b/Lawn/WeatherDialogue.h
+@@ -0,0 +1,73 @@
++#pragma once
++#include "AdventureEditor.h"
++
++// Stable bits in the optional profile tail. Each dialogue owns 10 consecutive message IDs.
++struct WeatherDialogue
++{
++    int mLevel;
++    AdventureWeather mWeather;
++    unsigned long mSeenBit;
++    int mFirst;
++    const char* mLines[10];
++};
++
++inline constexpr WeatherDialogue kWeatherDialogues[] = {
++    { 6001, AdventureWeather::Fireworks, 1UL << 0, 61000, {
++        "Hey, neighbor! Miss me?",
++        "How'd I get away from that Bungee Zombie?",
++        "Heh heh... What do you think that cord was made of? ELASTIC!",
++        "Anyway, somebody's setting off fireworks on your roof!",
++        "The good news is, zombies are afraid of fireworks.",
++        "The bad news is... so are your plants.",
++        "I'd bring an umbrella. Don't ask me why!",
++    } },
++    { 51, AdventureWeather::Snow, 1UL << 1, 61010, {
++        "Hey, neighbor! It snowed last night!",
++        "I tried to build a snowman, but he started eating my brains first.",
++        "Look at that lawn! Frozen solid, just like my pizza!",
++        "You can't plant on ice, and more of your lawn will freeze over.",
++        "Try that Moss you just got. It loves to eat ice!",
++    } },
++    { 7001, AdventureWeather::Undead, 1UL << 2, 61020, {
++        "Shhh... Hear that music?",
++        "It's the Day of the Dead! Everybody's back to visit the family!",
++        "Some of 'em came all the way from UNDER your lawn.",
++        "I wouldn't let those graves get too cozy if I were you.",
++        "By the way, I made an altar for my taco, too.",
++    } },
++    { 7002, AdventureWeather::Undead, 1UL << 3, 61030, {
++        "Oh, neighbor! I forgot to tell you something.",
++        "Once that first huge wave is over, those graves really come alive.",
++        "I think they're planning an all-nighter!",
++    } },
++    { 8001, AdventureWeather::SunRain, 1UL << 4, 61040, {
++        "It's raining! Bring in the laundry!",
++        "Wait a minute... Why's the rain GOLD?",
++        "The sky's sprinkling sunshine all over your pool!",
++        "Those drops are tiny, but your clicking finger's in for a workout.",
++        "Good thing you just got a pitcher plant with a healthy appetite.",
++    } },
++    { 9001, AdventureWeather::Haze, 1UL << 5, 61050, {
++        "Hey, neighbor! Did you see that zombie?",
++        "He walked right through my Wall-nut!",
++        "I threw a taco at him. It went right through him, too!",
++        "Looks like we can only hurt 'em when they're in the light.",
++        "Bring something that glows.",
++        "I'm gonna go find my taco.",
++    } },
++    { 10001, AdventureWeather::Wind, 1UL << 6, 61060, {
++        "Hang on to your hat, neighbor!",
++        "My pan's blown off THREE TIMES already!",
++        "The wind up here keeps changing. First left, then right!",
++        "Your Cotton sure likes hitching a ride on the breeze.",
++        "And if the wind's blowing the wrong way... remember Blover?",
++    } },
++};
++
++inline const WeatherDialogue* FindWeatherDialogue(int theMessage)
++{
++    for (const auto& d : kWeatherDialogues)
++        if (theMessage >= d.mFirst && theMessage < d.mFirst + 10 && d.mLines[theMessage - d.mFirst])
++            return &d;
++    return nullptr;
 +}
 diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
 index 7a332d1..c68b87e 100644
@@ -28751,7 +28867,7 @@ index b33be2d..2b1a3d1 100644
 \ No newline at end of file
 +#endif
 diff --git a/LawnApp.cpp b/LawnApp.cpp
-index c7fd21a..1c1dbbd 100644
+index c7fd21a..4e1f04b 100644
 --- a/LawnApp.cpp
 +++ b/LawnApp.cpp
 @@ -1,6 +1,22 @@
@@ -28772,7 +28888,7 @@ index c7fd21a..1c1dbbd 100644
 +#include "Lawn/Cotton.h"
 +#include "Lawn/ScarletWaxcap.h"
 +#include "Lawn/DreamLantern.h"
-+#include "Lawn/AdventureEditor.h"
++#include "Lawn/WeatherDialogue.h"
 +#include "Lawn/LawnCommon.h"
  #include "Lawn/Plant.h"
  #include "Lawn/Zombie.h"
@@ -30110,7 +30226,31 @@ index c7fd21a..1c1dbbd 100644
  //0x453C30
  Reanimation* LawnApp::AddReanimation(float theX, float theY, int theRenderOrder, ReanimationType theReanimationType)
  {
-@@ -3815,7 +4774,7 @@ bool LawnApp::HasFinishedAdventure()
+@@ -3716,6 +4675,13 @@ void LawnApp::RemoveParticle(ParticleSystemID theParticleID)
+ //0x453D20
+ bool LawnApp::AdvanceCrazyDaveText()
+ {
++	if (const auto* d = FindWeatherDialogue(mCrazyDaveMessageIndex))
++	{
++		if (FindWeatherDialogue(mCrazyDaveMessageIndex + 1) != d)
++			return false;
++		CrazyDaveTalkIndex(mCrazyDaveMessageIndex + 1);
++		return true;
++	}
+ 	std::string aMessageName = StrFormat("[CRAZY_DAVE_%d]", mCrazyDaveMessageIndex + 1).c_str();
+ 	if (!TodStringListExists(aMessageName))
+ 	{
+@@ -3729,6 +4695,9 @@ bool LawnApp::AdvanceCrazyDaveText()
+ //0x453DC0
+ SexyString LawnApp::GetCrazyDaveText(int theMessageIndex)
+ {
++	if (const auto* d = FindWeatherDialogue(theMessageIndex))
++		return TodStringTranslate(d->mLines[theMessageIndex - d->mFirst]);
++
+ 	SexyString aMessage = StrFormat(_S("[CRAZY_DAVE_%d]"), theMessageIndex);
+ 	aMessage = TodReplaceString(aMessage, _S("{PLAYER_NAME}"), mPlayerInfo->mName);
+ 	aMessage = TodReplaceString(aMessage, _S("{MONEY}"), GetMoneyString(mPlayerInfo->mCoins));
+@@ -3815,7 +4784,7 @@ bool LawnApp::HasFinishedAdventure()
  //0x454190
  bool LawnApp::IsFirstTimeAdventureMode()
  {
@@ -30119,7 +30259,16 @@ index c7fd21a..1c1dbbd 100644
  }
  
  //0x4541B0
-@@ -4503,7 +5462,6 @@ void LawnApp::EnforceCursor()
+@@ -4312,7 +5281,7 @@ void LawnApp::DrawCrazyDave(Graphics* g)
+ 		TodDrawStringWrapped(g, aBubbleText, aRect, FONT_BRIANNETOD16, Color::Black, DrawStringJustification::DS_ALIGN_CENTER_VERTICAL_MIDDLE);
+ 		if (clickToContinue)
+ 		{
+-			TodDrawString(g, _S("click to continue"), aPosX + 139, aPosY + 140, FONT_PICO129, Color::Black, DrawStringJustification::DS_ALIGN_CENTER);
++			TodDrawString(g, TodStringTranslate(_S("click to continue")), aPosX + 139, aPosY + 140, FONT_PICO129, Color::Black, DrawStringJustification::DS_ALIGN_CENTER);
+ 		}
+ 	}
+ 
+@@ -4503,7 +5472,6 @@ void LawnApp::EnforceCursor()
  	{
  		switch (mCursorNum)
  		{
@@ -30127,7 +30276,7 @@ index c7fd21a..1c1dbbd 100644
  			case CURSOR_HAND: newCursor = mSDLHandCursor; break;
  			case CURSOR_DRAGGING: newCursor = mSDLDraggingCursor; break;
  			case CURSOR_TEXT: newCursor = mSDLTextCursor; break;
-@@ -4651,7 +5609,7 @@ SexyString LawnGetCurrentLevelName()
+@@ -4651,7 +5619,7 @@ SexyString LawnGetCurrentLevelName()
  		return _S("Not Playing");
  	}
  
@@ -30136,7 +30285,7 @@ index c7fd21a..1c1dbbd 100644
  	{
  		return gLawnApp->GetStageString(gLawnApp->mBoard->mLevel);
  	}
-@@ -4888,4 +5846,4 @@ void LawnApp::DoMoreSettingsDialog()
+@@ -4888,4 +5856,4 @@ void LawnApp::DoMoreSettingsDialog()
  {
  	MoreSettingsDialog* aDialog = new MoreSettingsDialog(this);
  	AddDialog(Dialogs::DIALOG_MORESETTINGS, aDialog);
