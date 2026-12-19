@@ -853,7 +853,7 @@ index 0000000..34a2b94
 +int GetAdventureEditorPreviewId();
 +SexyString GetAdventureEditorStageLabel(const AdventureEditorLevel& theLevel);
 diff --git a/Lawn/Board.cpp b/Lawn/Board.cpp
-index a73314a..9da5048 100644
+index a73314a..8a019fc 100644
 --- a/Lawn/Board.cpp
 +++ b/Lawn/Board.cpp
 @@ -1,6 +1,28 @@
@@ -987,10 +987,10 @@ index a73314a..9da5048 100644
 +	return aParticle;
 +}
 +
-+TodParticleSystem* Board::DoDoomBlast(int theGridX, int theGridY, int theX, int theY, int theDamageRangeFlags)
++TodParticleSystem* Board::DoDoomBlast(int theGridX, int theGridY, int theX, int theY, int theDamageRangeFlags, int theRadius)
 +{
 +	mApp->PlaySample(SOUND_DOOMSHROOM);
-+	KillAllZombiesInRadius(theGridY, theX, theY, 250, 3, true, theDamageRangeFlags);
++	KillAllZombiesInRadius(theGridY, theX, theY, theRadius, 3, true, theDamageRangeFlags);
 +
 +	Plant* aPlant = nullptr;
 +	while (IteratePlants(aPlant))
@@ -6515,7 +6515,7 @@ index a73314a..9da5048 100644
 +    }
 +}
 diff --git a/Lawn/Board.h b/Lawn/Board.h
-index 2717162..489f6de 100644
+index 2717162..8bfd50f 100644
 --- a/Lawn/Board.h
 +++ b/Lawn/Board.h
 @@ -7,16 +7,22 @@
@@ -6733,7 +6733,7 @@ index 2717162..489f6de 100644
  	/*inline*/ GridItem*			AddALadder(int theGridX, int theGridY);
  	/*inline*/ GridItem*			AddACrater(int theGridX, int theGridY);
 +	TodParticleSystem*				DoCherryBombBlast(int theRow, int theX, int theY, int theDamageRangeFlags = 127);
-+	TodParticleSystem*				DoDoomBlast(int theGridX, int theGridY, int theX, int theY, int theDamageRangeFlags);
++	TodParticleSystem*				DoDoomBlast(int theGridX, int theGridY, int theX, int theY, int theDamageRangeFlags, int theRadius = 250);
  	void							InitLawnMowers();
  	/*inline*/ bool					IsPlantInCursor();
  	void							HighlightPlantsForMouse(int theMouseX, int theMouseY);
@@ -18265,7 +18265,7 @@ index 04c7b49..4efe4f7 100644
  
  /*inline*/ PlantDefinition& GetPlantDefinition(SeedType theSeedType);
 diff --git a/Lawn/Projectile.cpp b/Lawn/Projectile.cpp
-index 8221cd6..8500ef0 100644
+index 8221cd6..e29a668 100644
 --- a/Lawn/Projectile.cpp
 +++ b/Lawn/Projectile.cpp
 @@ -1,8 +1,24 @@
@@ -18625,7 +18625,7 @@ index 8221cd6..8500ef0 100644
 +		return aRowDistance >= -1 && aRowDistance <= 1 &&
 +			theZombie->EffectedByDamage(mElevatedSourceRow ? mDamageRangeFlags : 127) &&
 +			GetCircleRectOverlap(aProjectileRect.mX + aProjectileRect.mWidth / 2,
-+				aProjectileRect.mY + aProjectileRect.mHeight / 2, 115, theZombie->GetZombieRect());
++				aProjectileRect.mY + aProjectileRect.mHeight / 2, 115 + (mBoard->mLevel == PeaTrip::Level ? mBoard->mTrip.Radius(this) : 0), theZombie->GetZombieRect());
 +	}
  	if (mProjectileType == ProjectileType::PROJECTILE_FIREBALL
  #ifdef _SPLASH_SNOWPEA 
@@ -18917,7 +18917,7 @@ index 8221cd6..8500ef0 100644
  	ProjectileDefinition aProjDef = GetProjectileDef();
  #ifdef _PIERCING_CACTUS
  	if (theZombie && mProjectileType == ProjectileType::PROJECTILE_PIERCE_SPIKE)
-@@ -1172,6 +1396,20 @@ void Projectile::DoImpact(Zombie* theZombie)
+@@ -1172,6 +1396,22 @@ void Projectile::DoImpact(Zombie* theZombie)
  		}
  	}
  #endif
@@ -18928,7 +18928,9 @@ index 8221cd6..8500ef0 100644
 +		const int aY = aRect.mY + aRect.mHeight / 2;
 +		const int aCol = mBoard->PixelToGridXKeepOnBoard(aX, aY);
 +		const int aFlags = (mElevatedSourceRow ? mDamageRangeFlags : 127) | (1 << DAMAGES_EXCLUDE_CANOPY_COVER);
-+		TodParticleSystem* aBlast = mBoard->DoDoomBlast(aCol, mRow, aX, aY, aFlags);
++		const int bonus = mBoard->mLevel == PeaTrip::Level ? mBoard->mTrip.Radius(this) : 0;
++		TodParticleSystem* aBlast = mBoard->DoDoomBlast(aCol, mRow, aX, aY, aFlags, 250 + bonus);
++		if (mBoard->mLevel == PeaTrip::Level) mBoard->mTrip.Land(*this);
 +		if (aBlast && mFilterEffect != FILTER_EFFECT_NONE)
 +			aBlast->OverrideFilterEffect(nullptr, mFilterEffect);
 +		Die();
@@ -18938,7 +18940,7 @@ index 8221cd6..8500ef0 100644
  	PlayImpactSound(theZombie);
  
  	/*if (mProjectileType == ProjectileType::PROJECTILE_FIREBALL) {
-@@ -1183,35 +1421,130 @@ void Projectile::DoImpact(Zombie* theZombie)
+@@ -1183,35 +1423,130 @@ void Projectile::DoImpact(Zombie* theZombie)
  		mBoard->mLightSourceV.push_back(std::make_pair(50, lightRect));
  	}*/
  
@@ -18952,7 +18954,7 @@ index 8221cd6..8500ef0 100644
 +			const Rect aRect = GetProjectileRect();
 +			const int aX = aRect.mX + aRect.mWidth / 2;
 +			const int aY = aRect.mY + aRect.mHeight / 2;
-+			constexpr int aStinkRadius = 115;
++			const int aStinkRadius = 115 + (mBoard->mLevel == PeaTrip::Level ? mBoard->mTrip.Radius(this) : 0);
 +			Zombie* aZombie = nullptr;
 +			while (mBoard->IterateZombies(aZombie))
 +			{
@@ -18978,7 +18980,7 @@ index 8221cd6..8500ef0 100644
 +			const int aY = ClampInt(aTarget.mY + aTarget.mHeight / 2 - 15, 80, BOARD_HEIGHT - 70);
 +			mBoard->AddCoin(aX, aY, COIN_PRESENT_PLANT, COIN_MOTION_COIN);
 +			mApp->PlayFoley(FoleyType::FOLEY_ART_CHALLENGE);
-+			theZombie->TakeDamage(aProjDef.mDamage, GetDamageFlags(theZombie));
++			theZombie->TakeDamage(mBoard->mLevel == PeaTrip::Level && mDamageOverride > 0 ? mDamageOverride : aProjDef.mDamage, GetDamageFlags(theZombie));
 +		}
 +	}
 +	else if (!theHitTrellis && mProjectileType == ProjectileType::PROJECTILE_EASTER_BLAST)
@@ -19078,7 +19080,7 @@ index 8221cd6..8500ef0 100644
  	}
  	else if (mProjectileType == ProjectileType::PROJECTILE_COBBIG)
  	{
-@@ -1333,7 +1666,12 @@ void Projectile::DoImpact(Zombie* theZombie)
+@@ -1333,7 +1668,12 @@ void Projectile::DoImpact(Zombie* theZombie)
  		}
  		else
  		{
@@ -19092,7 +19094,7 @@ index 8221cd6..8500ef0 100644
  				aSplatPosX = aLastPosX;
  			}
  
-@@ -1353,6 +1691,9 @@ void Projectile::DoImpact(Zombie* theZombie)
+@@ -1353,6 +1693,9 @@ void Projectile::DoImpact(Zombie* theZombie)
  		}
  	}
  
@@ -19102,7 +19104,7 @@ index 8221cd6..8500ef0 100644
  	if (mHasImpactAnimation)	{
  		mIsPlayingImpactAnimation = true;
  		AttachmentDie(mAttachmentID);
-@@ -1388,19 +1729,646 @@ void Projectile::DoImpact(Zombie* theZombie)
+@@ -1388,19 +1731,646 @@ void Projectile::DoImpact(Zombie* theZombie)
  	}
  }
  
@@ -19750,7 +19752,7 @@ index 8221cd6..8500ef0 100644
  		mProjectileType == ProjectileType::PROJECTILE_KERNEL || 
  		mProjectileType == ProjectileType::PROJECTILE_BUTTER || 
  		mProjectileType == ProjectileType::PROJECTILE_COBBIG || 
-@@ -1452,6 +2420,129 @@ void Projectile::Update()
+@@ -1452,6 +2422,129 @@ void Projectile::Update()
  //0x46E540
  void Projectile::Draw(Graphics* g)
  {
@@ -19880,7 +19882,7 @@ index 8221cd6..8500ef0 100644
  	Graphics gProj(*g);
  	gProj.SetColorizeImages(true);
  	gProj.SetColor(mOverrideColor);
-@@ -1520,9 +2611,9 @@ void Projectile::Draw(Graphics* g)
+@@ -1520,9 +2613,9 @@ void Projectile::Draw(Graphics* g)
  		aImage = IMAGE_REANIM_MELONPULT_MELON;
  		aScaleX = aScaleY = 1.0f;
  	}
@@ -19892,7 +19894,7 @@ index 8221cd6..8500ef0 100644
  		aScaleX = aScaleY = 1.0f;
  	}
  	else
-@@ -1532,6 +2623,16 @@ void Projectile::Draw(Graphics* g)
+@@ -1532,6 +2625,16 @@ void Projectile::Draw(Graphics* g)
  		aScaleX = aScaleY = 1.0f;
  	}
  
@@ -19909,7 +19911,7 @@ index 8221cd6..8500ef0 100644
  	if (aImage && mFilterEffect != FilterEffect::FILTER_EFFECT_NONE) {
  		aImage = FilterEffectGetImage(aImage, mFilterEffect);
  	}
-@@ -1618,6 +2719,20 @@ void Projectile::Draw(Graphics* g)
+@@ -1618,6 +2721,20 @@ void Projectile::Draw(Graphics* g)
  //0x46E8C0
  void Projectile::DrawShadow(Graphics* g)
  {
@@ -19930,7 +19932,7 @@ index 8221cd6..8500ef0 100644
  	if (mIsPlayingImpactAnimation)	return;
  
  	int aCelCol = 0;
-@@ -1671,6 +2786,13 @@ void Projectile::DrawShadow(Graphics* g)
+@@ -1671,6 +2788,13 @@ void Projectile::DrawShadow(Graphics* g)
  	case ProjectileType::PROJECTILE_BUTTER:
  	case ProjectileType::PROJECTILE_MELON:
  	case ProjectileType::PROJECTILE_WINTERMELON:
@@ -19944,7 +19946,7 @@ index 8221cd6..8500ef0 100644
  #ifdef _HAS_BLOOM_AND_DOOM_CONTENTS
  	case ProjectileType::PROJECTILE_LETTUCE:
  #endif
-@@ -1733,9 +2855,14 @@ void Projectile::DrawShadow(Graphics* g)
+@@ -1733,9 +2857,14 @@ void Projectile::DrawShadow(Graphics* g)
  //0x46EB20
  void Projectile::Die()
  {
@@ -19960,7 +19962,7 @@ index 8221cd6..8500ef0 100644
  	{
  		AttachmentCrossFade(mAttachmentID, "FadeOut");
  		AttachmentDetach(mAttachmentID);
-@@ -1749,6 +2876,12 @@ void Projectile::Die()
+@@ -1749,6 +2878,12 @@ void Projectile::Die()
  //0x46EBC0
  Rect Projectile::GetProjectileRect()
  {
@@ -19973,7 +19975,7 @@ index 8221cd6..8500ef0 100644
  	if (mProjectileType == ProjectileType::PROJECTILE_PEA || 
  		mProjectileType == ProjectileType::PROJECTILE_SNOWPEA ||
  		mProjectileType == ProjectileType::PROJECTILE_ZOMBIE_PEA 
-@@ -1763,7 +2896,7 @@ Rect Projectile::GetProjectileRect()
+@@ -1763,7 +2898,7 @@ Rect Projectile::GetProjectileRect()
  	{
  		return Rect(mX + mWidth / 2 - 115, mY + mHeight / 2 - 115, 230, 230);
  	}
@@ -19982,7 +19984,7 @@ index 8221cd6..8500ef0 100644
  	{
  		return Rect(mX + 20, mY, 60, mHeight);
  	}
-@@ -1815,6 +2948,11 @@ void Projectile::ConvertToFireball(int theGridX)
+@@ -1815,6 +2950,11 @@ void Projectile::ConvertToFireball(int theGridX)
  	if (mFilterEffect != FilterEffect::FILTER_EFFECT_NONE) {
  		aFirePeaReanim->mFilterEffect = mFilterEffect;
  	}
@@ -29394,7 +29396,7 @@ index b33be2d..2b1a3d1 100644
 \ No newline at end of file
 +#endif
 diff --git a/LawnApp.cpp b/LawnApp.cpp
-index c7fd21a..7c4381e 100644
+index c7fd21a..96701ea 100644
 --- a/LawnApp.cpp
 +++ b/LawnApp.cpp
 @@ -1,6 +1,22 @@
@@ -30482,12 +30484,13 @@ index c7fd21a..7c4381e 100644
  		return maxPlants;
  	}
  
-@@ -3597,6 +4299,122 @@ int LawnApp::GetSeedsAvailable()
+@@ -3597,6 +4299,123 @@ int LawnApp::GetSeedsAvailable()
  //0x453B20
  bool LawnApp::HasSeedType(SeedType theSeedType)
  {
 +	if (mAdventureEditorLevel && mAdventureEditorLevel->mId == PeaTrip::Level)
-+		return theSeedType >= SEED_PEASHOOTER && theSeedType <= SEED_IMITATER;
++		return (theSeedType >= SEED_PEASHOOTER && theSeedType <= SEED_IMITATER) ||
++			(theSeedType >= SEED_EASTER_EGG_PULT && theSeedType < NUM_SEED_TYPES);
 +	const int aPreview = GetAdventureEditorPreviewId();
 +	// Store ownership is independent of the base plant and of the current board.
 +	if (theSeedType == SEED_ROYAL_WATER_LILY)
@@ -30605,7 +30608,7 @@ index c7fd21a..7c4381e 100644
  	if (IsTrialStageLocked() && theSeedType >= SeedType::SEED_JALAPENO)
  		return false;
  
-@@ -3651,6 +4469,151 @@ bool LawnApp::SeedTypeAvailable(SeedType theSeedType)
+@@ -3651,6 +4470,151 @@ bool LawnApp::SeedTypeAvailable(SeedType theSeedType)
  	return HasSeedType(theSeedType);
  }
  
@@ -30757,7 +30760,7 @@ index c7fd21a..7c4381e 100644
  //0x453C30
  Reanimation* LawnApp::AddReanimation(float theX, float theY, int theRenderOrder, ReanimationType theReanimationType)
  {
-@@ -3716,6 +4679,13 @@ void LawnApp::RemoveParticle(ParticleSystemID theParticleID)
+@@ -3716,6 +4680,13 @@ void LawnApp::RemoveParticle(ParticleSystemID theParticleID)
  //0x453D20
  bool LawnApp::AdvanceCrazyDaveText()
  {
@@ -30771,7 +30774,7 @@ index c7fd21a..7c4381e 100644
  	std::string aMessageName = StrFormat("[CRAZY_DAVE_%d]", mCrazyDaveMessageIndex + 1).c_str();
  	if (!TodStringListExists(aMessageName))
  	{
-@@ -3729,6 +4699,9 @@ bool LawnApp::AdvanceCrazyDaveText()
+@@ -3729,6 +4700,9 @@ bool LawnApp::AdvanceCrazyDaveText()
  //0x453DC0
  SexyString LawnApp::GetCrazyDaveText(int theMessageIndex)
  {
@@ -30781,7 +30784,7 @@ index c7fd21a..7c4381e 100644
  	SexyString aMessage = StrFormat(_S("[CRAZY_DAVE_%d]"), theMessageIndex);
  	aMessage = TodReplaceString(aMessage, _S("{PLAYER_NAME}"), mPlayerInfo->mName);
  	aMessage = TodReplaceString(aMessage, _S("{MONEY}"), GetMoneyString(mPlayerInfo->mCoins));
-@@ -3815,7 +4788,7 @@ bool LawnApp::HasFinishedAdventure()
+@@ -3815,7 +4789,7 @@ bool LawnApp::HasFinishedAdventure()
  //0x454190
  bool LawnApp::IsFirstTimeAdventureMode()
  {
@@ -30790,7 +30793,7 @@ index c7fd21a..7c4381e 100644
  }
  
  //0x4541B0
-@@ -4312,7 +5285,7 @@ void LawnApp::DrawCrazyDave(Graphics* g)
+@@ -4312,7 +5286,7 @@ void LawnApp::DrawCrazyDave(Graphics* g)
  		TodDrawStringWrapped(g, aBubbleText, aRect, FONT_BRIANNETOD16, Color::Black, DrawStringJustification::DS_ALIGN_CENTER_VERTICAL_MIDDLE);
  		if (clickToContinue)
  		{
@@ -30799,7 +30802,7 @@ index c7fd21a..7c4381e 100644
  		}
  	}
  
-@@ -4503,7 +5476,6 @@ void LawnApp::EnforceCursor()
+@@ -4503,7 +5477,6 @@ void LawnApp::EnforceCursor()
  	{
  		switch (mCursorNum)
  		{
@@ -30807,7 +30810,7 @@ index c7fd21a..7c4381e 100644
  			case CURSOR_HAND: newCursor = mSDLHandCursor; break;
  			case CURSOR_DRAGGING: newCursor = mSDLDraggingCursor; break;
  			case CURSOR_TEXT: newCursor = mSDLTextCursor; break;
-@@ -4651,7 +5623,7 @@ SexyString LawnGetCurrentLevelName()
+@@ -4651,7 +5624,7 @@ SexyString LawnGetCurrentLevelName()
  		return _S("Not Playing");
  	}
  
@@ -30816,7 +30819,7 @@ index c7fd21a..7c4381e 100644
  	{
  		return gLawnApp->GetStageString(gLawnApp->mBoard->mLevel);
  	}
-@@ -4888,4 +5860,4 @@ void LawnApp::DoMoreSettingsDialog()
+@@ -4888,4 +5861,4 @@ void LawnApp::DoMoreSettingsDialog()
  {
  	MoreSettingsDialog* aDialog = new MoreSettingsDialog(this);
  	AddDialog(Dialogs::DIALOG_MORESETTINGS, aDialog);
@@ -33641,10 +33644,10 @@ index 0000000..89ec364
 +};
 diff --git a/Lawn/PeaTrip.inl b/Lawn/PeaTrip.inl
 new file mode 100644
-index 0000000..bbdabff
+index 0000000..6f16d43
 --- /dev/null
 +++ b/Lawn/PeaTrip.inl
-@@ -0,0 +1,694 @@
+@@ -0,0 +1,697 @@
 +﻿// Included once by Board.cpp. Everything in this run is owned by the board.
 +#include <SDL3_ttf/SDL_ttf.h>
 +
@@ -33748,7 +33751,8 @@ index 0000000..bbdabff
 +
 +bool PeaTrip::Pult(SeedType seed)
 +{
-+    return seed==SEED_CABBAGEPULT || seed==SEED_KERNELPULT || seed==SEED_MELONPULT || seed==SEED_WINTERMELON;
++    return seed==SEED_CABBAGEPULT || seed==SEED_KERNELPULT || seed==SEED_MELONPULT ||
++        seed==SEED_WINTERMELON || seed==SEED_EASTER_EGG_PULT;
 +}
 +
 +int PeaTrip::Copies(int slot) const
@@ -34278,6 +34282,7 @@ index 0000000..bbdabff
 +        if (b.mProjectiles.mSize + 64 >= b.mProjectiles.mMaxSize) break;
 +        auto* q = b.AddProjectile(int(p.mPosX),int(p.mPosY),p.mRenderOrder,p.mRow,p.mProjectileType);
 +        q->mMotionType = MOTION_LOBBED;
++        q->mElevatedSourceRow = p.mElevatedSourceRow;
 +        q->mVelX = p.mVelX + offset/120.f;
 +        q->mVelZ = p.mVelZ;
 +        q->mAccZ = p.mAccZ;
@@ -34313,9 +34318,10 @@ index 0000000..bbdabff
 +    if (!c.bounce || b.mProjectiles.mSize + 64 >= b.mProjectiles.mMaxSize) return;
 +    auto* q = b.AddProjectile(int(p.mPosX),int(p.mPosY),p.mRenderOrder,p.mRow,p.mProjectileType);
 +    q->mMotionType = MOTION_LOBBED;
++    q->mElevatedSourceRow = p.mElevatedSourceRow;
 +    q->mDamageRangeFlags = p.mDamageRangeFlags;
 +    q->mFilterEffect = p.mFilterEffect;
-+    q->mDamageOverride = (std::max)(1,p.mDamageOverride/2);
++    q->mDamageOverride = p.mDamageOverride/2;
 +    q->mPosZ = p.mPosZ;
 +    q->mVelX = 2.f;
 +    q->mAccZ = .32f;
