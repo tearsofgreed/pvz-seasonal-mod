@@ -1011,7 +1011,7 @@ index a73314a..e4aa926 100644
  GridItem* Board::AddAGraveStone(int theGridX, int theGridY)
  {
  	GridItem* aGraveStone = mGridItems.DataArrayAlloc();
-@@ -631,14 +716,457 @@ void Board::AddGraveStones(int theGridX, int theCount, MTRand& theLevelRNG)
+@@ -631,14 +716,477 @@ void Board::AddGraveStones(int theGridX, int theCount, MTRand& theLevelRNG)
  }
  
  //0x409050
@@ -1269,6 +1269,15 @@ index a73314a..e4aa926 100644
 +        for (int lane = 0; lane < 2; ++lane)
 +        {
 +            const int elapsed = board.mMainCounter - board.mFireworkStart - FirstLanding - lane * (RowPeriod / 2);
++            // One descending whistle per large shell, timed to end on contact.
++            constexpr int whistleTicks = 60;
++            const int cue = elapsed + whistleTicks;
++            if (cue >= 0 && cue % RowPeriod == 0)
++            {
++                const auto hit = Target(board, lane, cue / RowPeriod);
++                const int sound = board.mApp->mFireworkWhistles[hit.color];
++                if (sound >= 0) board.mApp->PlaySample(sound);
++            }
 +            if (elapsed >= 0 && elapsed % RowPeriod == 0)
 +                Land(board, Target(board, lane, elapsed / RowPeriod));
 +        }
@@ -1303,49 +1312,59 @@ index a73314a..e4aa926 100644
 +        g->PopState();
 +    }
 +
-+    void DrawWarning(Board& board, Graphics* g, Image* sparks, int row, int age)
++    void DrawLane(Board& board, Graphics* g, Image* glow, Image* sparks, int row, int age)
 +    {
-+        if (age < 0 || age >= FirstLanding) return;
-+        const float progress = float(age) / FirstLanding;
-+        const float pulse = 0.5f + 0.5f * sinf(age * .054f + age * age * .00007f);
-+        const int strength = int(58 + 75 * progress + (32 + 64 * progress) * pulse);
++        if (age < 0) return;
++        const float progress = (std::min)(1.0f, float(age) / FirstLanding);
 +        const int left = board.GridToPixelX(0, row);
-+        const int right = board.GridToPixelX(8, row) + 80;
-+        auto yAt = [&](int x) { return int(board.GetPosYBasedOnRow(float(x), row)) + 59; };
++        const int top = board.GridToPixelY(8, row) + 59 - 48;
++        const float phase = age * .036f + row * 1.7f;
++        const float pulse = .5f + .5f * sinf(phase);
 +        g->PushState();
 +        g->SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
-+        // Two soft rails trace the roof slope. Travelling glints converge on the house.
++        g->SetColorizeImages(true);
++        // The atlas follows the five sloped tiles and four flat tiles exactly.
++        // Keep a steady floor under the pulse, even between impacts.
++        g->SetColor(Color(255, 255, 255, int(144 + 42 * progress + 36 * pulse)));
++        g->DrawImage(glow, left, top, Rect(0, 0, 720, 196));
++        auto yAt = [&](int x) { return int(board.GetPosYBasedOnRow(float(x), row)) + 59; };
++        auto glint = [&](int x, int y, int size, int alpha) {
++            g->SetColor(Color(255, 242, 185, alpha));
++            g->DrawImage(glow, Rect(x-size, y-size, 2*size, 2*size), Rect(0, 196, 48, 48));
++        };
++        // Bright points slide down each edge, with a tapering tail of embers.
 +        for (int edge : {-1, 1})
 +        {
-+            for (int dy = -5; dy <= 5; ++dy)
++            for (int i = 0; i < 3; ++i)
 +            {
-+                int off = edge * 25 + dy;
-+                g->SetColor(Color(255, 115 + 70 * (dy == 0), 36, strength / (1 + dy * dy)));
-+                g->DrawLine(left, yAt(left) + off, 440, yAt(440) + off);
-+                g->DrawLine(440, yAt(440) + off, right, yAt(right) + off);
-+            }
-+            for (int i = 0; i < 4; ++i)
-+            {
-+                const int x = right - (age * 2 + 180 * i + (edge + 1) * 45) % 720;
-+                for (int k = 0; k < 7 && x + 5*k < right; ++k)
++                const int u = (age * 2 + 240 * i + 47 * row + 56 * edge + 720) % 720;
++                for (int j = 0; j < 8; ++j)
 +                {
-+                    const int px = x + 5*k;
-+                    g->SetColor(Color(255, 212, 103, (7-k)*strength/7));
-+                    g->FillRect(px, yAt(px) + edge*25 - 1, 5, 3);
++                    const int px = u - j * 5;
++                    if (px < 0) break;
++                    const int x = left + 719 - px;
++                    const int fade = (std::min)(32, (std::min)(px, 719-px));
++                    const int y = yAt(x) + edge * 24 + int(2 * sinf(x*.035f + phase));
++                    glint(x, y, j == 0 ? 13 : 9-j, (8-j) * fade * 245 / 256);
 +                }
 +            }
 +        }
-+        for (int i = 0; i < 42; ++i)
++        for (int i = 0; i < 36; ++i)
 +        {
 +            const int time = age + i * 17;
-+            const unsigned r = Mix(board.mBoardRandSeed + row * 1777u + i * 59u + time / 80);
-+            const int life = time % 80;
-+            if (i > 14 + 27 * progress) continue;
-+            const int x = left + 9 + int(r % 695) + int(5 * sinf(time * .08f));
-+            const int y = yAt(x) + int((r >> 10) % 25) + 5 - life / 2;
-+            g->SetColorizeImages(true);
-+            g->SetColor(Color(255, 232, 145, (std::min)(255, (std::min)(life, 80-life)*12)));
-+            g->DrawImage(sparks, x-6, y-17, Rect(12*((r >> 16) % 3), 0, 12, 24));
++            const unsigned r = Mix(board.mBoardRandSeed + row * 1777u + i * 59u + time / 96);
++            const int life = time % 96;
++            if (i > 17 + 18 * progress) continue;
++            const int x = left + 10 + int(r % 700) + int(7 * sinf(time * .063f));
++            const int y = yAt(x) + int((r >> 10) % 30) + 4 - life / 2;
++            const int alpha = (std::min)(225, (std::min)(life, 96-life)*9);
++            if (i % 3)
++                glint(x, y, 4 + int((r >> 20) % 8), alpha);
++            else
++            {
++                g->SetColor(Color(255, 208, 115, alpha));
++                g->DrawImage(sparks, x-6, y-17, Rect(12*((r >> 16) % 3), 0, 12, 24));
++            }
 +        }
 +        g->PopState();
 +    }
@@ -1360,9 +1379,10 @@ index a73314a..e4aa926 100644
 +        const int tick = board.mMainCounter - board.mFireworkStart;
 +        const unsigned int seed = Mix(board.mBoardRandSeed + board.mFireworkFlags);
 +        const auto rows = Rows(board);
++        if (Image* glow = board.mApp->mResourceManager->GetImage("IMAGE_FIREWORK_GLOW"))
++            for (int lane = 0; lane < 2; ++lane)
++                DrawLane(board, g, glow, sparks, rows[lane], tick - lane * (RowPeriod / 2));
 +        // 108 grains/s across both rows. Purely visual, deterministic across pause and reload.
-+        for (int lane = 0; lane < 2; ++lane)
-+            DrawWarning(board, g, sparks, rows[lane], tick - lane * (RowPeriod / 2));
 +        const int rain = (std::max)(0, tick - FirstLanding + FallTicks);
 +        const int last = rain * 108 / 100;
 +        for (int i = (std::max)(0, last - 151); i <= last; ++i)
@@ -1469,7 +1489,7 @@ index a73314a..e4aa926 100644
  	if (mApp->IsFirstTimeAdventureMode() && mLevel == 1 /*&& mApp->mPlayerLevelRef <= 4*/)
  		return false;
  
-@@ -700,7 +1228,11 @@ void Board::PickZombieWaves()
+@@ -700,7 +1248,11 @@ void Board::PickZombieWaves()
  	// ====================================================================================================
  	if (mApp->IsAdventureMode())
  	{
@@ -1482,7 +1502,7 @@ index a73314a..e4aa926 100644
  		{
  			mNumWaves = 8;
  		}
-@@ -858,7 +1390,7 @@ void Board::PickZombieWaves()
+@@ -858,7 +1410,7 @@ void Board::PickZombieWaves()
  		// △ 向出怪列表中加入固定刷出的僵尸
  		// ------------------------------------------------------------------------------------------------
  		// 部分新出现的僵尸会在特定波固定刷出
@@ -1491,7 +1511,7 @@ index a73314a..e4aa926 100644
  		{
  			bool aSpawnIntro = false;
  			if ((aIntroZombieType == ZombieType::ZOMBIE_DIGGER || aIntroZombieType == ZombieType::ZOMBIE_BALLOON))
-@@ -892,7 +1424,7 @@ void Board::PickZombieWaves()
+@@ -892,7 +1444,7 @@ void Board::PickZombieWaves()
  			PutZombieInWave(ZombieType::ZOMBIE_GARGANTUAR, aWave, &aZombiePicker);
  		}
  		// 冒险模式关卡的最后一波会出现本关卡可能出现的所有僵尸
@@ -1500,7 +1520,7 @@ index a73314a..e4aa926 100644
  		{
  			PutInMissingZombies(aWave, &aZombiePicker);
  		}
-@@ -992,6 +1524,9 @@ int Board::GetLevelRandSeed()
+@@ -992,6 +1544,9 @@ int Board::GetLevelRandSeed()
  //0x40A160
  void Board::LoadBackgroundImages()
  {
@@ -1510,7 +1530,7 @@ index a73314a..e4aa926 100644
  	switch (mBackground)
  	{
  	case BackgroundType::BACKGROUND_1_DAY:
-@@ -1008,6 +1543,8 @@ void Board::LoadBackgroundImages()
+@@ -1008,6 +1563,8 @@ void Board::LoadBackgroundImages()
  
  	case BackgroundType::BACKGROUND_3_POOL:
  		TodLoadResources("DelayLoad_Background3");
@@ -1519,7 +1539,7 @@ index a73314a..e4aa926 100644
  		break;
  
  	case BackgroundType::BACKGROUND_4_FOG:
-@@ -1053,7 +1590,15 @@ void Board::PickBackground()
+@@ -1053,7 +1610,15 @@ void Board::PickBackground()
  	switch (mApp->mGameMode)
  	{
  	case GameMode::GAMEMODE_ADVENTURE:
@@ -1536,7 +1556,7 @@ index a73314a..e4aa926 100644
  		{
  			mBackground = BackgroundType::BACKGROUND_1_DAY;
  		}
-@@ -1274,6 +1819,8 @@ void Board::PickBackground()
+@@ -1274,6 +1839,8 @@ void Board::PickBackground()
  		mPlantRow[3] = PlantRowType::PLANTROW_POOL;
  		mPlantRow[4] = PlantRowType::PLANTROW_NORMAL;
  		mPlantRow[5] = PlantRowType::PLANTROW_NORMAL;
@@ -1545,7 +1565,7 @@ index a73314a..e4aa926 100644
  	}
  	else if (mBackground == BackgroundType::BACKGROUND_5_ROOF || mBackground == BackgroundType::BACKGROUND_6_BOSS)
  	{
-@@ -1318,7 +1865,7 @@ void Board::PickBackground()
+@@ -1318,7 +1885,7 @@ void Board::PickBackground()
  	}
  
  	MTRand aLevelRNG(GetLevelRandSeed());
@@ -1554,7 +1574,7 @@ index a73314a..e4aa926 100644
  	{
  		if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_GRAVE_DANGER)
  		{
-@@ -1347,7 +1894,7 @@ void Board::PickBackground()
+@@ -1347,7 +1914,7 @@ void Board::PickBackground()
  				AddGraveStones(7, 2, aLevelRNG);
  				AddGraveStones(8, 3, aLevelRNG);
  			}
@@ -1563,7 +1583,7 @@ index a73314a..e4aa926 100644
  			{
  				AddGraveStones(6, 1, aLevelRNG);
  				AddGraveStones(7, 1, aLevelRNG);
-@@ -1465,6 +2012,20 @@ void Board::InitBushes()
+@@ -1465,6 +2032,20 @@ void Board::InitBushes()
  //0x40AB10
  void Board::InitZombieWavesForLevel(int theForLevel)
  {
@@ -1584,7 +1604,7 @@ index a73314a..e4aa926 100644
  	if (mApp->IsWhackAZombieLevel() || (mApp->IsWallnutBowlingLevel() && !mApp->IsFirstTimeAdventureMode()))
  	{
  		mChallenge->InitZombieWaves();
-@@ -1513,16 +2074,54 @@ bool Board::IsZombieWaveDistributionOk()
+@@ -1513,16 +2094,54 @@ bool Board::IsZombieWaveDistributionOk()
  void Board::InitZombieWaves()
  {
  	memset(mZombieAllowed, false, sizeof(mZombieAllowed));
@@ -1644,7 +1664,7 @@ index a73314a..e4aa926 100644
  
  	mCurrentWave = 0;
  	mTotalSpawnedWaves = 0;
-@@ -1552,6 +2151,8 @@ void Board::InitZombieWaves()
+@@ -1552,6 +2171,8 @@ void Board::InitZombieWaves()
  #endif
  	}
  
@@ -1653,7 +1673,7 @@ index a73314a..e4aa926 100644
  	mZombieHealthWaveStart = 0;
  	mLastBungeeWave = 0;
  	mProgressMeterWidth = 0;
-@@ -1641,6 +2242,12 @@ Rect Board::GetShovelButtonRect()
+@@ -1641,6 +2262,12 @@ Rect Board::GetShovelButtonRect()
  	return aRect;
  }
  
@@ -1666,7 +1686,7 @@ index a73314a..e4aa926 100644
  //0x40AF00
  void Board::GetZenButtonRect(GameObjectType theObjectType, Rect& theRect)
  {
-@@ -1682,6 +2289,8 @@ void Board::GetZenButtonRect(GameObjectType theObjectType, Rect& theRect)
+@@ -1682,6 +2309,8 @@ void Board::GetZenButtonRect(GameObjectType theObjectType, Rect& theRect)
  void Board::InitLevel()
  {
  	mMainCounter = 0;
@@ -1675,7 +1695,7 @@ index a73314a..e4aa926 100644
  	mEnableGraveStones = false;
  	mSodPosition = 0;
  	mPrevBoardResult = mApp->mBoardResult;
-@@ -1693,6 +2302,8 @@ void Board::InitLevel()
+@@ -1693,6 +2322,8 @@ void Board::InitLevel()
  	}
  	// 赋值当前关卡
  	mLevel = mApp->IsAdventureMode() ? mApp->mPlayerInfo->GetLevel() : 0;
@@ -1684,7 +1704,7 @@ index a73314a..e4aa926 100644
  	// 设定关卡背景
  	PickBackground();
  	// 设定关卡出怪
-@@ -1723,10 +2334,25 @@ void Board::InitLevel()
+@@ -1723,10 +2354,25 @@ void Board::InitLevel()
  	{
  		mSunMoney = 150;
  	}
@@ -1710,7 +1730,7 @@ index a73314a..e4aa926 100644
  
  	// 初始化行选择数组
  	memset(mRowPickingArray, 0, sizeof(mRowPickingArray));
-@@ -1736,9 +2362,33 @@ void Board::InitLevel()
+@@ -1736,9 +2382,33 @@ void Board::InitLevel()
  		mWaveRowGotLawnMowered[aRow] = -100;
  		mIceMinX[aRow] = BOARD_ICE_START;
  		mIceTimer[aRow] = 0;
@@ -1744,7 +1764,7 @@ index a73314a..e4aa926 100644
  	// 初始化阳光掉落
  	mNumSunsFallen = 0;
  
-@@ -1767,7 +2417,145 @@ void Board::InitLevel()
+@@ -1767,7 +2437,145 @@ void Board::InitLevel()
  		aPacket->mPacketType = SeedType::SEED_NONE;
  	}
  	// 设定固定卡牌
@@ -1891,7 +1911,7 @@ index a73314a..e4aa926 100644
  	{
  		TOD_ASSERT(mSeedBank->mNumPackets == 3);
  		mSeedBank->mSeedPackets[0].SetPacketType(SeedType::SEED_SUNFLOWER);
-@@ -1984,6 +2772,9 @@ Reanimation* Board::CreateRakeReanim(float theRakeX, float theRakeY, int theRend
+@@ -1984,6 +2792,9 @@ Reanimation* Board::CreateRakeReanim(float theRakeX, float theRakeY, int theRend
  //0x40B9C0
  void Board::PlaceRake()
  {
@@ -1901,7 +1921,7 @@ index a73314a..e4aa926 100644
  	if (!mApp->mPlayerInfo->mPurchases[(int)StoreItem::STORE_ITEM_RAKE])
  		return;
  
-@@ -2010,7 +2801,7 @@ void Board::PlaceRake()
+@@ -2010,7 +2821,7 @@ void Board::PlaceRake()
  	TodWeightedArray<int> aPickArray[MAX_GRID_SIZE_Y];
  	for (int aRow = 0; aRow < MAX_GRID_SIZE_Y; aRow++)
  	{
@@ -1910,7 +1930,7 @@ index a73314a..e4aa926 100644
  		{
  			aPickArray[aPickCount].mWeight = 1;
  			aPickArray[aPickCount].mItem = aRow;
-@@ -2052,6 +2843,8 @@ void Board::InitLawnMowers()
+@@ -2052,6 +2863,8 @@ void Board::InitLawnMowers()
  
  	for (int aRow = 0; aRow < MAX_GRID_SIZE_Y; aRow++)
  	{
@@ -1919,7 +1939,7 @@ index a73314a..e4aa926 100644
  		if (aRow == 5 && (mApp->IsAdventureMode() && mLevel == 35 
  #ifdef _MOBILE_MINIGAMES
  			|| mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_VASEBREAKER
-@@ -2080,6 +2873,15 @@ void Board::InitLawnMowers()
+@@ -2080,6 +2893,15 @@ void Board::InitLawnMowers()
  //0x40BD30
  bool Board::ChooseSeedsOnCurrentLevel()
  {
@@ -1935,7 +1955,7 @@ index a73314a..e4aa926 100644
  	if (mApp->IsChallengeWithoutSeedBank() || HasConveyorBeltSeedBank())
  		return false;
  
-@@ -2104,32 +2906,215 @@ void Board::StartLevel()
+@@ -2104,32 +2926,215 @@ void Board::StartLevel()
  	mCoinBankFadeCount = 0;
  	mApp->mLastLevelStats->Reset();
  	mChallenge->StartLevel();
@@ -2169,7 +2189,7 @@ index a73314a..e4aa926 100644
  	if (!mApp->mMusic->mApp->mBoard) mApp->mMusic->mApp->mBoard = this;
  	mApp->mMusic->StartGameMusic();
  }
-@@ -2380,7 +3365,8 @@ void Board::FadeOutLevel()
+@@ -2380,7 +3385,8 @@ void Board::FadeOutLevel()
  			aCoin->TryAutoCollectAfterLevelAward();
  		}
  
@@ -2179,7 +2199,7 @@ index a73314a..e4aa926 100644
  	}
  	else if (mApp->IsLastStandEndless(mApp->mGameMode))
  	{
-@@ -2465,6 +3451,19 @@ Coin* Board::AddCoin(int theX, int theY, CoinType theCoinType, CoinMotion theCoi
+@@ -2465,6 +3471,19 @@ Coin* Board::AddCoin(int theX, int theY, CoinType theCoinType, CoinMotion theCoi
  	return aCoin;
  }
  
@@ -2199,7 +2219,7 @@ index a73314a..e4aa926 100644
  //0x40CCE0
  bool Board::IsPlantInCursor()
  {
-@@ -2522,11 +3521,14 @@ bool Board::IsPoolSquare(int theGridX, int theGridY)
+@@ -2522,11 +3541,14 @@ bool Board::IsPoolSquare(int theGridX, int theGridY)
  }
  
  //0x40CE20
@@ -2216,7 +2236,7 @@ index a73314a..e4aa926 100644
  	return aPlant;
  }
  
-@@ -2581,9 +3583,26 @@ void Board::DoPlantingEffects(int theGridX, int theGridY, Plant* thePlant)
+@@ -2581,9 +3603,26 @@ void Board::DoPlantingEffects(int theGridX, int theGridY, Plant* thePlant)
  
  //0x40D120
  // GOTY @Patoke: 0x40FA10
@@ -2245,7 +2265,7 @@ index a73314a..e4aa926 100644
  	DoPlantingEffects(theGridX, theGridY, aPlant);
  	mChallenge->PlantAdded(aPlant);
  
-@@ -2606,7 +3625,7 @@ Plant* Board::AddPlant(int theGridX, int theGridY, SeedType theSeedType, SeedTyp
+@@ -2606,7 +3645,7 @@ Plant* Board::AddPlant(int theGridX, int theGridY, SeedType theSeedType, SeedTyp
  	if (theSeedType == SeedType::SEED_CABBAGEPULT ||
  		theSeedType == SeedType::SEED_KERNELPULT ||
  		theSeedType == SeedType::SEED_MELONPULT ||
@@ -2254,7 +2274,7 @@ index a73314a..e4aa926 100644
  	{
  		mCatapultPlantsUsed = true;
  	}
-@@ -2635,8 +3654,10 @@ Plant* Board::AddPlant(int theGridX, int theGridY, SeedType theSeedType, SeedTyp
+@@ -2635,8 +3674,10 @@ Plant* Board::AddPlant(int theGridX, int theGridY, SeedType theSeedType, SeedTyp
  			ReportAchievement::GiveAchievement(mApp, AchievementId::GoldFarmer, true);
  		}
  
@@ -2267,7 +2287,7 @@ index a73314a..e4aa926 100644
  
  		if (all_of(begin(mApp->mPlayerInfo->mPlantedPlants), end(mApp->mPlayerInfo->mPlantedPlants), [](bool planted) { return planted; })) {
  			ReportAchievement::GiveAchievement(mApp, AchievementId::EvenMorticulturalist, true);
-@@ -2654,7 +3675,8 @@ Plant* Board::GetPumpkinAt(int theGridX, int theGridY)
+@@ -2654,7 +3695,8 @@ Plant* Board::GetPumpkinAt(int theGridX, int theGridY)
  	Plant* aPlant = nullptr;
  	while (IteratePlants(aPlant))
  	{
@@ -2277,7 +2297,7 @@ index a73314a..e4aa926 100644
  		{
  			return aPlant;
  		}
-@@ -2668,7 +3690,8 @@ Plant* Board::GetFlowerPotAt(int theGridX, int theGridY)
+@@ -2668,7 +3710,8 @@ Plant* Board::GetFlowerPotAt(int theGridX, int theGridY)
  	Plant* aPlant = nullptr;
  	while (IteratePlants(aPlant))
  	{
@@ -2287,7 +2307,7 @@ index a73314a..e4aa926 100644
  		{
  			return aPlant;
  		}
-@@ -2676,6 +3699,170 @@ Plant* Board::GetFlowerPotAt(int theGridX, int theGridY)
+@@ -2676,6 +3719,170 @@ Plant* Board::GetFlowerPotAt(int theGridX, int theGridY)
  	return nullptr;
  }
  
@@ -2458,7 +2478,7 @@ index a73314a..e4aa926 100644
  //0x40D2A0
  void Board::GetPlantsOnLawn(int theGridX, int theGridY, PlantsOnLawn* thePlantOnLawn)
  {
-@@ -2683,6 +3870,12 @@ void Board::GetPlantsOnLawn(int theGridX, int theGridY, PlantsOnLawn* thePlantOn
+@@ -2683,6 +3890,12 @@ void Board::GetPlantsOnLawn(int theGridX, int theGridY, PlantsOnLawn* thePlantOn
  	thePlantOnLawn->mPumpkinPlant = nullptr;
  	thePlantOnLawn->mFlyingPlant = nullptr;
  	thePlantOnLawn->mNormalPlant = nullptr;
@@ -2471,7 +2491,7 @@ index a73314a..e4aa926 100644
  
  	if (theGridX < 0 || theGridX >= MAX_GRID_SIZE_X || theGridY < 0 || theGridY >= MAX_GRID_SIZE_Y)
  		return;
-@@ -2702,6 +3895,12 @@ void Board::GetPlantsOnLawn(int theGridX, int theGridY, PlantsOnLawn* thePlantOn
+@@ -2702,6 +3915,12 @@ void Board::GetPlantsOnLawn(int theGridX, int theGridY, PlantsOnLawn* thePlantOn
  		}
  
  		// 检测植物是否位于目标格子内
@@ -2484,7 +2504,7 @@ index a73314a..e4aa926 100644
  		if (aPlant->mRow != theGridY)
  		{
  			continue;
-@@ -2725,6 +3924,29 @@ void Board::GetPlantsOnLawn(int theGridX, int theGridY, PlantsOnLawn* thePlantOn
+@@ -2725,6 +3944,29 @@ void Board::GetPlantsOnLawn(int theGridX, int theGridY, PlantsOnLawn* thePlantOn
  			continue;
  		}
  
@@ -2514,7 +2534,7 @@ index a73314a..e4aa926 100644
  		// 将植物写入 thePlantOnLawn 的记录
  		if (Plant::IsFlying(aPlant->mSeedType))
  		{
-@@ -2757,11 +3979,23 @@ Plant* Board::GetTopPlantAt(int theGridX, int theGridY, PlantPriority thePriorit
+@@ -2757,11 +3999,23 @@ Plant* Board::GetTopPlantAt(int theGridX, int theGridY, PlantPriority thePriorit
  
  	PlantsOnLawn aPlantOnLawn;
  	GetPlantsOnLawn(theGridX, theGridY, &aPlantOnLawn);
@@ -2539,7 +2559,7 @@ index a73314a..e4aa926 100644
  		else if (aPlantOnLawn.mNormalPlant)						return aPlantOnLawn.mNormalPlant;
  		else													return aPlantOnLawn.mUnderPlant;
  	case PlantPriority::TOPPLANT_DIGGING_ORDER:
-@@ -2772,6 +4006,11 @@ Plant* Board::GetTopPlantAt(int theGridX, int theGridY, PlantPriority thePriorit
+@@ -2772,6 +4026,11 @@ Plant* Board::GetTopPlantAt(int theGridX, int theGridY, PlantPriority thePriorit
  		else													return aPlantOnLawn.mUnderPlant;
  	case PlantPriority::TOPPLANT_BUNGEE_ORDER:
  	case PlantPriority::TOPPLANT_CATAPULT_ORDER:
@@ -2551,7 +2571,7 @@ index a73314a..e4aa926 100644
  	case PlantPriority::TOPPLANT_ANY:
  		if (aPlantOnLawn.mFlyingPlant)							return aPlantOnLawn.mFlyingPlant;
  		else if (aPlantOnLawn.mNormalPlant && 
-@@ -2794,6 +4033,84 @@ Plant* Board::GetTopPlantAt(int theGridX, int theGridY, PlantPriority thePriorit
+@@ -2794,6 +4053,84 @@ Plant* Board::GetTopPlantAt(int theGridX, int theGridY, PlantPriority thePriorit
  	//unreachable();
  }
  
@@ -2636,7 +2656,7 @@ index a73314a..e4aa926 100644
  //0x40D3A0
  int Board::CountSunFlowers()
  {
-@@ -2844,7 +4161,7 @@ bool Board::IsValidCobCannonSpotHelper(int theGridX, int theGridY)
+@@ -2844,7 +4181,7 @@ bool Board::IsValidCobCannonSpotHelper(int theGridX, int theGridY)
  {
  	PlantsOnLawn aPlantOnLawn;
  	GetPlantsOnLawn(theGridX, theGridY, &aPlantOnLawn);
@@ -2645,7 +2665,7 @@ index a73314a..e4aa926 100644
  		return false;
  
  	if (aPlantOnLawn.mNormalPlant && aPlantOnLawn.mNormalPlant->mSeedType == SeedType::SEED_KERNELPULT)
-@@ -2859,6 +4176,12 @@ bool Board::IsValidCobCannonSpot(int theGridX, int theGridY)
+@@ -2859,6 +4196,12 @@ bool Board::IsValidCobCannonSpot(int theGridX, int theGridY)
  	if (!IsValidCobCannonSpotHelper(theGridX, theGridY) || !IsValidCobCannonSpotHelper(theGridX + 1, theGridY))
  		return false;
  
@@ -2658,7 +2678,7 @@ index a73314a..e4aa926 100644
  	return !GetFlowerPotAt(theGridX, theGridY) == !GetFlowerPotAt(theGridX + 1, theGridY);
  }
  
-@@ -2881,6 +4204,15 @@ Projectile* Board::AddProjectile(int theX, int theY, int theRenderOrder, int the
+@@ -2881,6 +4224,15 @@ Projectile* Board::AddProjectile(int theX, int theY, int theRenderOrder, int the
  {
  	Projectile* aProjectile = mProjectiles.DataArrayAlloc();
  	aProjectile->ProjectileInitialize(theX, theY, theRenderOrder, theRow, theProjectileType);
@@ -2674,7 +2694,7 @@ index a73314a..e4aa926 100644
  	return aProjectile;
  }
  
-@@ -3094,6 +4426,8 @@ bool Board::IsZombieTypePoolOnly(ZombieType theZombieType)
+@@ -3094,6 +4446,8 @@ bool Board::IsZombieTypePoolOnly(ZombieType theZombieType)
  //0x40DB20
  bool Board::RowCanHaveZombieType(int theRow, ZombieType theZombieType, int theWave)
  {
@@ -2683,7 +2703,7 @@ index a73314a..e4aa926 100644
  	if (!RowCanHaveZombies(theRow))
  	{
  		return false;
-@@ -3107,6 +4441,8 @@ bool Board::RowCanHaveZombieType(int theRow, ZombieType theZombieType, int theWa
+@@ -3107,6 +4461,8 @@ bool Board::RowCanHaveZombieType(int theRow, ZombieType theZombieType, int theWa
  	{
  		return false;  // 水路不会刷出不能进入泳池的僵尸
  	}
@@ -2692,7 +2712,7 @@ index a73314a..e4aa926 100644
  	if (mPlantRow[theRow] == PlantRowType::PLANTROW_HIGH_GROUND && !Zombie::ZombieTypeCanGoOnHighGround(theZombieType))
  	{
  		return false;  // 高地不会刷出不能走上高地的僵尸
-@@ -3120,7 +4456,8 @@ bool Board::RowCanHaveZombieType(int theRow, ZombieType theZombieType, int theWa
+@@ -3120,7 +4476,8 @@ bool Board::RowCanHaveZombieType(int theRow, ZombieType theZombieType, int theWa
  	// 非水路不能刷出水路僵尸；前 5 小波，水面仅刷出潜水僵尸或海豚骑士僵尸
  	if (mPlantRow[theRow] == PlantRowType::PLANTROW_POOL)
  	{
@@ -2702,7 +2722,7 @@ index a73314a..e4aa926 100644
  		{
  			return false;
  		}
-@@ -3129,8 +4466,8 @@ bool Board::RowCanHaveZombieType(int theRow, ZombieType theZombieType, int theWa
+@@ -3129,8 +4486,8 @@ bool Board::RowCanHaveZombieType(int theRow, ZombieType theZombieType, int theWa
  	{
  		return false;
  	}
@@ -2713,7 +2733,7 @@ index a73314a..e4aa926 100644
  	{
  		return false;
  	}
-@@ -3216,7 +4553,7 @@ bool Board::CanAddBobSled()
+@@ -3216,7 +4573,7 @@ bool Board::CanAddBobSled()
  {
  	for (int aRow = 0; aRow < MAX_GRID_SIZE_Y; aRow++)
  	{
@@ -2722,7 +2742,7 @@ index a73314a..e4aa926 100644
  		{
  			return true;
  		}
-@@ -3227,7 +4564,41 @@ bool Board::CanAddBobSled()
+@@ -3227,7 +4584,41 @@ bool Board::CanAddBobSled()
  //0x40DDC0
  Zombie* Board::AddZombieInRow(ZombieType theZombieType, int theRow, int theFromWave)
  {
@@ -2765,7 +2785,7 @@ index a73314a..e4aa926 100644
  	{
  		TodTrace("Too many zombies!!");
  		return nullptr;
-@@ -3247,6 +4618,32 @@ Zombie* Board::AddZombieInRow(ZombieType theZombieType, int theRow, int theFromW
+@@ -3247,6 +4638,32 @@ Zombie* Board::AddZombieInRow(ZombieType theZombieType, int theRow, int theFromW
  	bool aVariant = !Rand(5);
  	Zombie* aZombie = mZombies.DataArrayAlloc();
  	aZombie->ZombieInitialize(theRow, theZombieType, aVariant, nullptr, theFromWave);
@@ -2798,7 +2818,7 @@ index a73314a..e4aa926 100644
  	if (theZombieType == ZombieType::ZOMBIE_BOBSLED && aZombie->IsOnBoard())
  	{
  		for (int _i = 0; _i < 3; _i++)
-@@ -3260,6 +4657,9 @@ Zombie* Board::AddZombieInRow(ZombieType theZombieType, int theRow, int theFromW
+@@ -3260,6 +4677,9 @@ Zombie* Board::AddZombieInRow(ZombieType theZombieType, int theRow, int theFromW
  
  Zombie* Board::AddZombie(ZombieType theZombieType, int theFromWave)
  {
@@ -2808,7 +2828,7 @@ index a73314a..e4aa926 100644
  	return AddZombieInRow(theZombieType, PickRowForNewZombie(theZombieType, theFromWave), theFromWave);
  }
  
-@@ -3285,42 +4685,327 @@ void Board::RemoveZombiesForRepick()
+@@ -3285,42 +4705,327 @@ void Board::RemoveZombiesForRepick()
  	{
  		if (!aZombie->IsDeadOrDying() && aZombie->mMindControlled && aZombie->mPosX > 720)
  		{
@@ -3164,7 +3184,7 @@ index a73314a..e4aa926 100644
  
  	// 从关卡玩法上，判断能否种植
  	PlantingReason aReason = mChallenge->CanPlantAt(theGridX, theGridY, theSeedType);
-@@ -3330,8 +5015,11 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
+@@ -3330,8 +5035,11 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
  		return aReason;
  	}
  
@@ -3178,7 +3198,7 @@ index a73314a..e4aa926 100644
  
  	if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN)
  	{
-@@ -3358,20 +5046,13 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
+@@ -3358,20 +5066,13 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
  
  		return aHasGrave ? PlantingReason::PLANTING_OK : PlantingReason::PLANTING_ONLY_ON_GRAVES;
  	}
@@ -3205,7 +3225,7 @@ index a73314a..e4aa926 100644
  	}
  	// 非墓碑吞噬者且非飞行植物，则不能种在墓碑上
  	if (aHasGrave)
-@@ -3381,6 +5062,8 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
+@@ -3381,6 +5082,8 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
  	
  	Plant* aUnderPlant = aPlantOnLawn.mUnderPlant;
  	bool aHasLilypad, aHasFlowerPot;
@@ -3214,7 +3234,7 @@ index a73314a..e4aa926 100644
  	if (!aUnderPlant || aUnderPlant->mOnBungeeState == PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE)
  	{
  		aHasLilypad = false;
-@@ -3388,7 +5071,7 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
+@@ -3388,7 +5091,7 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
  	}
  	else
  	{
@@ -3223,7 +3243,7 @@ index a73314a..e4aa926 100644
  		aHasFlowerPot = aUnderPlant->mSeedType == SeedType::SEED_FLOWERPOT;
  	}
  	// 部分情况下的格子中不能种植植物
-@@ -3396,10 +5079,14 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
+@@ -3396,10 +5099,14 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
  	{
  		return PlantingReason::PLANTING_NOT_ON_CRATER;
  	}
@@ -3239,7 +3259,7 @@ index a73314a..e4aa926 100644
  	GridSquareType aGridSquare = mGridSquareType[theGridX][theGridY];
  	if (aGridSquare == GridSquareType::GRIDSQUARE_DIRT || aGridSquare == GridSquareType::GRIDSQUARE_NONE)
  	{
-@@ -3407,7 +5094,8 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
+@@ -3407,7 +5114,8 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
  	}
  	// 水生植物只能种在水上
  	Plant* aNormalPlant = aPlantOnLawn.mNormalPlant;
@@ -3249,7 +3269,7 @@ index a73314a..e4aa926 100644
  	{
  		if (!IsPoolSquare(theGridX, theGridY))
  		{
-@@ -3421,13 +5109,14 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
+@@ -3421,13 +5129,14 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
  		return aPlantOnLawn.mFlyingPlant ? PlantingReason::PLANTING_NOT_HERE : PlantingReason::PLANTING_OK;
  	}
  	// 地刺/地刺王只能种在坚固的地面
@@ -3266,7 +3286,7 @@ index a73314a..e4aa926 100644
  		{
  			return PlantingReason::PLANTING_NEEDS_GROUND;
  		}
-@@ -3479,7 +5168,7 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
+@@ -3479,7 +5188,7 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
  		return PlantingReason::PLANTING_NOT_HERE;
  	}
  	// 土豆地雷只能种在陆地上
@@ -3275,7 +3295,7 @@ index a73314a..e4aa926 100644
  	{
  		return PlantingReason::PLANTING_ONLY_ON_GROUND;
  	}
-@@ -3539,7 +5228,7 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
+@@ -3539,7 +5248,7 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
  	}
  
  	// 免费种植模式下紫卡的额外判断
@@ -3284,7 +3304,7 @@ index a73314a..e4aa926 100644
  	{
  		return PlantingReason::PLANTING_NEEDS_UPGRADE;
  	}
-@@ -3585,6 +5274,14 @@ void Board::UpdateCursor()
+@@ -3585,6 +5294,14 @@ void Board::UpdateCursor()
  
  	HitResult aHitResult;
  	MouseHitTest(aMouseX, aMouseY, &aHitResult);
@@ -3299,7 +3319,7 @@ index a73314a..e4aa926 100644
  	switch (aHitResult.mObjectType)
  	{
  	case GameObjectType::OBJECT_TYPE_MENU_BUTTON:
-@@ -3638,7 +5335,10 @@ void Board::UpdateCursor()
+@@ -3638,7 +5355,10 @@ void Board::UpdateCursor()
  		{
  			aShowFinger = true;
  		}
@@ -3311,7 +3331,7 @@ index a73314a..e4aa926 100644
  		{
  			aShowFinger = true;
  		}
-@@ -3805,7 +5505,7 @@ void Board::UpdateMousePosition()
+@@ -3805,7 +5525,7 @@ void Board::UpdateMousePosition()
  	UpdateCursor();
  	UpdateToolTip();
  	Plant* aPlant = nullptr;
@@ -3320,7 +3340,7 @@ index a73314a..e4aa926 100644
  	{
  		aPlant->mHighlighted = false;
  	}
-@@ -3867,13 +5567,15 @@ void Board::UpdateMousePosition()
+@@ -3867,13 +5587,15 @@ void Board::UpdateMousePosition()
  	const int aLastMouseY = mApp->mWidgetManager->mLastMouseY - mApp->mDDInterface->mWideScreenOffsetY;
  
  	// 咖啡豆及坚果包扎术
@@ -3339,7 +3359,7 @@ index a73314a..e4aa926 100644
  		{
  			aPlant->mHighlighted = true;
  		}
-@@ -4226,10 +5928,38 @@ void Board::UpdateToolTip()
+@@ -4226,10 +5948,38 @@ void Board::UpdateToolTip()
  	{
  		mToolTip->SetWarningText(_S("[WAITING_FOR_SEED]"));
  	}
@@ -3379,7 +3399,7 @@ index a73314a..e4aa926 100644
  	else if (aUseSeedType == SeedType::SEED_GATLINGPEA)
  	{
  		if (!PlantingRequirementsMet(aUseSeedType))
-@@ -4237,7 +5967,7 @@ void Board::UpdateToolTip()
+@@ -4237,7 +5987,7 @@ void Board::UpdateToolTip()
  			mToolTip->SetWarningText(_S("[REQUIRES_REPEATER]"));
  		}
  	}
@@ -3388,7 +3408,7 @@ index a73314a..e4aa926 100644
  	{
  		if (!PlantingRequirementsMet(aUseSeedType))
  		{
-@@ -4305,8 +6035,15 @@ void Board::MouseDownCobcannonFire(int x, int y, int theClickCount)
+@@ -4305,8 +6055,15 @@ void Board::MouseDownCobcannonFire(int x, int y, int theClickCount)
  		if (mCursorObject->mCursorType != CursorType::CURSOR_TYPE_PLANT_FROM_DUPLICATOR)
  		{
  			Plant* aCobcannon = mPlants.DataArrayTryToGet(mCursorObject->mCobCannonPlantID);
@@ -3404,7 +3424,7 @@ index a73314a..e4aa926 100644
  				aCobcannon->CobCannonFire(x, y);
  			}
  		}
-@@ -4335,6 +6072,14 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
+@@ -4335,6 +6092,14 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
  	SeedType aPlantingSeedType = GetSeedTypeInCursor();
  	int aGridX = PlantingPixelToGridX(x, y, aPlantingSeedType);
  	int aGridY = PlantingPixelToGridY(x, y, aPlantingSeedType);
@@ -3419,7 +3439,7 @@ index a73314a..e4aa926 100644
  
  	// 不在场地内的点击：放下卡牌
  	if (aGridX < 0 || aGridX >= MAX_GRID_SIZE_X || aGridY < 0 || aGridY > MAX_GRID_SIZE_Y)
-@@ -4344,11 +6089,58 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
+@@ -4344,11 +6109,58 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
  		return;
  	}
  
@@ -3480,7 +3500,7 @@ index a73314a..e4aa926 100644
  		{
  			DisplayAdvice(_S("[ADVICE_GRAVEBUSTERS_ON_GRAVES]"), MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_PLANT_GRAVEBUSTERS_ON_GRAVES);
  		}
-@@ -4385,6 +6177,9 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
+@@ -4385,6 +6197,9 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
  		{
  			switch (aPlantingSeedType)
  			{
@@ -3490,7 +3510,7 @@ index a73314a..e4aa926 100644
  			case SeedType::SEED_GATLINGPEA:
  				DisplayAdvice(_S("[ADVICE_ONLY_ON_REPEATERS]"), MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_PLANT_ONLY_ON_REPEATERS);
  				break;
-@@ -4402,6 +6197,7 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
+@@ -4402,6 +6217,7 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
  				break;
  
  			case SeedType::SEED_WINTERMELON:
@@ -3498,7 +3518,7 @@ index a73314a..e4aa926 100644
  				DisplayAdvice(_S("[ADVICE_ONLY_ON_MELONPULT]"), MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_PLANT_ONLY_ON_MELONPULT);
  				break;
  
-@@ -4513,12 +6309,48 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
+@@ -4513,12 +6329,48 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
  	// 无免费种植、非传送带关卡的卡槽植物，判断阳光是否充足：充足则扣除阳光，不足则退出
  	if (!mApp->mEasyPlantingCheat && (mCursorObject->mCursorType == CursorType::CURSOR_TYPE_PLANT_FROM_BANK || mCursorObject->mCursorType == CursorType::CURSOR_TYPE_PLANT_FROM_DUPLICATOR) && !HasConveyorBeltSeedBank())
  	{
@@ -3548,7 +3568,7 @@ index a73314a..e4aa926 100644
  	// 升级种植或坚果包扎术等情况时，先将原植物销毁
  	bool aIsAwake = false;
  	int aWakeUpCounter = 0;
-@@ -4526,6 +6358,16 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
+@@ -4526,6 +6378,16 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
  	GetPlantsOnLawn(aGridX, aGridY, &aPlantOnLawn);
  	Plant* aNormalPlant = aPlantOnLawn.mNormalPlant;
  	Plant* aPumpkinPlant = aPlantOnLawn.mPumpkinPlant;
@@ -3565,7 +3585,7 @@ index a73314a..e4aa926 100644
  	if (aNormalPlant && aNormalPlant->IsUpgradableTo(aPlantingSeedType))
  	{
  		if (aPlantingSeedType == SeedType::SEED_GLOOMSHROOM)
-@@ -4542,12 +6384,10 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
+@@ -4542,12 +6404,10 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
  			aNormalPlant->Die();
  		}
  	}
@@ -3581,7 +3601,7 @@ index a73314a..e4aa926 100644
  	}
  	if (aPlantingSeedType == SeedType::SEED_COBCANNON)
  	{
-@@ -4557,7 +6397,7 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
+@@ -4557,7 +6417,7 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
  			aRightPlant->Die();
  		}
  	}
@@ -3590,7 +3610,7 @@ index a73314a..e4aa926 100644
  	{
  		if (aPlantOnLawn.mUnderPlant)
  		{
-@@ -4588,20 +6428,22 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
+@@ -4588,20 +6448,22 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
  	}
  	else if (mCursorObject->mCursorType == CursorType::CURSOR_TYPE_PLANT_FROM_USABLE_COIN)
  	{
@@ -3615,7 +3635,7 @@ index a73314a..e4aa926 100644
  			aPlant->mWakeUpCounter = aWakeUpCounter;
  		}
  
-@@ -4620,13 +6462,15 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
+@@ -4620,13 +6482,15 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
  	}
  	else if (mCursorObject->mCursorType == CursorType::CURSOR_TYPE_PLANT_FROM_DUPLICATOR)
  	{
@@ -3632,7 +3652,7 @@ index a73314a..e4aa926 100644
  			aPlant->mWakeUpCounter = aWakeUpCounter;
  		}
  
-@@ -4643,9 +6487,18 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
+@@ -4643,9 +6507,18 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
  	{
  		for (int aRow = 0; aRow < MAX_GRID_SIZE_Y; aRow++)
  		{
@@ -3652,7 +3672,7 @@ index a73314a..e4aa926 100644
  			if (aPlantingSeedType == SeedType::SEED_WALLNUT || aPlantingSeedType == SeedType::SEED_TALLNUT)
  			{
  				aNormalPlant = GetTopPlantAt(aGridX, aRow, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
-@@ -4662,7 +6515,7 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
+@@ -4662,7 +6535,7 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
  					aPumpkinPlant->Die();
  				}
  			}
@@ -3661,7 +3681,7 @@ index a73314a..e4aa926 100644
  		}
  	}
  
-@@ -4737,6 +6590,15 @@ Plant* Board::ToolHitTestHelper(HitResult* theHitResult)
+@@ -4737,6 +6610,15 @@ Plant* Board::ToolHitTestHelper(HitResult* theHitResult)
  
  Plant* Board::ToolHitTest(int theX, int theY)
  {
@@ -3677,7 +3697,7 @@ index a73314a..e4aa926 100644
  	HitResult aHitResult;
  	MouseHitTest(theX, theY, &aHitResult);
  	if (aHitResult.mObjectType == GameObjectType::OBJECT_TYPE_PLANT)
-@@ -4812,6 +6674,20 @@ void Board::MouseDownWithTool(int x, int y, int theClickCount, CursorType theCur
+@@ -4812,6 +6694,20 @@ void Board::MouseDownWithTool(int x, int y, int theClickCount, CursorType theCur
  	}
  	else if (theCursorType == CursorType::CURSOR_TYPE_SHOVEL)
  	{
@@ -3698,7 +3718,7 @@ index a73314a..e4aa926 100644
  		if (mApp->IsLastStand() && mChallenge->mSurvivalStage == aPlant->mLastStandFlagPlaced && mChallenge->mChallengeState == ChallengeState::STATECHALLENGE_NORMAL) {
  
  			int sunreback = Plant::GetCost(aPlant->mSeedType, aPlant->mImitaterType);
-@@ -4834,12 +6710,13 @@ void Board::MouseDownWithTool(int x, int y, int theClickCount, CursorType theCur
+@@ -4834,12 +6730,13 @@ void Board::MouseDownWithTool(int x, int y, int theClickCount, CursorType theCur
  
  		mApp->PlayFoley(FoleyType::FOLEY_USE_SHOVEL);
  		mPlantsShoveled++;
@@ -3713,7 +3733,7 @@ index a73314a..e4aa926 100644
  		if (mTutorialState == TutorialState::TUTORIAL_SHOVEL_DIG || mTutorialState == TutorialState::TUTORIAL_SHOVEL_KEEP_DIGGING)
  		{
  			SetTutorialState(CountPlantByType(SeedType::SEED_PEASHOOTER) == 0 ? TutorialState::TUTORIAL_SHOVEL_COMPLETED : TutorialState::TUTORIAL_SHOVEL_KEEP_DIGGING);
-@@ -4855,7 +6732,10 @@ Plant* Board::SpecialPlantHitTest(int x, int y)
+@@ -4855,7 +6752,10 @@ Plant* Board::SpecialPlantHitTest(int x, int y)
  	Plant* aPlant = nullptr;
  	while (IteratePlants(aPlant))
  	{
@@ -3725,7 +3745,7 @@ index a73314a..e4aa926 100644
  		{
  			float aMinDist = GetTopPlantAt(aPlant->mPlantCol, aPlant->mRow, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION) ? 25 : 0;
  			float aDistance = Distance2D(x, y, aPlant->mX + 40, aPlant->mY + 40);
-@@ -4881,6 +6761,49 @@ bool Board::MouseHitTestPlant(int x, int y, HitResult* theHitResult)
+@@ -4881,6 +6781,49 @@ bool Board::MouseHitTestPlant(int x, int y, HitResult* theHitResult)
  	if (mCursorObject->mCursorType == CursorType::CURSOR_TYPE_COBCANNON_TARGET || mCursorObject->mCursorType == CursorType::CURSOR_TYPE_HAMMER)
  		return false;
  
@@ -3775,7 +3795,7 @@ index a73314a..e4aa926 100644
  	Plant* aPlant;
  	aPlant = SpecialPlantHitTest(x, y);
  	if (aPlant && (aPlant->mSeedType == SEED_COBCANNON && aPlant->mState == PlantState::STATE_COBCANNON_READY || aPlant->mSeedType != SEED_COBCANNON))
-@@ -4890,8 +6813,6 @@ bool Board::MouseHitTestPlant(int x, int y, HitResult* theHitResult)
+@@ -4890,8 +6833,6 @@ bool Board::MouseHitTestPlant(int x, int y, HitResult* theHitResult)
  		return true;
  	}
  
@@ -3784,7 +3804,7 @@ index a73314a..e4aa926 100644
  	if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN)
  	{
  		aPlant = GetTopPlantAt(aGridX, aGridY, PlantPriority::TOPPLANT_ZEN_TOOL_ORDER);
-@@ -4906,8 +6827,8 @@ bool Board::MouseHitTestPlant(int x, int y, HitResult* theHitResult)
+@@ -4906,8 +6847,8 @@ bool Board::MouseHitTestPlant(int x, int y, HitResult* theHitResult)
  	}
  	else
  	{
@@ -3795,7 +3815,7 @@ index a73314a..e4aa926 100644
  		{
  			if (GetTopPlantAt(aGridX, aGridY, PlantPriority::TOPPLANT_ONLY_PUMPKIN))
  			{
-@@ -4972,6 +6893,17 @@ bool Board::MouseHitTest(int x, int y, HitResult* theHitResult)
+@@ -4972,6 +6913,17 @@ bool Board::MouseHitTest(int x, int y, HitResult* theHitResult)
  		return true;
  	}
  
@@ -3813,7 +3833,7 @@ index a73314a..e4aa926 100644
  	if (mCursorObject->mCursorType == CursorType::CURSOR_TYPE_NORMAL || mCursorObject->mCursorType == CursorType::CURSOR_TYPE_HAMMER 
  #ifdef _DS_MINIGAMES
  		|| 
-@@ -5206,10 +7138,24 @@ void Board::MouseDown(int x, int y, int theClickCount)
+@@ -5206,10 +7158,24 @@ void Board::MouseDown(int x, int y, int theClickCount)
  	if (mApp->IsScreenSaver())
  		return;
  
@@ -3838,7 +3858,7 @@ index a73314a..e4aa926 100644
  	/*if (theClickCount == -1) {
  		if (mCursorObject->mCursorType != CursorType::CURSOR_TYPE_SHOVEL) {
  			mCursorObject->mCursorType = CursorType::CURSOR_TYPE_SHOVEL;
-@@ -5225,6 +7171,21 @@ void Board::MouseDown(int x, int y, int theClickCount)
+@@ -5225,6 +7191,21 @@ void Board::MouseDown(int x, int y, int theClickCount)
  
  	HitResult aHitResult;
  	MouseHitTest(x, y, &aHitResult);
@@ -3860,7 +3880,7 @@ index a73314a..e4aa926 100644
  	if (mChallenge->MouseDown(x, y, theClickCount, &aHitResult))
  		return;
  
-@@ -5271,6 +7232,23 @@ void Board::MouseDown(int x, int y, int theClickCount)
+@@ -5271,6 +7252,23 @@ void Board::MouseDown(int x, int y, int theClickCount)
  	}
  
  	CursorType aCursor = mCursorObject->mCursorType;
@@ -3884,7 +3904,7 @@ index a73314a..e4aa926 100644
  	if (aHitResult.mObjectType == GameObjectType::OBJECT_TYPE_NONE)
  	{
  		if (aCursor == CURSOR_TYPE_COBCANNON_TARGET)
-@@ -5351,6 +7329,7 @@ void Board::MouseDown(int x, int y, int theClickCount)
+@@ -5351,6 +7349,7 @@ void Board::MouseDown(int x, int y, int theClickCount)
  //0x412330
  void Board::ClearCursor()
  {
@@ -3892,7 +3912,7 @@ index a73314a..e4aa926 100644
  	if (mApp->IsScreenSaver()) return;
  
  	if (mAdvice->mDuration > 0)
-@@ -5728,6 +7707,10 @@ void Board::SpawnZombiesFromSky()
+@@ -5728,6 +7727,10 @@ void Board::SpawnZombiesFromSky()
  //0x412CE0
  void Board::SpawnZombiesFromGraves()
  {
@@ -3903,7 +3923,7 @@ index a73314a..e4aa926 100644
  	if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_WAR_AND_PEAS || mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_WAR_AND_PEAS_2)
  		return;
  
-@@ -5742,13 +7725,25 @@ void Board::SpawnZombiesFromGraves()
+@@ -5742,13 +7745,25 @@ void Board::SpawnZombiesFromGraves()
  	}
  	
  	int aZombiePoints = GetGraveStonesCount();
@@ -3933,7 +3953,7 @@ index a73314a..e4aa926 100644
  		if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_GRAVE_DANGER && Rand(mNumWaves) > mCurrentWave)
  		{
  			continue;
-@@ -5858,7 +7853,7 @@ void Board::SpawnZombieWave()
+@@ -5858,7 +7873,7 @@ void Board::SpawnZombieWave()
  		}
  	}
  
@@ -3942,7 +3962,7 @@ index a73314a..e4aa926 100644
  	{
  		mRiseFromGraveCounter = 210;
  	}
-@@ -5868,11 +7863,15 @@ void Board::SpawnZombieWave()
+@@ -5868,11 +7883,15 @@ void Board::SpawnZombieWave()
  	}
  	mCurrentWave++;
  	mTotalSpawnedWaves++;
@@ -3958,7 +3978,7 @@ index a73314a..e4aa926 100644
  	Plant* aPlant = nullptr;
  	while (IteratePlants(aPlant))
  	{
-@@ -5884,13 +7883,30 @@ void Board::UpdateGameObjects()
+@@ -5884,13 +7903,30 @@ void Board::UpdateGameObjects()
  	{
  		aZombie->Update();
  	}
@@ -3992,7 +4012,7 @@ index a73314a..e4aa926 100644
  	Coin* aCoin = nullptr;
  	while (IterateCoins(aCoin))
  	{
-@@ -6044,7 +8060,8 @@ void Board::ZombiesWon(Zombie* theZombie)
+@@ -6044,7 +8080,8 @@ void Board::ZombiesWon(Zombie* theZombie)
  	aReanim->GetTrackInstanceByName("fullscreen")->mTrackColor = Color::Black;
  	aReanim->SetFramesForLayer("anim_screen");
  
@@ -4002,7 +4022,7 @@ index a73314a..e4aa926 100644
  }
  
  //0x4138D0
-@@ -6142,14 +8159,38 @@ void Board::UpdateSunSpawning()
+@@ -6142,14 +8179,38 @@ void Board::UpdateSunSpawning()
  		}
  	}
  
@@ -4048,7 +4068,7 @@ index a73314a..e4aa926 100644
  }
  
  //0x413C00
-@@ -6198,7 +8239,13 @@ void Board::UpdateZombieSpawning()
+@@ -6198,7 +8259,13 @@ void Board::UpdateZombieSpawning()
  	if (HasLevelAwardDropped())
  		return;
  
@@ -4063,7 +4083,7 @@ index a73314a..e4aa926 100644
  	{
  		mRiseFromGraveCounter--;
  		if (mRiseFromGraveCounter == 0)
-@@ -6247,6 +8294,23 @@ void Board::UpdateZombieSpawning()
+@@ -6247,6 +8314,23 @@ void Board::UpdateZombieSpawning()
  		}
  	}
  
@@ -4087,7 +4107,7 @@ index a73314a..e4aa926 100644
  	if (mChallenge->UpdateZombieSpawning())
  		return;
  
-@@ -6350,10 +8414,13 @@ void Board::UpdateIce()
+@@ -6350,10 +8434,13 @@ void Board::UpdateIce()
  			if (mIceTimer[aRow] == 0)
  			{
  				mIceMinX[aRow] = BOARD_ICE_START;
@@ -4101,7 +4121,7 @@ index a73314a..e4aa926 100644
  			}
  			else
  			{
-@@ -6433,9 +8500,10 @@ void Board::UpdateProgressMeter()
+@@ -6433,9 +8520,10 @@ void Board::UpdateProgressMeter()
  			aTotalWidth -= 12 * mNumWaves / aNumWavesPerFlag;  // 从每个旗帜波分割出 12 单位的长度
  		}
  
@@ -4115,7 +4135,7 @@ index a73314a..e4aa926 100644
  		if (aHasFlags)
  		{
  			int anExtraLength = mCurrentWave / aNumWavesPerFlag * 12;  // 归还已刷新的旗帜波分割的长度
-@@ -6621,14 +8689,54 @@ void Board::SetTutorialState(TutorialState theTutorialState)
+@@ -6621,14 +8709,54 @@ void Board::SetTutorialState(TutorialState theTutorialState)
  		break;
  	}
  
@@ -4172,7 +4192,7 @@ index a73314a..e4aa926 100644
  	{
  		float aMaxFogOffset = 1065.0f + 170 - LeftFogColumn() * 80.0f;
  		if (mApp->mGameScene == GameScenes::SCENE_LEVEL_INTRO)
-@@ -6650,8 +8758,28 @@ void Board::UpdateGame()
+@@ -6650,8 +8778,28 @@ void Board::UpdateGame()
  
  	mMainCounter++;
  	UpdateSunSpawning();
@@ -4201,7 +4221,7 @@ index a73314a..e4aa926 100644
  	if (mIceTrapCounter > 0)
  	{
  		mIceTrapCounter--;
-@@ -6695,6 +8823,24 @@ void Board::UpdateGame()
+@@ -6695,6 +8843,24 @@ void Board::UpdateGame()
  //0x415D40
  void Board::Update()
  {
@@ -4226,7 +4246,7 @@ index a73314a..e4aa926 100644
  	TodHesitationBracket aHesitation("Board::Update");
  
  	Widget::Update();
-@@ -6997,6 +9143,9 @@ bool Board::RowCanHaveZombies(int theRow)
+@@ -6997,6 +9163,9 @@ bool Board::RowCanHaveZombies(int theRow)
  	if (theRow < 0 || theRow >= MAX_GRID_SIZE_Y)
  		return false;
  
@@ -4236,7 +4256,7 @@ index a73314a..e4aa926 100644
  	return (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_RESODDED && theRow <= 4) || mPlantRow[theRow] != PlantRowType::PLANTROW_DIRT;
  }
  
-@@ -7005,41 +9154,127 @@ int Board::GetIceZPos(int theRow)
+@@ -7005,41 +9174,127 @@ int Board::GetIceZPos(int theRow)
  	return MakeRenderOrder(RenderLayer::RENDER_LAYER_GROUND, theRow, 2);
  }
  
@@ -4375,7 +4395,7 @@ index a73314a..e4aa926 100644
  	Image* aBgImage = nullptr;
  	switch (mBackground)
  	{
-@@ -7093,6 +9328,8 @@ void Board::DrawBackdrop(Graphics* g)
+@@ -7093,6 +9348,8 @@ void Board::DrawBackdrop(Graphics* g)
  		else
  		{
  			g->DrawImageF(aBgImage, -BOARD_OFFSET + WIDESCREEN_OFFSETX, WIDESCREEN_OFFSETY);
@@ -4384,7 +4404,7 @@ index a73314a..e4aa926 100644
  		}
  	}
  
-@@ -7103,7 +9340,9 @@ void Board::DrawBackdrop(Graphics* g)
+@@ -7103,7 +9360,9 @@ void Board::DrawBackdrop(Graphics* g)
  
  	if (StageHasPool())
  	{
@@ -4395,7 +4415,7 @@ index a73314a..e4aa926 100644
  	}
  
  	if (mTutorialState == TutorialState::TUTORIAL_LEVEL_1_PLANT_PEASHOOTER)
-@@ -7273,6 +9512,298 @@ static inline void AddUIRenderItem(RenderItem* theRenderList, int& theCurRenderI
+@@ -7273,6 +9532,298 @@ static inline void AddUIRenderItem(RenderItem* theRenderList, int& theCurRenderI
  	theCurRenderItem++;
  }
  
@@ -4694,7 +4714,7 @@ index a73314a..e4aa926 100644
  //0x416880
  void Board::DrawGameObjects(Graphics* g)
  {
-@@ -7280,14 +9811,45 @@ void Board::DrawGameObjects(Graphics* g)
+@@ -7280,14 +9831,45 @@ void Board::DrawGameObjects(Graphics* g)
  
  	RenderItem aRenderList[MAX_RENDER_ITEMS];
  	int aRenderItemCount = 0;
@@ -4741,7 +4761,7 @@ index a73314a..e4aa926 100644
  
  				if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN && aPlant->mPottedPlantIndex != -1)
  				{
-@@ -7327,6 +9889,9 @@ void Board::DrawGameObjects(Graphics* g)
+@@ -7327,6 +9909,9 @@ void Board::DrawGameObjects(Graphics* g)
  			else
  			{
  				AddGameObjectRenderItemZombie(aRenderList, aRenderItemCount, RenderObjectType::RENDER_ITEM_ZOMBIE, aZombie);
@@ -4751,7 +4771,7 @@ index a73314a..e4aa926 100644
  
  				if (aZombie->HasShadow())
  				{
-@@ -7422,7 +9987,10 @@ void Board::DrawGameObjects(Graphics* g)
+@@ -7422,7 +10007,10 @@ void Board::DrawGameObjects(Graphics* g)
  	}
  	for (int i = 0; i < MAX_GRID_SIZE_Y; i++)
  	{
@@ -4763,7 +4783,7 @@ index a73314a..e4aa926 100644
  		{
  			RenderItem& aRenderItem = aRenderList[aRenderItemCount];
  			aRenderItem.mRenderObjectType = RenderObjectType::RENDER_ITEM_ICE;
-@@ -7454,9 +10022,11 @@ void Board::DrawGameObjects(Graphics* g)
+@@ -7454,9 +10042,11 @@ void Board::DrawGameObjects(Graphics* g)
  		}
  
  		AddUIRenderItem(aRenderList, aRenderItemCount, RenderObjectType::RENDER_ITEM_BACKDROP, MakeRenderOrder(RenderLayer::RENDER_LAYER_UI_BOTTOM, 0, 0));
@@ -4776,7 +4796,7 @@ index a73314a..e4aa926 100644
  		AddUIRenderItem(aRenderList, aRenderItemCount, RenderObjectType::RENDER_ITEM_COIN_BANK, MakeRenderOrder(RenderLayer::RENDER_LAYER_COIN_BANK, 0, 0));
  		AddUIRenderItem(aRenderList, aRenderItemCount, RenderObjectType::RENDER_ITEM_TOP_UI, MakeRenderOrder(RenderLayer::RENDER_LAYER_UI_TOP, 0, 0));
  		AddUIRenderItem(aRenderList, aRenderItemCount, RenderObjectType::RENDER_ITEM_SCREEN_FADE, MakeRenderOrder(RenderLayer::RENDER_LAYER_SCREEN_FADE, 0, 0));
-@@ -7474,7 +10044,7 @@ void Board::DrawGameObjects(Graphics* g)
+@@ -7474,7 +10064,7 @@ void Board::DrawGameObjects(Graphics* g)
  		}
  		AddUIRenderItem(aRenderList, aRenderItemCount, RenderObjectType::RENDER_ITEM_DOOR_MASK, aZPos);
  	}
@@ -4785,7 +4805,7 @@ index a73314a..e4aa926 100644
  	{
  		AddUIRenderItem(aRenderList, aRenderItemCount, RenderObjectType::RENDER_ITEM_FOG, MakeRenderOrder(RenderLayer::RENDER_LAYER_FOG, 0, 0));
  	}
-@@ -7482,7 +10052,12 @@ void Board::DrawGameObjects(Graphics* g)
+@@ -7482,7 +10072,12 @@ void Board::DrawGameObjects(Graphics* g)
  	{
  		AddUIRenderItem(aRenderList, aRenderItemCount, RenderObjectType::RENDER_ITEM_STORM, MakeRenderOrder(RenderLayer::RENDER_LAYER_FOG, 0, 3));
  	}
@@ -4798,7 +4818,7 @@ index a73314a..e4aa926 100644
  
  	TodHesitationTrace("start sort");
  	std::sort(aRenderList, aRenderList + aRenderItemCount, RenderItemSortFunc);
-@@ -7493,6 +10068,29 @@ void Board::DrawGameObjects(Graphics* g)
+@@ -7493,6 +10088,29 @@ void Board::DrawGameObjects(Graphics* g)
  		RenderItem& aRenderItem = aRenderList[i];
  		switch (aRenderItem.mRenderObjectType)
  		{
@@ -4828,7 +4848,7 @@ index a73314a..e4aa926 100644
  		case RenderObjectType::RENDER_ITEM_PLANT:
  		{
  			Plant* aPlant = aRenderItem.mPlant;
-@@ -7539,6 +10137,19 @@ void Board::DrawGameObjects(Graphics* g)
+@@ -7539,6 +10157,19 @@ void Board::DrawGameObjects(Graphics* g)
  			if (aZombie->BeginDraw(g))
  			{
  				aZombie->Draw(g);
@@ -4848,7 +4868,7 @@ index a73314a..e4aa926 100644
  				aZombie->EndDraw(g);
  			}
  			break;
-@@ -7638,7 +10249,20 @@ void Board::DrawGameObjects(Graphics* g)
+@@ -7638,7 +10269,20 @@ void Board::DrawGameObjects(Graphics* g)
  		case RenderObjectType::RENDER_ITEM_PARTICLE:
  		{
  			TodParticleSystem* aParticle = aRenderItem.mParticleSytem;
@@ -4870,7 +4890,7 @@ index a73314a..e4aa926 100644
  			break;
  		}
  
-@@ -7655,6 +10279,7 @@ void Board::DrawGameObjects(Graphics* g)
+@@ -7655,6 +10299,7 @@ void Board::DrawGameObjects(Graphics* g)
  
  		case RenderObjectType::RENDER_ITEM_BACKDROP:
  			DrawBackdrop(g);
@@ -4878,7 +4898,7 @@ index a73314a..e4aa926 100644
  			break;
  
  		case RenderObjectType::RENDER_ITEM_DOOR_MASK:
-@@ -7666,6 +10291,8 @@ void Board::DrawGameObjects(Graphics* g)
+@@ -7666,6 +10311,8 @@ void Board::DrawGameObjects(Graphics* g)
  			break;
  		
  		case RenderObjectType::RENDER_ITEM_TOP_UI:
@@ -4887,7 +4907,7 @@ index a73314a..e4aa926 100644
  			DrawUITop(g);
  			break;
  			
-@@ -7728,6 +10355,8 @@ bool Board::HasProgressMeter()
+@@ -7728,6 +10375,8 @@ bool Board::HasProgressMeter()
  //0x417450
  bool Board::ProgressMeterHasFlags()
  {
@@ -4896,7 +4916,7 @@ index a73314a..e4aa926 100644
  	if (mApp->IsFirstTimeAdventureMode() && mLevel == 1 && mApp->mPlayerInfo->GetLevel() <= 4)
  		return false;
  
-@@ -8269,6 +10898,67 @@ void Board::DrawZenButtons(Graphics* g)
+@@ -8269,6 +10918,67 @@ void Board::DrawZenButtons(Graphics* g)
  	}
  }
  
@@ -4964,7 +4984,7 @@ index a73314a..e4aa926 100644
  //0x418B70
  void Board::DrawShovel(Graphics* g)
  {
-@@ -8278,6 +10968,7 @@ void Board::DrawShovel(Graphics* g)
+@@ -8278,6 +10988,7 @@ void Board::DrawShovel(Graphics* g)
  		{
  			Rect aShovelRect = GetShovelButtonRect();
  			g->DrawImage(Sexy::IMAGE_SHOVELBANK, aShovelRect.mX, aShovelRect.mY);
@@ -4972,7 +4992,7 @@ index a73314a..e4aa926 100644
  
  			if (mCursorObject->mCursorType != CursorType::CURSOR_TYPE_SHOVEL)
  			{
-@@ -8917,109 +11608,374 @@ void Board::ClearFogAroundPlant(Plant* thePlant, int theSize)
+@@ -8917,109 +11628,374 @@ void Board::ClearFogAroundPlant(Plant* thePlant, int theSize)
  				continue;
  			}
  
@@ -5419,7 +5439,7 @@ index a73314a..e4aa926 100644
  }
  
  void Board::DrawCover(Graphics* g)
-@@ -9043,6 +11999,74 @@ void Board::DrawCover(Graphics* g)
+@@ -9043,6 +12019,74 @@ void Board::DrawCover(Graphics* g)
  	g->PopState();
  }
  
@@ -5494,7 +5514,7 @@ index a73314a..e4aa926 100644
  void Board::DrawForeGround(Graphics* g)
  {
  	switch (mBackground)
-@@ -9056,6 +12080,33 @@ void Board::DrawForeGround(Graphics* g)
+@@ -9056,6 +12100,33 @@ void Board::DrawForeGround(Graphics* g)
  			g->DrawImageF(Sexy::IMAGE_NIGHT_POLE, mPoleX, WIDESCREEN_OFFSETY);
  			break;
  	}
@@ -5528,7 +5548,7 @@ index a73314a..e4aa926 100644
  }
  
  //0x41AA00
-@@ -9087,8 +12138,9 @@ void Board::DrawUITop(Graphics* g)
+@@ -9087,8 +12158,9 @@ void Board::DrawUITop(Graphics* g)
  		const int TORCHWOOD_RANGE = 125;
  
  		Plant* aPlant = nullptr;
@@ -5540,7 +5560,7 @@ index a73314a..e4aa926 100644
  
  			int centerX = aPlant->mX + 40;
  			int centerY = aPlant->mY + 40;
-@@ -9387,8 +12439,35 @@ void Board::DrawUITop(Graphics* g)
+@@ -9387,8 +12459,35 @@ void Board::DrawUITop(Graphics* g)
  		if (mAllowSpeedMod && !mLevelAwardSpawned && mApp->mGameMode != GameMode::GAMEMODE_TREE_OF_WISDOM)
  			DrawSpeed(g);
  #endif
@@ -5578,7 +5598,7 @@ index a73314a..e4aa926 100644
  	}
  	if (mStoreButton && (mApp->IsLastStand()
  #ifdef _DS_MINIGAMES
-@@ -9586,6 +12665,21 @@ void Board::DrawUITop(Graphics* g)
+@@ -9586,6 +12685,21 @@ void Board::DrawUITop(Graphics* g)
  		mCursorObject->EndDraw(g);
  	}
  
@@ -5600,7 +5620,7 @@ index a73314a..e4aa926 100644
  	mToolTip->Draw(g);
  	DrawDebugText(g);
  	DrawDebugObjectRects(g);
-@@ -9624,6 +12718,7 @@ void Board::Draw(Graphics* g)
+@@ -9624,6 +12738,7 @@ void Board::Draw(Graphics* g)
  	mDrawCount++;
  	g->Translate(mApp->mDDInterface->mWideScreenOffsetX, mApp->mDDInterface->mWideScreenOffsetY);
  	DrawGameObjects(g);
@@ -5608,7 +5628,7 @@ index a73314a..e4aa926 100644
  	g->PopState();
  }
  
-@@ -9795,6 +12890,36 @@ void Board::DoTypingCheck(KeyCode theKey)
+@@ -9795,6 +12910,36 @@ void Board::DoTypingCheck(KeyCode theKey)
  //0x41B820
  void Board::KeyDown(KeyCode theKey)
  {
@@ -5645,7 +5665,7 @@ index a73314a..e4aa926 100644
  	DoTypingCheck(theKey);
  
  #ifdef _HAS_HEALTHBAR_TOGGLE
-@@ -10584,6 +13709,7 @@ void Board::KeyChar(SexyChar theChar)
+@@ -10584,6 +13729,7 @@ void Board::KeyChar(SexyChar theChar)
  			}
  			mIceTimer[aRow] = 3000;
  			mIceMinX[aRow] = aPos;
@@ -5653,7 +5673,7 @@ index a73314a..e4aa926 100644
  		}
  
  		AddZombie(ZombieType::ZOMBIE_BOBSLED, Zombie::ZOMBIE_WAVE_DEBUG);
-@@ -10729,6 +13855,7 @@ void Board::ProcessDeleteQueue()
+@@ -10729,6 +13875,7 @@ void Board::ProcessDeleteQueue()
  		{
  			if (aZombie->mDead)
  			{
@@ -5661,7 +5681,7 @@ index a73314a..e4aa926 100644
  				mZombies.DataArrayFree(aZombie);
  			}
  		}
-@@ -10798,6 +13925,26 @@ bool Board::HasConveyorBeltSeedBank()
+@@ -10798,6 +13945,26 @@ bool Board::HasConveyorBeltSeedBank()
  //0x41BEE0
  int Board::GetNumSeedsInBank()
  {
@@ -5688,7 +5708,7 @@ index a73314a..e4aa926 100644
  	if (mApp->IsScaryPotterLevel())
  	{
  		return 1;
-@@ -10858,6 +14005,14 @@ int Board::GetNumSeedsInBank()
+@@ -10858,6 +14025,14 @@ int Board::GetNumSeedsInBank()
  	}
  
  	int aNumSeeds = mApp->mPlayerInfo->mPurchases[(int)StoreItem::STORE_ITEM_PACKET_UPGRADE] + 6;
@@ -5703,7 +5723,7 @@ index a73314a..e4aa926 100644
  	int aSeedsAvailable = mApp->GetSeedsAvailable();
  	return min(aNumSeeds, aSeedsAvailable);
  }
-@@ -10874,9 +14029,17 @@ bool Board::StageIsNight()
+@@ -10874,9 +14049,17 @@ bool Board::StageIsNight()
  		mBackground == BackgroundType::BACKGROUND_6;
  }
  
@@ -5721,7 +5741,7 @@ index a73314a..e4aa926 100644
  	if (mApp->IsWallnutBowlingLevel() ||
  		mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_POGO_PARTY ||
  		mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_BEGHOULED ||
-@@ -10934,6 +14097,12 @@ bool Board::StageHasFog()
+@@ -10934,6 +14117,12 @@ bool Board::StageHasFog()
  	return !mApp->IsStormyNightLevel() && mApp->mGameMode != GameMode::GAMEMODE_CHALLENGE_INVISIGHOUL && mBackground == BackgroundType::BACKGROUND_4_FOG;
  }
  
@@ -5734,7 +5754,7 @@ index a73314a..e4aa926 100644
  // GOTY @Patoke: inlined 0x41E669
  bool Board::StageIsDayWithoutPool() {
  	return mBackground == BackgroundType::BACKGROUND_1_DAY;
-@@ -10952,6 +14121,7 @@ int Board::LeftFogColumn()
+@@ -10952,6 +14141,7 @@ int Board::LeftFogColumn()
  	if (mLevel == 31)													return 6;
  	if (mLevel >= 32 && mLevel <= 36)									return 5;
  	if (mLevel >= 37 && mLevel <= 40)									return 4;
@@ -5742,7 +5762,7 @@ index a73314a..e4aa926 100644
  	TOD_ASSERT();
  
  	//unreachable();
-@@ -11002,15 +14172,18 @@ int Board::PlantingPixelToGridX(int theX, int theY, SeedType theSeedType)
+@@ -11002,15 +14192,18 @@ int Board::PlantingPixelToGridX(int theX, int theY, SeedType theSeedType)
  //0x41C320
  int Board::PlantingPixelToGridY(int theX, int theY, SeedType theSeedType)
  {
@@ -5763,7 +5783,7 @@ index a73314a..e4aa926 100644
  		{
  			return aGridY;
  		}
-@@ -11019,7 +14192,7 @@ int Board::PlantingPixelToGridY(int theX, int theY, SeedType theSeedType)
+@@ -11019,7 +14212,7 @@ int Board::PlantingPixelToGridY(int theX, int theY, SeedType theSeedType)
  		if (aGridYDown != aGridY)
  		{
  			Plant* aPlantDown = GetTopPlantAt(aGridX, aGridYDown, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
@@ -5772,7 +5792,7 @@ index a73314a..e4aa926 100644
  			{
  				return aGridYDown;
  			}
-@@ -11029,7 +14202,7 @@ int Board::PlantingPixelToGridY(int theX, int theY, SeedType theSeedType)
+@@ -11029,7 +14222,7 @@ int Board::PlantingPixelToGridY(int theX, int theY, SeedType theSeedType)
  		if (aGridYUp != aGridY)
  		{
  			Plant* aPlantUp = GetTopPlantAt(aGridX, aGridYUp, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
@@ -5781,7 +5801,7 @@ index a73314a..e4aa926 100644
  			{
  				return aGridYUp;
  			}
-@@ -11307,11 +14480,12 @@ bool Board::IterateZombies(Zombie*& theZombie)
+@@ -11307,11 +14500,12 @@ bool Board::IterateZombies(Zombie*& theZombie)
  }
  
  //0x41C950
@@ -5796,7 +5816,7 @@ index a73314a..e4aa926 100644
  		{
  			return true;
  		}
-@@ -11321,6 +14495,34 @@ bool Board::IteratePlants(Plant*& thePlant)
+@@ -11321,6 +14515,34 @@ bool Board::IteratePlants(Plant*& thePlant)
  	return false;
  }
  
@@ -5831,7 +5851,7 @@ index a73314a..e4aa926 100644
  //0x41C9B0
  bool Board::IterateProjectiles(Projectile*& theProjectile)
  {
-@@ -11416,6 +14618,8 @@ void Board::KillAllPlantsInRadius(int theX, int theY, int theRadius)
+@@ -11416,6 +14638,8 @@ void Board::KillAllPlantsInRadius(int theX, int theY, int theRadius)
  	Plant* aPlant = nullptr;
  	while (IteratePlants(aPlant))
  	{
@@ -5840,7 +5860,7 @@ index a73314a..e4aa926 100644
  		if (aPlant->mDead || aPlant->mOnBungeeState == PlantOnBungeeState::RISING_WITH_BUNGEE || aPlant->mBurnedCounter > 0 || !GetCircleRectOverlap(theX, theY, theRadius, aPlant->GetPlantRect()))
  			continue;
  
-@@ -11483,7 +14687,7 @@ void Board::KillAllPlantsInRadius(int theX, int theY, int theRadius)
+@@ -11483,7 +14707,7 @@ void Board::KillAllPlantsInRadius(int theX, int theY, int theRadius)
  unsigned int Board::SeedNotRecommendedForLevel(SeedType theSeedType)
  {
  	unsigned int aNotRec = 0;
@@ -5849,7 +5869,7 @@ index a73314a..e4aa926 100644
  	{
  		SetBit(aNotRec, NotRecommend::NOT_RECOMMENDED_NOCTURNAL, true);
  	}
-@@ -11495,7 +14699,7 @@ unsigned int Board::SeedNotRecommendedForLevel(SeedType theSeedType)
+@@ -11495,7 +14719,7 @@ unsigned int Board::SeedNotRecommendedForLevel(SeedType theSeedType)
  	{
  		SetBit(aNotRec, NotRecommend::NOT_RECOMMENDED_NEEDS_GRAVES, true);
  	}
@@ -5858,7 +5878,7 @@ index a73314a..e4aa926 100644
  	{
  		SetBit(aNotRec, NotRecommend::NOT_RECOMMENDED_NEEDS_FOG, true);
  	}
-@@ -11503,7 +14707,7 @@ unsigned int Board::SeedNotRecommendedForLevel(SeedType theSeedType)
+@@ -11503,7 +14727,7 @@ unsigned int Board::SeedNotRecommendedForLevel(SeedType theSeedType)
  	{
  		SetBit(aNotRec, NotRecommend::NOT_RECOMMENDED_NEEDS_ROOF, true);
  	}
@@ -5867,7 +5887,7 @@ index a73314a..e4aa926 100644
  	{
  		SetBit(aNotRec, NotRecommend::NOT_RECOMMENDED_ON_ROOF, true);
  	}
-@@ -11669,6 +14873,8 @@ void Board::DropLootPiece(int thePosX, int thePosY, int theDropFactor)
+@@ -11669,6 +14893,8 @@ void Board::DropLootPiece(int thePosX, int thePosY, int theDropFactor)
  //0x41D2C0
  bool Board::CanDropLoot()
  {
@@ -5876,7 +5896,7 @@ index a73314a..e4aa926 100644
  	return !mCutScene->ShouldRunUpsellBoard() && (!mApp->IsFirstTimeAdventureMode() /*|| mApp->mPlayerLevelRef > 4 && mLevel < 11*/ || mLevel >= 11);
  }
  
-@@ -11701,12 +14907,16 @@ Zombie* Board::GetBossZombie()
+@@ -11701,12 +14927,16 @@ Zombie* Board::GetBossZombie()
  }
  
  //0x41D3D0
@@ -5895,7 +5915,7 @@ index a73314a..e4aa926 100644
  		{
  			return aPlant;
  		}
-@@ -11774,9 +14984,20 @@ void Board::UpdateGridItems()
+@@ -11774,9 +15004,20 @@ void Board::UpdateGridItems()
  	GridItem* aGridItem = nullptr;
  	while (IterateGridItems(aGridItem))
  	{
@@ -5918,7 +5938,7 @@ index a73314a..e4aa926 100644
  		}
  
  		if (aGridItem->mGridItemType == GridItemType::GRIDITEM_CRATER && mApp->mGameScene == GameScenes::SCENE_PLAYING)
-@@ -11804,6 +15025,36 @@ bool Board::PlantingRequirementsMet(SeedType theSeedType)
+@@ -11804,6 +15045,36 @@ bool Board::PlantingRequirementsMet(SeedType theSeedType)
  	case SeedType::SEED_GLOOMSHROOM:		return CountPlantByType(SeedType::SEED_FUMESHROOM);
  	case SeedType::SEED_CATTAIL:			return CountEmptyPotsOrLilies(SeedType::SEED_LILYPAD);
  	case SeedType::SEED_WINTERMELON:		return CountPlantByType(SeedType::SEED_MELONPULT);
@@ -5955,7 +5975,7 @@ index a73314a..e4aa926 100644
  	case SeedType::SEED_GOLD_MAGNET:		return CountPlantByType(SeedType::SEED_MAGNETSHROOM);
  	case SeedType::SEED_SPIKEROCK:			return CountPlantByType(SeedType::SEED_SPIKEWEED);
  	case SeedType::SEED_COBCANNON:			return HasValidCobCannonSpot();
-@@ -11814,8 +15065,9 @@ bool Board::PlantingRequirementsMet(SeedType theSeedType)
+@@ -11814,8 +15085,9 @@ bool Board::PlantingRequirementsMet(SeedType theSeedType)
  //0x41D8A0
  //0x41D8A0
  // GOTY @Patoke: 0x420670
@@ -5966,7 +5986,7 @@ index a73314a..e4aa926 100644
  	Zombie* aZombie = nullptr;
  	int aKilledZombies = 0; // @Patoke: implemented this
  	while (IterateZombies(aZombie))
-@@ -11837,7 +15089,7 @@ int Board::KillAllZombiesInRadius(int theRow, int theX, int theY, int theRadius,
+@@ -11837,7 +15109,7 @@ int Board::KillAllZombiesInRadius(int theRow, int theX, int theY, int theRadius,
  				}
  				else
  				{
@@ -5975,7 +5995,7 @@ index a73314a..e4aa926 100644
  				}
  
  				aKilledZombies++;
-@@ -11895,7 +15147,8 @@ void Board::RemoveParticleByType(ParticleEffect theEffectType)
+@@ -11895,7 +15167,8 @@ void Board::RemoveParticleByType(ParticleEffect theEffectType)
  //0x41DA90
  bool Board::PlantUsesAcceleratedPricing(SeedType theSeedType)
  {
@@ -5985,7 +6005,7 @@ index a73314a..e4aa926 100644
  }
  
  //0x41DAE0
-@@ -12132,6 +15385,11 @@ void Board::MovePlant(Plant* thePlant, int theGridX, int theGridY)
+@@ -12132,6 +15405,11 @@ void Board::MovePlant(Plant* thePlant, int theGridX, int theGridY)
  	if (!thePlant || thePlant && thePlant->mBurnedCounter > 0)
  		return;
  
@@ -5997,7 +6017,7 @@ index a73314a..e4aa926 100644
  	Plant* aTopPlantAtGrid = GetTopPlantAt(thePlant->mPlantCol, thePlant->mRow, PlantPriority::TOPPLANT_ONLY_UNDER_PLANT);
  	if (aTopPlantAtGrid)
  	{
-@@ -12230,4 +15488,601 @@ void Board::ButtonDepress(int theId)
+@@ -12230,4 +15508,601 @@ void Board::ButtonDepress(int theId)
  		}
  	}
  #endif
@@ -30473,7 +30493,7 @@ index c7fd21a..96701ea 100644
  	//aDuration = max(aTimer.GetDuration(), 0);
  	aTimer.Start();
  
-@@ -2857,7 +3537,20 @@ void LawnApp::LoadingThreadProc()
+@@ -2857,7 +3537,26 @@ void LawnApp::LoadingThreadProc()
  
  	//GetNumPreloadingTasks();
  	if (!IsParticleEditor())
@@ -30489,12 +30509,18 @@ index c7fd21a..96701ea 100644
 +				if (anId >= 0)
 +					mSoundManager->SetBaseVolume(anId, .82);
 +			}
++			for (int i = 0; i < 3; ++i)
++			{
++				int id = mSoundManager->LoadSound(StrFormat("extension/sounds/roof-fireworks/fall-%d", i));
++				mFireworkWhistles[i] = id;
++				if (id >= 0) mSoundManager->SetBaseVolume(id, .68);
++			}
 +		}
 +	}
  	TodHesitationTrace("finished loading");
  }
  
-@@ -2897,6 +3590,10 @@ void LawnApp::LoadingCompleted()
+@@ -2897,6 +3596,10 @@ void LawnApp::LoadingCompleted()
  		KillBoard();
  		ShowParticleEditor();
  	}
@@ -30505,7 +30531,7 @@ index c7fd21a..96701ea 100644
  	else
  	{
  		ShowGameSelector();
-@@ -3247,6 +3944,8 @@ void LawnApp::PlayFoleyPitch(FoleyType theFoleyType, float thePitch)
+@@ -3247,6 +3950,8 @@ void LawnApp::PlayFoleyPitch(FoleyType theFoleyType, float thePitch)
  //0x453670
  SexyString LawnApp::GetStageString(int theLevel)
  {
@@ -30514,7 +30540,7 @@ index c7fd21a..96701ea 100644
  	int aArea = ClampInt((abs(theLevel) - 1) / LEVELS_PER_AREA + 1, 1, ADVENTURE_AREAS + 1);
  	int aSub = abs(theLevel) - (aArea - 1) * LEVELS_PER_AREA;
  	SexyString aFormat;
-@@ -3379,7 +4078,7 @@ bool LawnApp::IsWallnutBowlingLevel()
+@@ -3379,7 +4084,7 @@ bool LawnApp::IsWallnutBowlingLevel()
  	if (mGameMode == GameMode::GAMEMODE_CHALLENGE_WALLNUT_BOWLING || mGameMode == GameMode::GAMEMODE_CHALLENGE_WALLNUT_BOWLING_2)
  		return true;
  
@@ -30523,7 +30549,7 @@ index c7fd21a..96701ea 100644
  }
  
  //0x453870
-@@ -3397,7 +4096,7 @@ bool LawnApp::IsWhackAZombieLevel()
+@@ -3397,7 +4102,7 @@ bool LawnApp::IsWhackAZombieLevel()
  	if (mGameMode == GameMode::GAMEMODE_CHALLENGE_WHACK_A_ZOMBIE)
  		return true;
  
@@ -30532,7 +30558,7 @@ index c7fd21a..96701ea 100644
  }
  
  //0x4538C0
-@@ -3406,7 +4105,7 @@ bool LawnApp::IsLittleTroubleLevel()
+@@ -3406,7 +4111,7 @@ bool LawnApp::IsLittleTroubleLevel()
  	if (mBoard == nullptr)
  		return false;
  
@@ -30541,7 +30567,7 @@ index c7fd21a..96701ea 100644
  }
  
  //0x4538F0
-@@ -3423,7 +4122,7 @@ bool LawnApp::IsScaryPotterLevel()
+@@ -3423,7 +4128,7 @@ bool LawnApp::IsScaryPotterLevel()
  	if (mBoard == nullptr)
  		return false;
  
@@ -30550,7 +30576,7 @@ index c7fd21a..96701ea 100644
  }
  
  //0x453920
-@@ -3435,7 +4134,7 @@ bool LawnApp::IsStormyNightLevel()
+@@ -3435,7 +4140,7 @@ bool LawnApp::IsStormyNightLevel()
  	if (mGameMode == GameMode::GAMEMODE_CHALLENGE_STORMY_NIGHT)
  		return true;
  
@@ -30559,7 +30585,7 @@ index c7fd21a..96701ea 100644
  }
  
  //0x453950
-@@ -3447,7 +4146,7 @@ bool LawnApp::IsBungeeBlitzLevel()
+@@ -3447,7 +4152,7 @@ bool LawnApp::IsBungeeBlitzLevel()
  	if (mGameMode == GameMode::GAMEMODE_CHALLENGE_BUNGEE_BLITZ)
  		return true;
  
@@ -30568,7 +30594,7 @@ index c7fd21a..96701ea 100644
  }
  
  //0x453980
-@@ -3457,10 +4156,10 @@ bool LawnApp::IsMiniBossLevel()
+@@ -3457,10 +4162,10 @@ bool LawnApp::IsMiniBossLevel()
  		return false;
  
  	return
@@ -30583,7 +30609,7 @@ index c7fd21a..96701ea 100644
  }
  
  //0x4539D0
-@@ -3472,7 +4171,7 @@ bool LawnApp::IsFinalBossLevel()
+@@ -3472,7 +4177,7 @@ bool LawnApp::IsFinalBossLevel()
  	if (mGameMode == GameMode::GAMEMODE_CHALLENGE_FINAL_BOSS)
  		return true;
  
@@ -30592,7 +30618,7 @@ index c7fd21a..96701ea 100644
  }
  
  //0x453A00
-@@ -3581,12 +4280,15 @@ SeedType LawnApp::GetAwardSeedForLevel(int theLevel)
+@@ -3581,12 +4286,15 @@ SeedType LawnApp::GetAwardSeedForLevel(int theLevel)
  //0x453AC0
  int LawnApp::GetSeedsAvailable()
  {
@@ -30609,7 +30635,7 @@ index c7fd21a..96701ea 100644
  		return maxPlants;
  	}
  
-@@ -3597,6 +4299,128 @@ int LawnApp::GetSeedsAvailable()
+@@ -3597,6 +4305,128 @@ int LawnApp::GetSeedsAvailable()
  //0x453B20
  bool LawnApp::HasSeedType(SeedType theSeedType)
  {
@@ -30738,7 +30764,7 @@ index c7fd21a..96701ea 100644
  	if (IsTrialStageLocked() && theSeedType >= SeedType::SEED_JALAPENO)
  		return false;
  
-@@ -3651,6 +4475,151 @@ bool LawnApp::SeedTypeAvailable(SeedType theSeedType)
+@@ -3651,6 +4481,151 @@ bool LawnApp::SeedTypeAvailable(SeedType theSeedType)
  	return HasSeedType(theSeedType);
  }
  
@@ -30890,7 +30916,7 @@ index c7fd21a..96701ea 100644
  //0x453C30
  Reanimation* LawnApp::AddReanimation(float theX, float theY, int theRenderOrder, ReanimationType theReanimationType)
  {
-@@ -3716,6 +4685,13 @@ void LawnApp::RemoveParticle(ParticleSystemID theParticleID)
+@@ -3716,6 +4691,13 @@ void LawnApp::RemoveParticle(ParticleSystemID theParticleID)
  //0x453D20
  bool LawnApp::AdvanceCrazyDaveText()
  {
@@ -30904,7 +30930,7 @@ index c7fd21a..96701ea 100644
  	std::string aMessageName = StrFormat("[CRAZY_DAVE_%d]", mCrazyDaveMessageIndex + 1).c_str();
  	if (!TodStringListExists(aMessageName))
  	{
-@@ -3729,6 +4705,9 @@ bool LawnApp::AdvanceCrazyDaveText()
+@@ -3729,6 +4711,9 @@ bool LawnApp::AdvanceCrazyDaveText()
  //0x453DC0
  SexyString LawnApp::GetCrazyDaveText(int theMessageIndex)
  {
@@ -30914,7 +30940,7 @@ index c7fd21a..96701ea 100644
  	SexyString aMessage = StrFormat(_S("[CRAZY_DAVE_%d]"), theMessageIndex);
  	aMessage = TodReplaceString(aMessage, _S("{PLAYER_NAME}"), mPlayerInfo->mName);
  	aMessage = TodReplaceString(aMessage, _S("{MONEY}"), GetMoneyString(mPlayerInfo->mCoins));
-@@ -3815,7 +4794,7 @@ bool LawnApp::HasFinishedAdventure()
+@@ -3815,7 +4800,7 @@ bool LawnApp::HasFinishedAdventure()
  //0x454190
  bool LawnApp::IsFirstTimeAdventureMode()
  {
@@ -30923,7 +30949,7 @@ index c7fd21a..96701ea 100644
  }
  
  //0x4541B0
-@@ -4312,7 +5291,7 @@ void LawnApp::DrawCrazyDave(Graphics* g)
+@@ -4312,7 +5297,7 @@ void LawnApp::DrawCrazyDave(Graphics* g)
  		TodDrawStringWrapped(g, aBubbleText, aRect, FONT_BRIANNETOD16, Color::Black, DrawStringJustification::DS_ALIGN_CENTER_VERTICAL_MIDDLE);
  		if (clickToContinue)
  		{
@@ -30932,7 +30958,7 @@ index c7fd21a..96701ea 100644
  		}
  	}
  
-@@ -4503,7 +5482,6 @@ void LawnApp::EnforceCursor()
+@@ -4503,7 +5488,6 @@ void LawnApp::EnforceCursor()
  	{
  		switch (mCursorNum)
  		{
@@ -30940,7 +30966,7 @@ index c7fd21a..96701ea 100644
  			case CURSOR_HAND: newCursor = mSDLHandCursor; break;
  			case CURSOR_DRAGGING: newCursor = mSDLDraggingCursor; break;
  			case CURSOR_TEXT: newCursor = mSDLTextCursor; break;
-@@ -4651,7 +5629,7 @@ SexyString LawnGetCurrentLevelName()
+@@ -4651,7 +5635,7 @@ SexyString LawnGetCurrentLevelName()
  		return _S("Not Playing");
  	}
  
@@ -30949,7 +30975,7 @@ index c7fd21a..96701ea 100644
  	{
  		return gLawnApp->GetStageString(gLawnApp->mBoard->mLevel);
  	}
-@@ -4888,4 +5866,4 @@ void LawnApp::DoMoreSettingsDialog()
+@@ -4888,4 +5872,4 @@ void LawnApp::DoMoreSettingsDialog()
  {
  	MoreSettingsDialog* aDialog = new MoreSettingsDialog(this);
  	AddDialog(Dialogs::DIALOG_MORESETTINGS, aDialog);
@@ -30995,7 +31021,7 @@ index da45155..674a34f 100644
  class ReanimatorCache;
  class ProfileMgr;
  class PlayerInfo;
-@@ -71,6 +77,98 @@ public:
+@@ -71,6 +77,99 @@ public:
  class LawnApp : public SexyApp
  {
  public:
@@ -31055,6 +31081,7 @@ index da45155..674a34f 100644
 +	Sexy::SharedImageRef mCandleKonjacBerries[4];
 +	Sexy::SharedImageRef mDreamLanternArt[5];
 +	int mDreamsongNoteSounds[7] = { -1, -1, -1, -1, -1, -1, -1 };
++	int mFireworkWhistles[3] = { -1, -1, -1 };
 +	Sexy::SharedImageRef mSunLilyStripes[MAX_SUN_LILIES];
 +	Sexy::SharedImageRef mChristmasOrnamentsImage;
 +	Sexy::SharedImageRef mChristmasStarImage;
@@ -31094,7 +31121,7 @@ index da45155..674a34f 100644
  	static SDL_Window*				mSDLWindow;
  	static SDL_Renderer*			mSDLRenderer;
  	static SDL_Cursor*				mSDLPointerCursor;
-@@ -83,6 +181,9 @@ public:
+@@ -83,6 +182,9 @@ public:
  
  public:
  	Board*							mBoard;											//+0x768
@@ -31104,7 +31131,7 @@ index da45155..674a34f 100644
  	TitleScreen*					mTitleScreen;									//+0x76C
  	GameSelector*					mGameSelector;									//+0x770
  	SeedChooserScreen*				mSeedChooserScreen;								//+0x774
-@@ -311,6 +412,7 @@ public:
+@@ -311,6 +413,7 @@ public:
  	void							CrazyDaveDie();
  	void							CrazyDaveStopTalking();
  	void							PreloadForUser();
@@ -31112,7 +31139,7 @@ index da45155..674a34f 100644
  	int								GetNumPreloadingTasks();
  	int								LawnMessageBox(int theDialogId, const SexyChar* theHeaderName, const SexyChar* theLinesName, const SexyChar* theButton1Name, const SexyChar* theButton2Name, int theButtonMode);
  	virtual void					EnforceCursor();
-@@ -394,4 +496,4 @@ extern bool gFastMo;  //0x6A9EAB
+@@ -394,4 +497,4 @@ extern bool gFastMo;  //0x6A9EAB
  extern bool gSlowMo;  //0x6A9EAA
  extern LawnApp* gLawnApp;  //0x6A9EC0
  extern int gSlowMoCounter;  //0x6A9EC4
@@ -31300,7 +31327,7 @@ diff --git a/assets/extension/properties/resources.xml b/assets/extension/proper
 index 2dbdb67..75caa0e 100644
 --- a/assets/extension/properties/resources.xml
 +++ b/assets/extension/properties/resources.xml
-@@ -1,5 +1,19 @@
+@@ -1,5 +1,20 @@
  <?xml version="1.0"?>
  <ResourceManifest>
 -    
@@ -31319,6 +31346,7 @@ index 2dbdb67..75caa0e 100644
 +        <SetDefaults path="extension/images/roof-fireworks" idprefix="IMAGE_FIREWORK_" />
 +        <Image id="SKY" path="sky" />
 +        <Image id="SPARKS" path="sparks" />
++        <Image id="GLOW" path="glow" />
 +    </Resources>
  </ResourceManifest>
 -        
