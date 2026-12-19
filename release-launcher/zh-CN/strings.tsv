@@ -1,6 +1,6 @@
 # 方括号内为资源键，其余为界面中的固定原文。使用 UTF-8，制表符分隔。
 Bee Orchid	蜂兰
-Click Bee Orchid, then click near a zombie to send her flower after it.	先点蜂兰，再点僵尸附近，派飞花追击。
+Click to aim. Each kill picks a random target in the nearby 3x3.	先点蜂兰再选目标。击杀后随机追击目标周围九格内的僵尸。
 Anthurium Radar	红掌
 Only one of this plant can be on the lawn.	这种植物全场只能种一株。
 Automatically aims artillery and directs idle Bee Orchids. Limit one.	自动指挥炮手和空闲的蜂兰。全场限一株。
@@ -600,7 +600,7 @@ Unlock Mistletoe Trellis first to buy Thorn Trellis.	先解锁槲寄生支架，
 Thorn Trellis upgrades a Trellis and hurts zombies that bite it.	把支架升级为荆棘支架，啃咬它的僵尸会受到伤害。
 Cotton	棉花
 Click a tile within two seconds to aim the blast. Wait too long and the firecracker lands at random.	种下后有两秒时间。点击一格，爆竹就会在那里炸开。来不及选，它会随机落下。
-Each plant commands one flower. Click the plant, then a spot. The flower chases the nearest zombie to that spot. Aim again to change targets.	每株蜂兰有一朵飞花。先点母株，再点场上任意位置，飞花就会追击离落点最近的僵尸。再次选点可改换目标。
+Click the plant, then a spot. Her flower tracks the nearest zombie to that spot. Each kill picks a random target in the 3x3 around the victim. Aim again to switch.	先点蜂兰，再点场地，飞花会追击离落点最近的僵尸。每次击杀后，在被击杀者周围九格内随机追击下一只。再次选点可改换目标。
 My eyes are up here. The pair you were watching never moved.	“我的眼睛在上面。”蜂兰眨了眨眼。你一直盯着的那一对，纹丝没动。
 Plant on an Umbrella Leaf. Click the base and choose a tile to guard a 3x3 area around it. Use the same base to send it elsewhere.	由叶子保护伞升级。点击底座，再点目标格，保护以该格为中心的九宫格。想换地方，仍然点击原来的底座。
 Click the mortar, then a tile. Empty tubes keep firing shoots there. Load up to three Bamboo Firecrackers. Each new aim fires one loaded shell.	点击竹炮，再选择目标格。空筒会持续向那里发射竹笋。把爆竹种在竹炮上，最多装三枚。每次重新瞄准会发射一枚已装填的爆竹。
