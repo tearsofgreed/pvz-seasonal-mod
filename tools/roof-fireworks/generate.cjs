@@ -2,7 +2,7 @@
 const fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib');
 const dest = path.resolve(__dirname, '../../current/art/roof-fireworks');
 const write = (name, data) => fs.writeFileSync(path.join(dest, name), data);
-const { max, min, abs, hypot, sin, exp, PI } = Math;
+const { max, min, abs, hypot, sin, exp } = Math;
 const bell = x => exp(-x*x);
 const clamp = x => max(0, min(1, x));
 const smooth = x => clamp(x)**2 * (3 - 2*clamp(x));
@@ -43,33 +43,41 @@ write('glow.png',Buffer.concat([Buffer.from('89504e470d0a1a0a','hex'),
     chunk('IHDR',Buffer.concat([u32(w),u32(h),Buffer.from([8,6,0,0,0])])),
     chunk('IDAT',zlib.deflateSync(rgba,{level:9})),chunk('IEND',Buffer.alloc(0))]));
 
-// A brief pressure swell, a bending resonant whistle and a turbulent air tail.
-// All variants end at contact. The game handles impact and interception separately.
-function whistle(index, high, low) {
-    const rate=44100, count=rate*.6, wav=Buffer.alloc(44+2*count);
+// CC0 field recording by Rudmer_Rotteveel, Freesound #336008.
+// The mono source stops before the report. Impact and interception are handled in game.
+const rate = 44100;
+function header(count) {
+    const wav=Buffer.alloc(44+2*count);
     wav.write('RIFF'); wav.writeUInt32LE(wav.length-8,4); wav.write('WAVEfmt ',8);
     wav.writeUInt32LE(16,16); wav.writeUInt16LE(1,20); wav.writeUInt16LE(1,22);
     wav.writeUInt32LE(rate,24); wav.writeUInt32LE(rate*2,28);
     wav.writeUInt16LE(2,32); wav.writeUInt16LE(16,34); wav.write('data',36);
     wav.writeUInt32LE(count*2,40);
-    let seed=9751+index, phase=0, fast=0, slow=0, flutter=0;
-    for (let i=0; i<count; ++i) {
-        const t=i/rate, u=i/count;
-        seed=(Math.imul(seed,1664525)+1013904223)>>>0;
-        const noise=seed/2147483648-1;
-        fast+=.46*(noise-fast); slow+=.14*(noise-slow); flutter+=.006*(noise-flutter);
-        const bend=high+(low-high)*u**1.38-210*bell(u/.10);
-        const hz=bend*(1+.009*sin(2*PI*(14+index)*t)+.043*flutter);
-        phase+=2*PI*hz/rate;
-        const tone=sin(phase)+.18*sin(phase*2+.32)+.052*sin(phase*3);
-        const air=(fast-slow)*(.30+.44*u);
-        const env=smooth(u/.135)*smooth((1-u)/.08)*(.56+.44*u);
-        const trill=.89+.07*sin(2*PI*(21+index*3)*t)+.27*flutter;
-        const sample=env*(tone*.35*trill+air*.51);
-        wav.writeInt16LE(Math.round(32767*sample),44+2*i);
-    }
-    write('fall-'+index+'.wav',wav);
+    return wav;
 }
-whistle(0,1690,540);
-whistle(1,1420,470);
-whistle(2,1920,660);
+const source = fs.readFileSync(path.join(__dirname, 'rocket-whistle.wav'));
+if (!source.subarray(0,44).equals(header(48510).subarray(0,44)) || source.length !== 44 + 2 * 48510)
+    throw new Error('Expected the 1.1 second mono 44.1 kHz PCM source');
+function whistle(index, start, speed) {
+    const count = rate * .6, wav = header(count);
+    const samples = new Float64Array(count);
+    let peak = 0, low = 0;
+    for (let i = 0; i < count; i++) {
+        const pos = start * rate + i * speed;
+        const j = Math.floor(pos), frac = pos - j;
+        const a = source.readInt16LE(44 + 2*j), b = source.readInt16LE(46 + 2*j);
+        const x = a + (b - a) * frac;
+        low += .05 * (x - low);
+        const fade = smooth(i / (rate*.018)) * smooth((count-1-i) / (rate*.034));
+        samples[i] = (x - low) * fade;
+        peak = max(peak, abs(samples[i]));
+    }
+    if (!peak) throw new Error('Silent rocket whistle');
+    for (let i = 0; i < count; i++)
+        wav.writeInt16LE(Math.round(32767 * .36 * samples[i] / peak), 44 + 2*i);
+    write('fall-'+index+'.wav', wav);
+}
+// Different sections retain the natural pitch and air fluctuations of the rocket.
+whistle(0, .015, .81);
+whistle(1, .095, .72);
+whistle(2, .525, .90);
