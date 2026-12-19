@@ -34002,7 +34002,7 @@ index 0000000..e445f7c
 +        {"Bouncy Toss", u8"弹跳投掷", u8"落地后向前弹一格，再造成 50% 伤害", false},
 +        {"Full Harvest", u8"满载而归", u8"每株每第 3 投同时砸向前、中、后三格", false},
 +        {"Long Cannon", u8"远程重炮", u8"每投一格伤害 +10%，溅射加宽，最多 8 格", false},
-+        {"Overload", u8"超重负荷", u8"作物变大，伤害 +150%，攻击间隔 +50%", false},
++        {"Overload", u8"超重负荷", u8"作物变大，伤害变为 5 倍，攻击间隔变为 2 倍", false},
 +        {"Aftershock", u8"余震", u8"首次落地 0.8 秒后，原地造成 50% 范围伤害", false},
 +        {"Ice Buildup", u8"积寒成冰", u8"同一目标累计受到 5 次冰系攻击后冻结 2 秒", false},
 +        {"Brittle Armor", u8"霜冻脆甲", u8"寒冷目标受伤 +25%，冻结时改为 +50%", false},
@@ -34072,7 +34072,7 @@ index 0000000..e445f7c
 +        g->SetColor(rim);
 +        TodDrawImageScaledF(g,name,193,y-name->mHeight*.25f,.5f,.5f);
 +        g->SetColor(cream);
-+        if (auto* kind = Render(PeaTrip::Count + (id==PeaTrip::Relay || id==PeaTrip::Split ? 1 : id>=PeaTrip::Chill ? 3 : id>=PeaTrip::Bounce ? 2 : 0),id>=PeaTrip::Power))
++        if (auto* kind = Render(PeaTrip::Count + (id==PeaTrip::Relay || id==PeaTrip::Split || id==PeaTrip::Overload ? 1 : id>=PeaTrip::Chill ? 3 : id>=PeaTrip::Bounce ? 2 : 0),id>=PeaTrip::Power))
 +        {
 +            g->SetColor(rim);
 +            TodDrawImageScaledF(g,kind,601,y-kind->mHeight*.20f,.40f,.40f);
@@ -34212,7 +34212,7 @@ index 0000000..e445f7c
 +    for (int id=0;id<Count;++id)
 +    {
 +        if (rank[id] && !prizes[id].repeatable) continue;
-+        // The legendary enters one draft in four while ordinary pea perks remain.
++        if (id==Overload && pults && (nl || !rank[Quake]) && Sexy::Rand(4)!=0) continue; // Quake follows Overload.
 +        if (id==Split && np && Sexy::Rand(4)!=0) continue;
 +        if (id==Relay && (!rank[Chill] || !rank[Extend] || (ni && Sexy::Rand(4)!=0))) continue;
 +        if (id<Power) general[ng++]=id;
@@ -34397,7 +34397,7 @@ index 0000000..e445f7c
 +            panel(Rect(149,513-rows*22,289,36+rows*22),gold,ink);
 +            for (int i = 0; i < Count; ++i) if (rank[i] && i!=Tickets && i!=Crate)
 +                label(i==Loyalty ? StrFormat("Loyalty Card  %d/4",paid) : i==Income ? StrFormat("Flag Income  +%d",25*rank[i]) :
-+                    SexyString(prizes[i].name),293,537-22*rows--,FONT_BRIANNETOD12,i==Relay || i==Split ? Color(255,146,55) : i>=Chill ? Color(127,255,230) : i>=Bounce ? Color(117,210,255) : i<Power ? gold : lime);
++                    SexyString(prizes[i].name),293,537-22*rows--,FONT_BRIANNETOD12,i==Relay || i==Split || i==Overload ? Color(255,146,55) : i>=Chill ? Color(127,255,230) : i>=Bounce ? Color(117,210,255) : i<Power ? gold : lime);
 +            label(perkRolls ? StrFormat("Free flag perk x%d",perkRolls) : notice ? _S("Not enough sun!") : StrFormat("Flags: %d   /   Wave %d of 24",flags,b.mCurrentWave),293,537,FONT_BRIANNETOD12,cream);
 +        }
 +        g->PopState();
@@ -34414,7 +34414,7 @@ index 0000000..e445f7c
 +
 +            Rect r=TripRow(i);
 +            bool hover=r.Contains(mx,my) || TripSlot(i).Contains(mx,my);
-+            Color rim=special && (id==Relay || id==Split) ? Color(255,146,55) : special && id>=Chill ? Color(127,255,230) : special && id>=Bounce ? Color(117,210,255) : special && id<Power ? gold : lime;
++            Color rim=special && (id==Relay || id==Split || id==Overload) ? Color(255,146,55) : special && id>=Chill ? Color(127,255,230) : special && id>=Bounce ? Color(117,210,255) : special && id<Power ? gold : lime;
 +            g->SetColor(hover ? Color(65,88,31,250) : Color(31,24,18,235));
 +            g->FillRect(r);
 +            g->SetColor(rim); g->FillRect(r.mX,r.mY,4,r.mHeight);
@@ -34604,7 +34604,7 @@ index 0000000..e445f7c
 +    auto& state = throwers[&plant];
 +    bool full = rank[Harvest] && ++state.count == 3;
 +    if (full) state.count = 0;
-+    if (rank[Overload]) plant.mLaunchCounter += plant.mLaunchRate/2;
++    if (rank[Overload]) plant.mLaunchCounter += plant.mLaunchRate;
 +    Board& b = *p.mBoard;
 +    // The native arc uses a 120-tick lead. Keep that arc for each of the three landing points.
 +    auto arm = [&](Projectile& shot)
@@ -34616,7 +34616,7 @@ index 0000000..e445f7c
 +        int cells = rank[Siege] ? ClampInt(int(shot.mVelX*120.f/80.f + .5f),0,8) : 0;
 +        c.radius = cells * 10;
 +        int base = shot.GetProjectileDef().mDamage;
-+        shot.mDamageOverride = base * (c.heavy ? 5 : 2) * (10+cells) / 20;
++        shot.mDamageOverride = base * (c.heavy ? 5 : 1) * (10+cells) / 10;
 +    };
 +    arm(p);
 +    if (!full) return;
