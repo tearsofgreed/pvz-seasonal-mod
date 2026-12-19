@@ -332,12 +332,15 @@ namespace AdventureEditor
             };
             RebuildRoute(testLevel ?? project.ModLevels[AdventureProject.LockedCount + 1]);
             status.Text = "点击「保存并试玩」进入独立测试档";
-            if (testLevel == null && run.Count == 21)
+            if (testLevel == null && run.Count == 20)
             {
                 try
                 {
                     string code = File.Exists(Bookmark) ? File.ReadAllText(Bookmark).Trim() : "";
-                    position = code == "done" ? run.Count : Math.Max(0, run.FindIndex(r => r.Code == code));
+                    // Earlier bookmarks used the six-level chapter's display number.
+                    if (code.StartsWith("6-") && code.Length == 3 && code[2] >= '2' && code[2] <= '6')
+                        code = "6-" + (code[2] - '1');
+                    position = code == "done" ? run.Count : Math.Max(0, run.FindIndex(r => r.Code == code || r.Custom.Id.ToString(CultureInfo.InvariantCulture) == code));
                     UpdateRun();
                     SelectRunLevel();
                     Shown += delegate { SelectRunLevel(); };
@@ -377,7 +380,7 @@ namespace AdventureEditor
             if (target < run.Count && !Save(true)) return;
             try
             {
-                File.WriteAllText(Bookmark, target == run.Count ? "done" : run[target].Code);
+                File.WriteAllText(Bookmark, target == run.Count ? "done" : run[target].Custom.Id.ToString(CultureInfo.InvariantCulture));
                 position = target;
                 UpdateRun();
                 SelectRunLevel();
@@ -487,13 +490,13 @@ namespace AdventureEditor
             {
                 run.Clear();
                 foreach (int chapter in new[] { 6, 7, 8, 9 })
-                    for (int number = 1; number <= (chapter == 6 ? 6 : 5); number++)
+                    for (int number = 1; number <= 5; number++)
                     {
                         string code = chapter + "-" + number;
                         var row = display.FirstOrDefault(r => r.Code == code && r.Custom != null);
                         if (row != null) run.Add(row);
                     }
-                if (run.Count == 21) UpdateRun();
+                if (run.Count == 20) UpdateRun();
                 else
                 {
                     runLabel.Text = "前四章关卡不完整 · 暂停续测";

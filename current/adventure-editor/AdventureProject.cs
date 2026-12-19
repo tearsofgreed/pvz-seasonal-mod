@@ -199,8 +199,8 @@ namespace AdventureEditor
                     string prefix = anchor == 0 ? "0" : Catalog.NativeCode(anchor);
                     order++;
                     string code = prefix + "+" + order;
-                    if (level.Id >= 6001 && level.Id <= 6006)
-                        code = "6-" + (level.Id - 6000);
+                    if (level.Id >= 6002 && level.Id <= 6006)
+                        code = "6-" + (level.Id - 6001);
                     else if (level.Id >= FirstUndeadSlot && level.Id <= LastUndeadSlot)
                         code = "8-" + (level.Id - FirstUndeadSlot + 1);
                     else if (level.Id >= FirstEasterSlot && level.Id <= LastEasterSlot)
@@ -223,7 +223,7 @@ namespace AdventureEditor
 
         public Dictionary<int, string> GetEarlierPlantUnlocks(Level target)
         {
-            var sources = new Dictionary<int, string> { { 0, "开局" } };
+            var sources = new Dictionary<int, string> { { 0, "开局" }, { 128, "6-1 戴夫赠送" } };
             foreach (var row in GetRoute())
             {
                 if (row.Custom == target) break;
@@ -235,7 +235,7 @@ namespace AdventureEditor
         public Dictionary<Level, string> GetRewardConflicts()
         {
             var conflicts = new Dictionary<Level, string>();
-            var sources = new Dictionary<int, string> { { 0, "开局" } };
+            var sources = new Dictionary<int, string> { { 0, "开局" }, { 128, "6-1 戴夫赠送" } };
             foreach (var row in GetRoute())
             {
                 string source;
@@ -430,7 +430,7 @@ namespace AdventureEditor
 
                 if (level.Id == 6006 && level.Waves.Any(w => w.Any(s => s.Zombie == 109)) &&
                     (!level.HasDragonFinale || level.Waves.Take(level.Waves.Count - 3).Any(w => w.Any(s => s.Zombie == 109))))
-                    throw new InvalidDataException("6-6 的舞龙首领需要在末三波各单独放 1 队舞龙。前面的普通波次请勿放入舞龙。");
+                    throw new InvalidDataException("6-5 的舞龙首领需要在末三波各单独放 1 队舞龙。前面的普通波次请勿放入舞龙。");
                 for (int index = 0; index < level.Waves.Count; index++)
                 {
                     var wave = level.Waves[index];

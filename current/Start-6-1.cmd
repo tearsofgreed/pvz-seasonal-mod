@@ -2,6 +2,6 @@
 setlocal
 set "PSModulePath="
 set "PVZ_ADVENTURE_FILE=%~dp0adventure-editor\adventure-levels.tsv"
-set "PVZ_ADVENTURE_PREVIEW=6001"
+set "PVZ_ADVENTURE_PREVIEW=6002"
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0Build-EasterEggPult.ps1" -Action Play
 if errorlevel 1 pause
