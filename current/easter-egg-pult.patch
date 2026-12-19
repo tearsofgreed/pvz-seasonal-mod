@@ -33570,7 +33570,7 @@ diff --git a/Lawn/Widget/StoreScreen.cpp b/Lawn/Widget/StoreScreen.cpp
      if (mApp->mWidgetManager->mOverWidget)
 diff --git a/Lawn/PeaTrip.h b/Lawn/PeaTrip.h
 new file mode 100644
-index 0000000..e7e7a21
+index 0000000..89ec364
 --- /dev/null
 +++ b/Lawn/PeaTrip.h
 @@ -0,0 +1,65 @@
@@ -33600,7 +33600,7 @@ index 0000000..e7e7a21
 +    bool open = false;
 +    static bool Family(SeedType seed);
 +    static bool Pult(SeedType seed);
-+    bool HasPeas(Board& b, bool pults = false) const;
++    void Draft(Board& b);
 +    struct Thrower { int count = 0; bool charged = false; };
 +    struct Crop
 +    {
@@ -33641,10 +33641,10 @@ index 0000000..e7e7a21
 +};
 diff --git a/Lawn/PeaTrip.inl b/Lawn/PeaTrip.inl
 new file mode 100644
-index 0000000..23ed98e
+index 0000000..bbdabff
 --- /dev/null
 +++ b/Lawn/PeaTrip.inl
-@@ -0,0 +1,683 @@
+@@ -0,0 +1,694 @@
 +﻿// Included once by Board.cpp. Everything in this run is owned by the board.
 +#include <SDL3_ttf/SDL_ttf.h>
 +
@@ -33751,20 +33751,6 @@ index 0000000..23ed98e
 +    return seed==SEED_CABBAGEPULT || seed==SEED_KERNELPULT || seed==SEED_MELONPULT || seed==SEED_WINTERMELON;
 +}
 +
-+bool PeaTrip::HasPeas(Board& b, bool pults) const
-+{
-+    auto matches = pults ? Pult : Family;
-+    for (int i=0; i<b.mSeedBank->mNumPackets; ++i)
-+    {
-+        const auto& p = b.mSeedBank->mSeedPackets[i];
-+        if (matches(p.mPacketType==SEED_IMITATER ? p.mImitaterType : p.mPacketType)) return true;
-+    }
-+    Plant* plant = nullptr;
-+    while (b.IteratePlants(plant))
-+        if (!plant->mDead && matches(plant->mSeedType)) return true;
-+    return false;
-+}
-+
 +int PeaTrip::Copies(int slot) const
 +{
 +    if (!rank[Pair] || Triple() || special) return 1;
@@ -33851,17 +33837,42 @@ index 0000000..23ed98e
 +    --perkRolls;
 +    b.RefreshSeedPacketFromCursor();
 +    special = true;
++    Draft(b);
++    ++rolls;
++    ShowRoll(b);
++}
++
++void PeaTrip::Draft(Board& b)
++{
 +    int general[Count], pea[Count], lob[Count], ng=0, np=0, nl=0;
-+    const bool hasPults = HasPeas(b,true);
-+    const bool hasPeas = HasPeas(b);
++    // One vote per equipped packet, independent of stock and plant price.
++    int peas = 0, pults = 0;
++    for (int i=0; i<b.mSeedBank->mNumPackets; ++i)
++    {
++        const auto& p = b.mSeedBank->mSeedPackets[i];
++        auto seed = p.mPacketType==SEED_IMITATER ? p.mImitaterType : p.mPacketType;
++        peas += Family(seed);
++        pults += Pult(seed);
++    }
++    // Only consult surviving plants if the new deck has neither family.
++    if (!peas && !pults)
++    {
++        Plant* plant = nullptr;
++        while (b.IteratePlants(plant))
++        {
++            if (plant->mDead) continue;
++            if (Family(plant->mSeedType)) peas = 1;
++            if (Pult(plant->mSeedType)) pults = 1;
++        }
++    }
 +    for (int id=0;id<Count;++id)
 +    {
 +        if (rank[id] && !prizes[id].repeatable) continue;
 +        // The legendary enters one draft in four while ordinary pea perks remain.
 +        if (id==Split && np && Sexy::Rand(4)!=0) continue;
 +        if (id<Power) general[ng++]=id;
-+        else if (id>=Bounce) { if (hasPults) lob[nl++]=id; }
-+        else if (hasPeas) pea[np++]=id;
++        else if (id>=Bounce) { if (pults) lob[nl++]=id; }
++        else if (peas) pea[np++]=id;
 +    }
 +    // Always offer a general perk.
 +    auto pick = [](int* pool,int& size)
@@ -33872,21 +33883,21 @@ index 0000000..23ed98e
 +        return id;
 +    };
 +    choices[0]=pick(general,ng);
-+    if (np && nl)
++    // Guarantee a specialist if available. The flexible slot also counts support
++    // packets and exhausted families as general. Draw distinct perks, then shuffle.
++    auto weighted = [&](bool flexible)
 +    {
-+        choices[1]=pick(pea,np);
-+        choices[2]=pick(lob,nl);
-+    }
-+    else
-+    {
-+        int* pool = nl ? lob : pea;
-+        int& left = nl ? nl : np;
-+        choices[1]=left ? pick(pool,left) : pick(general,ng);
-+        choices[2]=Sexy::Rand(ng+left)<ng ? pick(general,ng) : pick(pool,left);
-+    }
++        int wp = np ? peas : 0;
++        int wl = nl ? pults : 0;
++        if (!wp && !wl) return pick(general,ng);
++        int draw = Sexy::Rand(flexible ? b.mSeedBank->mNumPackets : wp+wl);
++        if (draw < wp) return pick(pea,np);
++        if (draw < wp+wl) return pick(lob,nl);
++        return pick(general,ng);
++    };
++    choices[1]=weighted(false);
++    choices[2]=weighted(true);
 +    for (int i=2;i>0;--i) std::swap(choices[i],choices[Sexy::Rand(i+1)]);
-+    ++rolls;
-+    ShowRoll(b);
 +}
 +
 +void PeaTrip::Choose(Board& b, int slot)
