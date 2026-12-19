@@ -33540,7 +33540,7 @@ diff --git a/Lawn/Widget/StoreScreen.cpp b/Lawn/Widget/StoreScreen.cpp
      if (mApp->mWidgetManager->mOverWidget)
 diff --git a/Lawn/PeaTrip.h b/Lawn/PeaTrip.h
 new file mode 100644
-index 0000000..d5dd828
+index 0000000..7e6c5f1
 --- /dev/null
 +++ b/Lawn/PeaTrip.h
 @@ -0,0 +1,49 @@
@@ -33554,13 +33554,13 @@ index 0000000..d5dd828
 +struct PeaTrip
 +{
 +    static constexpr int Level = 92001;
-+    enum Perk { Tickets, Crate, Income, Loyalty, Pair, Power, Twin, Seek, Pierce, Split, Count };
++    enum Perk { Tickets, Crate, Income, Loyalty, Pair, Power, Twin, Seek, Pierce, Fan, Split, Count };
 +    struct Shot
 +    {
 +        int power = 100, through = 0, hits = 0;
 +        bool main = true, split = false, guided = false;
 +        unsigned int last[3]{};
-+        int lane = 0;
++        int lane = 0, crossX = 0, crossY = 0;
 +    };
 +    std::shared_ptr<PeaRollText> rollText;
 +    std::unordered_map<Projectile*, Shot> shots;
@@ -33591,14 +33591,14 @@ index 0000000..d5dd828
 +    void Fire(Projectile& p);
 +    bool Move(Projectile& p);
 +    bool Hit(Projectile& p);
-+    void Extra(Projectile& p, int offset);
++    void Extra(Projectile& p, int offset, int crossX = 0, int crossY = 0);
 +};
 diff --git a/Lawn/PeaTrip.inl b/Lawn/PeaTrip.inl
 new file mode 100644
-index 0000000..2aa720f
+index 0000000..9d4e8be
 --- /dev/null
 +++ b/Lawn/PeaTrip.inl
-@@ -0,0 +1,518 @@
+@@ -0,0 +1,533 @@
 +﻿// Included once by Board.cpp. Everything in this run is owned by the board.
 +#include <SDL3_ttf/SDL_ttf.h>
 +
@@ -33615,7 +33615,8 @@ index 0000000..2aa720f
 +        {"Twin Shot", u8"双倍火力", u8"每发多射一颗全伤害主弹", false},
 +        {"Homing Peas", u8"追踪豌豆", u8"向前追踪本行及相邻行的敌人", false},
 +        {"Pierce", u8"穿透豌豆", u8"最多命中 3 个目标，伤害 100% / 75% / 50%", false},
-+        {"Split Shot", u8"分裂豌豆", u8"主弹首次命中，向上下行各分裂一颗半伤害弹", false}
++        {"Fan Shot", u8"扇形火力", u8"每颗主弹向上下相邻行各加射一颗 40% 伤害弹", false},
++        {"Split Shot", u8"分裂豌豆", u8"主弹首次命中，向前后上下各分裂一颗半伤害弹", false}
 +    };
 +    static_assert(sizeof(prizes) / sizeof(*prizes) == PeaTrip::Count);
 +    const Rect tripLever(213,548,157,52);
@@ -33627,7 +33628,7 @@ index 0000000..2aa720f
 +struct PeaRollText
 +{
 +    TTF_Font* font = nullptr;
-+    std::array<std::unique_ptr<MemoryImage>, (PeaTrip::Count+1)*2> labels;
++    std::array<std::unique_ptr<MemoryImage>, (PeaTrip::Count+2)*2> labels;
 +    PeaRollText()
 +    {
 +        char windows[MAX_PATH]{};
@@ -33646,7 +33647,7 @@ index 0000000..2aa720f
 +    {
 +        auto& image = labels[2*id+int(title)];
 +        if (!font || image) return image.get();
-+        auto text = id==PeaTrip::Count ? (title ? u8"豌豆" : u8"通用") : (title ? prizes[id].title : prizes[id].effect);
++        auto text = id==PeaTrip::Count+1 ? u8"传奇" : id==PeaTrip::Count ? (title ? u8"豌豆" : u8"通用") : (title ? prizes[id].title : prizes[id].effect);
 +        auto* surface = TTF_RenderText_Blended(font,reinterpret_cast<const char*>(text),0,{255,255,255,255});
 +        if (!surface) return nullptr;
 +        auto* pixels = SDL_ConvertSurface(surface,SDL_PIXELFORMAT_ARGB8888);
@@ -33675,7 +33676,7 @@ index 0000000..2aa720f
 +        g->SetColor(rim);
 +        TodDrawImageScaledF(g,name,193,y-name->mHeight*.25f,.5f,.5f);
 +        g->SetColor(cream);
-+        if (auto* kind = Render(PeaTrip::Count,id>=PeaTrip::Power))
++        if (auto* kind = Render(PeaTrip::Count + (id==PeaTrip::Split),id>=PeaTrip::Power))
 +        {
 +            g->SetColor(rim);
 +            TodDrawImageScaledF(g,kind,601,y-kind->mHeight*.20f,.40f,.40f);
@@ -33779,10 +33780,12 @@ index 0000000..2aa720f
 +    for (int id=0;id<Count;++id)
 +    {
 +        if (rank[id] && !prizes[id].repeatable) continue;
++        // The legendary enters one draft in four while ordinary pea perks remain.
++        if (id==Split && np && Sexy::Rand(4)!=0) continue;
 +        if (id<Power) general[ng++]=id;
 +        else if (hasPeas) pea[np++]=id;
 +    }
-+    // Always offer a general perk. All five pea perks are independent.
++    // Always offer a general perk.
 +    auto pick = [](int* pool,int& size)
 +    {
 +        int pos=Sexy::Rand(size);
@@ -33873,7 +33876,7 @@ index 0000000..2aa720f
 +    {
 +        static const SeedType portraits[Count] = {
 +            SEED_MARIGOLD, SEED_PLANTERN, SEED_SUNFLOWER, SEED_WALLNUT, SEED_TWINSUNFLOWER,
-+            SEED_PEASHOOTER, SEED_REPEATER, SEED_SNOWPEA, SEED_GATLINGPEA, SEED_SPLITPEA
++            SEED_PEASHOOTER, SEED_REPEATER, SEED_SNOWPEA, SEED_GATLINGPEA, SEED_THREEPEATER, SEED_SPLITPEA
 +        };
 +        g->PushState();
 +        g->SetLinearBlend(true);
@@ -33944,7 +33947,7 @@ index 0000000..2aa720f
 +            panel(Rect(149,513-rows*22,289,36+rows*22),gold,ink);
 +            for (int i = 0; i < Count; ++i) if (rank[i] && i!=Tickets && i!=Crate)
 +                label(i==Loyalty ? StrFormat("Loyalty Card  %d/4",paid) : i==Income ? StrFormat("Flag Income  +%d",25*rank[i]) :
-+                    SexyString(prizes[i].name),293,537-22*rows--,FONT_BRIANNETOD12,i<Power ? gold : lime);
++                    SexyString(prizes[i].name),293,537-22*rows--,FONT_BRIANNETOD12,i==Split ? Color(255,146,55) : i<Power ? gold : lime);
 +            label(notice ? _S("Not enough sun!") : StrFormat("Flags: %d   /   Wave %d of 24",flags,b.mCurrentWave),293,537,FONT_BRIANNETOD12,cream);
 +        }
 +        g->PopState();
@@ -33961,7 +33964,7 @@ index 0000000..2aa720f
 +
 +            Rect r=TripRow(i);
 +            bool hover=r.Contains(mx,my) || TripSlot(i).Contains(mx,my);
-+            Color rim=special && id<Power ? gold : lime;
++            Color rim=special && id==Split ? Color(255,146,55) : special && id<Power ? gold : lime;
 +            g->SetColor(hover ? Color(65,88,31,250) : Color(31,24,18,235));
 +            g->FillRect(r);
 +            g->SetColor(rim); g->FillRect(r.mX,r.mY,4,r.mHeight);
@@ -34004,31 +34007,35 @@ index 0000000..2aa720f
 +    return best;
 +}
 +
-+void PeaTrip::Extra(Projectile& p, int offset)
++void PeaTrip::Extra(Projectile& p, int offset, int crossX, int crossY)
 +{
 +    Board& b = *p.mBoard;
-+    const bool fragment = offset!=0;
++    const bool fragment = crossX || crossY;
++    const bool twin = !fragment && !offset;
 +    int lane = p.mRow + offset;
 +    if (lane < 0 || lane >= 5 || b.mProjectiles.mSize + 64 >= b.mProjectiles.mMaxSize) return;
 +    auto type = p.mProjectileType == PROJECTILE_SNOWPEA ? PROJECTILE_SNOWPEA : PROJECTILE_PEA;
-+    auto* q = b.AddProjectile(static_cast<int>(p.mPosX) - (fragment ? 0 : (p.mMotionType==MOTION_BACKWARDS ? -1 : 1)*(rank[Power] ? 28 : 18)),
++    auto* q = b.AddProjectile(static_cast<int>(p.mPosX) - (!twin ? 0 : (p.mMotionType==MOTION_BACKWARDS ? -1 : 1)*(rank[Power] ? 28 : 18)),
 +        static_cast<int>(p.mPosY) + offset*9, p.mRenderOrder, p.mRow, type);
 +    q->mDamageRangeFlags = p.mDamageRangeFlags;
 +    q->mMotionType = p.mMotionType;
 +    q->mElevatedSourceRow = p.mElevatedSourceRow;
 +    Shot& s = shots[q];
-+    s.main = !fragment;
-+    s.power = fragment ? 50 : 100;
++    s.main = twin;
++    s.power = fragment ? 50 : twin ? 100 : 40;
 +    s.lane = lane;
-+    s.through = fragment ? 0 : 2 * rank[Pierce];
-+    s.guided = rank[Seek] && p.mMotionType != MOTION_BACKWARDS;
++    s.through = twin ? 2 * rank[Pierce] : 0;
++    s.guided = twin && rank[Seek] && p.mMotionType != MOTION_BACKWARDS;
 +    if (fragment)
 +    {
++        s.crossX = crossX;
++        s.crossY = crossY;
 +        s.split = true;
 +        const auto& parent = shots.at(&p);
 +        s.last[0] = parent.last[parent.hits - 1];
 +        s.hits = 1;
 +    }
++    if (twin && rank[Fan]) { Extra(*q,-1); Extra(*q,1); }
 +}
 +
 +void PeaTrip::Fire(Projectile& p)
@@ -34038,6 +34045,7 @@ index 0000000..2aa720f
 +    s.guided = rank[Seek] && p.mMotionType != MOTION_BACKWARDS;
 +    s.through = 2 * rank[Pierce];
 +    if (rank[Twin]) Extra(p,0);
++    if (rank[Fan]) { Extra(p,-1); Extra(p,1); }
 +}
 +
 +bool PeaTrip::Move(Projectile& p)
@@ -34046,7 +34054,7 @@ index 0000000..2aa720f
 +    if (found == shots.end()) return false;
 +    Board& b = *p.mBoard;
 +    auto& s = found->second;
-+    if (p.mProjectileAge > 400 || p.mPosX < -45 || p.mPosX > 880)
++    if (p.mProjectileAge > 400 || p.mPosX < -45 || p.mPosX > 880 || (s.crossY && (p.mPosY < 40 || p.mPosY > 570)))
 +    {
 +        p.Die();
 +        return true;
@@ -34072,7 +34080,12 @@ index 0000000..2aa720f
 +    }
 +    const float speed = rank[Power] ? .70f : 1.f;
 +    float dist = sqrtf(dx*dx + dy*dy);
-+    if (target)
++    if (s.crossX || s.crossY)
++    {
++        p.mPosX += s.crossX * 3.33f * speed;
++        p.mPosY += s.crossY * 3.33f * speed;
++    }
++    else if (target)
 +    {
 +        float k = 4.5f*speed / (std::max)(4.5f*speed, dist);
 +        p.mPosX += dx*k;
@@ -34107,8 +34120,10 @@ index 0000000..2aa720f
 +    if (rank[Split] && s.main && !s.split)
 +    {
 +        s.split = true;
-+        Extra(p,-1);
-+        Extra(p,1);
++        Extra(p,0,1,0);
++        Extra(p,0,-1,0);
++        Extra(p,0,0,-1);
++        Extra(p,0,0,1);
 +    }
 +    p.mTargetZombieID = ZombieID::ZOMBIEID_NULL;
 +    s.lane = p.mRow;
