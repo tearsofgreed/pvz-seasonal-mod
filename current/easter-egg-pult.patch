@@ -32594,7 +32594,7 @@ diff --git a/Lawn/DragonDance.cpp b/Lawn/DragonDance.cpp
 new file mode 100644
 --- /dev/null
 +++ b/Lawn/DragonDance.cpp
-@@ -0,0 +1,699 @@
+@@ -0,0 +1,655 @@
 +#include "DragonDance.h"
 +#include "RoofFireworks.h"
 +#include "../Sexy.TodLib/TodParticle.h"
@@ -32678,14 +32678,6 @@ new file mode 100644
 +        Place(d, z.mPosX + DriverOffset - 40);
 +        d.mRenderOrder = z.mRenderOrder - 1;
 +        d.mVelX = z.mVelX;
-+    }
-+
-+    // The campaign boss shares its encounter code with the endurance sandbox.
-+    bool FestivalBoss(const Zombie& z)
-+    {
-+        return z.mBoard && z.mBoard->mApp->mAdventureEditorLevel &&
-+            z.mBoard->mApp->mAdventureEditorLevel->mId == 6006 &&
-+            z.mFromWave >= 0 && z.mFromWave < 3 && DragonDance::Trial(*z.mBoard);
 +    }
 +
 +    void Retreat(Zombie& z, bool lostDriver)
@@ -32885,7 +32877,9 @@ new file mode 100644
 +
 +int DragonDance::FullHealth()
 +{
-+    return GetAdventureEditorPreviewId() == Preview ? 168000 : 4200;
++    if (GetAdventureEditorPreviewId() == Preview) return 168000;
++    const auto* level = gLawnApp ? gLawnApp->mAdventureEditorLevel : nullptr;
++    return level && level->mId == 6006 ? 16800 : 4200;
 +}
 +
 +bool DragonDance::Trial(const Board& b)
@@ -33017,32 +33011,20 @@ new file mode 100644
 +}
 +
 +
-+bool DragonDance::Hit(Zombie& target, int damage)
++bool DragonDance::Hit(Zombie& z, int damage)
 +{
-+    Zombie* f = Front(target);
-+    if (!f && target.mZombieType != ZOMBIE_DRAGON_DANCE) return false;
-+    Zombie& z = f ? *f : target;
-+    if (z.mPhaseCounter || damage <= 0) return true;
-+
-+    const int third = FullHealth() / 3;
-+    if (f)
-+    {
-+        target.mJustGotShotCounter = 18;
-+        target.mBodyHealth = (std::max)(0, target.mBodyHealth - damage);
-+        if (target.mBodyHealth > 89) return true;
-+        if (!FestivalBoss(z)) { Retreat(z, true); return true; }
-+        // A broken cab clears only the remainder of this colour's current segment.
-+        damage = (z.mBodyHealth - 1) % third + 1;
-+    }
-+    else if (FestivalBoss(z) && damage < FullHealth())
-+    {
-+        // Keep the mower's full-health hit intact. The cab always takes normal damage.
-+        const int divisor = z.mX + DriverOffset > BOARD_WIDTH - 20 ? 4 : 2;
-+        damage = (std::max)(1, damage / divisor);
-+    }
++    Zombie* f = Front(z);
++    if (!f && z.mZombieType != ZOMBIE_DRAGON_DANCE) return false;
++    if ((f ? f : &z)->mPhaseCounter || damage <= 0) return true;
 +    z.mJustGotShotCounter = 18;
-+    const int before = z.mBodyHealth;
-+    z.mBodyHealth = (std::max)(0, before - damage);
++    const int before=z.mBodyHealth;
++    z.mBodyHealth=(std::max)(0,before-damage);
++    if(f)
++    {
++        if(z.mBodyHealth<=89) Retreat(*f,true);
++        return true;
++    }
++    const int third = FullHealth() / 3;
 +    const bool trial=z.mBoard && Trial(*z.mBoard) && z.mFromWave>=0 && z.mFromWave<3;
 +    if(trial) z.mBoard->mDragonHealth[z.mFromWave]=z.mBodyHealth;
 +    if(!z.mBodyHealth)
@@ -33059,7 +33041,7 @@ new file mode 100644
 +    }
 +    else if(trial && ((before>2*third && z.mBodyHealth<=2*third) ||
 +                      (before>third && z.mBodyHealth<=third)))
-+        Retreat(z, f != nullptr);
++        Retreat(z,false);
 +    return true;
 +}
 +
@@ -33104,13 +33086,7 @@ new file mode 100644
 +        else
 +        {
 +            if (d->mJustGotShotCounter > 0) --d->mJustGotShotCounter;
-+            if (FestivalBoss(z))
-+            {
-+                // Close the long approach quickly, then settle at the normal crushing speed.
-+                const float approach = ClampFloat((z.mPosX - 400.f) / 80.f, 0.f, 1.f);
-+                z.mVelX = IceMachineSpeed((std::max)(400.f, z.mPosX)) * (1.f + .8f * approach);
-+            }
-+            else if (z.mPosX > 400) z.mVelX = IceMachineSpeed(z.mPosX);
++            if (z.mPosX > 400) z.mVelX = IceMachineSpeed(z.mPosX);
 +            Place(z,z.mPosX-z.mVelX);
 +            Sync(z,*d);
 +            z.CheckSquish(ATTACKTYPE_DRIVE_OVER);
@@ -33264,26 +33240,6 @@ new file mode 100644
 +        p.Part(head,106,96+joint(1)-rise*.5f-103*a,212,192,a,rise);
 +    for (int i=1;i<=last;++i)
 +        p.Part(Band,First+3+(i-1)*Pitch,119+joint(i),40,108,.003f*std::sin(3.8f*time-.85f*i));
-+
-+    if (live && d && z.mPhaseCounter == 0 && FestivalBoss(z) && z.mX + DriverOffset <= BOARD_WIDTH - 20)
-+    {
-+        // Keep the four corners outside the driver's face, following the roof slope.
-+        const int cx = DriverOffset, cy = int(floorY(cx) - 90);
-+        const int r = 25 + int(2 * std::sin(time * 6));
-+        g->PushState();
-+        for (int side : {-1, 1}) for (int end : {-1, 1})
-+        {
-+            const int x = cx + side * r, y = cy + end * r;
-+            const int left = x - (side > 0 ? 9 : 0), top = y - (end > 0 ? 9 : 0);
-+            g->SetColor(Color(67, 25, 8, 210));
-+            g->FillRect(left - 1, y - 1, 13, 4);
-+            g->FillRect(x - 1, top - 1, 4, 13);
-+            g->SetColor(Color(255, 233, 112));
-+            g->FillRect(left, y, 11, 2);
-+            g->FillRect(x, top, 2, 11);
-+        }
-+        g->PopState();
-+    }
 +
 +    if (live && t>0 && t<2.45f && z.mSummonCounter >= 0)
 +    {
