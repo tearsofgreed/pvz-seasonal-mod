@@ -33437,12 +33437,14 @@ diff --git a/Lawn/Widget/StoreScreen.cpp b/Lawn/Widget/StoreScreen.cpp
      if (mApp->mWidgetManager->mOverWidget)
 diff --git a/Lawn/PeaTrip.h b/Lawn/PeaTrip.h
 new file mode 100644
-index 0000000..7cc1391
+index 0000000..fdc8c73
 --- /dev/null
 +++ b/Lawn/PeaTrip.h
-@@ -0,0 +1,34 @@
+@@ -0,0 +1,37 @@
 +#pragma once
 +#include <array>
++#include <memory>
++struct PeaRollText;
 +class Board;
 +#include <unordered_map>
 +
@@ -33457,6 +33459,7 @@ index 0000000..7cc1391
 +        unsigned int last[5]{};
 +        int lane = 0;
 +    };
++    std::shared_ptr<PeaRollText> rollText;
 +    std::unordered_map<Projectile*, Shot> shots;
 +    std::array<int, Count> rank{};
 +    int choices[3]{-1,-1,-1};
@@ -33477,28 +33480,30 @@ index 0000000..7cc1391
 +};
 diff --git a/Lawn/PeaTrip.inl b/Lawn/PeaTrip.inl
 new file mode 100644
-index 0000000..bfbb85b
+index 0000000..98e06e2
 --- /dev/null
 +++ b/Lawn/PeaTrip.inl
-@@ -0,0 +1,415 @@
-+// Included once by Board.cpp. Everything in this run is owned by the board.
+@@ -0,0 +1,475 @@
++﻿// Included once by Board.cpp. Everything in this run is owned by the board.
++#include <SDL3_ttf/SDL_ttf.h>
++
 +namespace
 +{
-+    struct PeaPrize { const char* name; const char* top; const char* bottom; int cap; };
++    struct PeaPrize { const char* name; const decltype(u8'x')* title; const decltype(u8'x')* effect; int cap; };
 +    constexpr PeaPrize prizes[] = {
-+        {"Heavy Peas", "+25% base damage", "on every pea", 4},
-+        {"Quick Sprouts", "+15% firing speed", "for pea plants", 4},
-+        {"Bargain Seeds", "Pea plants cost", "10 less sun", 5},
-+        {"Fresh Soil", "Pea seed packets", "recharge 10% faster", 5},
-+        {"Twin Shot", "Fire twice as many", "full-power peas", 1},
-+        {"Homing Peas", "Track targets in", "neighboring lanes", 1},
-+        {"Pierce", "Hit up to 3 foes", "100 / 75 / 50%", 1},
-+        {"Fan Shot", "Two side shots", "at 40% power", 1},
-+        {"Ricochet", "Bounce twice", "at 70 / 40%", 1},
-+        {"Split Shot", "First hit spawns", "two half-power peas", 1},
-+        {"Pea Storm", "Each main shot adds", "two more full peas", 1},
-+        {"Sky Patrol", "Hunt across all rows", "even behind you", 1},
-+        {"Shatter", "Split on every hit", "and blast nearby foes", 1}
++        {"Heavy Peas", u8"重型豌豆", u8"每层增加 25% 基础伤害", 4},
++        {"Quick Sprouts", u8"快速射击", u8"每层提高 15% 攻速", 4},
++        {"Bargain Seeds", u8"种子折扣", u8"每层减少 10 阳光种植费", 5},
++        {"Fresh Soil", u8"肥沃土壤", u8"每层缩短 10% 种子冷却时间", 5},
++        {"Twin Shot", u8"双倍火力", u8"每次多射一颗全伤害主弹", 1},
++        {"Homing Peas", u8"追踪豌豆", u8"向前追踪本行及相邻行的敌人", 1},
++        {"Pierce", u8"穿透豌豆", u8"穿透 3 个目标，伤害 100% / 75% / 50%", 1},
++        {"Fan Shot", u8"扇形射击", u8"每颗主弹向上下行各加射一颗 40% 伤害弹", 1},
++        {"Ricochet", u8"弹射豌豆", u8"额外弹射两次，伤害依次为 70%、40%", 1},
++        {"Split Shot", u8"分裂豌豆", u8"主弹首次命中时向上下行各分裂一颗半伤害弹", 1},
++        {"Pea Storm", u8"豌豆风暴", u8"每次再多射两颗全伤害主弹", 1},
++        {"Sky Patrol", u8"全场巡猎", u8"追踪范围扩至全场，也能攻击身后敌人", 1},
++        {"Shatter", u8"碎裂爆破", u8"主弹每次命中都分裂，并伤害附近敌人", 1}
 +    };
 +    static_assert(sizeof(prizes) / sizeof(*prizes) == PeaTrip::Count);
 +    const Rect tripLever(213,548,157,52), tripHandle(581,162,60,131);
@@ -33506,6 +33511,64 @@ index 0000000..bfbb85b
 +    Rect TripSlot(int i) { return Rect(288+77*i,178,69,75); }
 +    Rect TripRow(int i) { return Rect(159,310+36*i,482,34); }
 +}
++
++// Only the revealed roll uses Chinese. Cache its 26 labels for this board.
++struct PeaRollText
++{
++    TTF_Font* font = nullptr;
++    std::array<std::unique_ptr<MemoryImage>, PeaTrip::Count*2> labels;
++    PeaRollText()
++    {
++        char windows[MAX_PATH]{};
++        if (GetWindowsDirectoryA(windows, MAX_PATH))
++        {
++            for (const char* file : {"/Fonts/msyhbd.ttc", "/Fonts/msyh.ttc", "/Fonts/simhei.ttf", "/Fonts/simsun.ttc"})
++            {
++                font = TTF_OpenFont((std::string(windows)+file).c_str(), 32.f);
++                if (font) break;
++            }
++        }
++        if (!font) font = TTF_OpenFont("zh-CN/NotoSansSC.ttf",32.f);
++    }
++    ~PeaRollText() { if (font) TTF_CloseFont(font); }
++    MemoryImage* Render(int id, bool title)
++    {
++        auto& image = labels[2*id+int(title)];
++        if (!font || image) return image.get();
++        auto text = title ? prizes[id].title : prizes[id].effect;
++        auto* surface = TTF_RenderText_Blended(font,reinterpret_cast<const char*>(text),0,{255,255,255,255});
++        if (!surface) return nullptr;
++        auto* pixels = SDL_ConvertSurface(surface,SDL_PIXELFORMAT_ARGB8888);
++        SDL_DestroySurface(surface);
++        if (!pixels) return nullptr;
++        std::vector<ulong> bits(pixels->w*pixels->h);
++        for (int row=0;row<pixels->h;++row)
++            memcpy(bits.data()+row*pixels->w,static_cast<const char*>(pixels->pixels)+row*pixels->pitch,pixels->w*sizeof(ulong));
++        image = std::make_unique<MemoryImage>(gSexyAppBase);
++        image->SetBits(bits.data(),pixels->w,pixels->h);
++        SDL_DestroySurface(pixels);
++        return image.get();
++    }
++    void Draw(Graphics* g,int id,int y,Color rim,Color cream)
++    {
++        auto* name = Render(id,true);
++        auto* effect = Render(id,false);
++        if (!name || !effect)
++        {
++            TodDrawString(g,prizes[id].name,193,y+5,FONT_BRIANNETOD12,rim,DS_ALIGN_LEFT);
++            return;
++        }
++        g->PushState();
++        g->SetColorizeImages(true);
++        g->SetLinearBlend(true);
++        g->SetColor(rim);
++        TodDrawImageScaledF(g,name,193,y-name->mHeight*.25f,.5f,.5f);
++        g->SetColor(cream);
++        float scale = (std::min)(.46f,311.f/effect->mWidth);
++        TodDrawImageScaledF(g,effect,281,y-effect->mHeight*scale*.5f,scale,scale);
++        g->PopState();
++    }
++};
 +
 +bool PeaTrip::Family(SeedType seed)
 +{
@@ -33721,8 +33784,8 @@ index 0000000..bfbb85b
 +            g->SetColor(rim); g->FillRect(r.mX,r.mY,4,r.mHeight);
 +            int baseline=r.mY+22;
 +            label(StrFormat("%d",i+1),177,baseline,FONT_BRIANNETOD12,cream);
-+            TodDrawString(g,prize.name,193,baseline,FONT_BRIANNETOD12,rim,DS_ALIGN_LEFT);
-+            label(StrFormat("%s %s",prize.top,prize.bottom),454,baseline,FONT_BRIANNETOD12,cream);
++            if (!rollText) rollText = std::make_shared<PeaRollText>();
++            rollText->Draw(g,id,r.mY+17,rim,cream);
 +            label(prize.cap>1 ? StrFormat("%d/%d",rank[id]+1,prize.cap) : id>=Barrage ? _S("LEG") : _S(""),615,baseline,FONT_BRIANNETOD12,rim);
 +        }
 +        DrawStoneButton(g,tripReroll.mX,tripReroll.mY,tripReroll.mWidth,tripReroll.mHeight,false,
