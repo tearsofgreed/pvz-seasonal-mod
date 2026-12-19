@@ -58,6 +58,11 @@ namespace AdventureEditor
         private Level selected;
         private bool filling, dirty;
         private BindingList<Spawn> boundWave;
+        private readonly Label runLabel = TextLabel("", 11);
+        private readonly List<RouteRow> run = new List<RouteRow>();
+        private Button retry, advance, previous;
+        private int position;
+        private string Bookmark { get { return Path.Combine(root, ".pvz-build", "preview-before-halloween.txt"); } }
 
         public AdventureEditorForm(string workspace, AdventureProject data, Level previewLevel = null)
         {
@@ -128,7 +133,20 @@ namespace AdventureEditor
             library.RowStyles.Add(new RowStyle(SizeType.Absolute, 39));
             library.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             library.RowStyles.Add(new RowStyle(SizeType.Absolute, testLevel == null ? 81 : 0));
-            library.Controls.Add(TextLabel(testLevel == null ? "冒险顺序" : "独立测试关", 15));
+            if (testLevel == null)
+            {
+                library.RowStyles[0].Height = 71;
+                var panel = Flow(FlowDirection.TopDown);
+                panel.Controls.Add(runLabel);
+                var actions = Flow();
+                previous = ActionButton("上一关", delegate { RunAt(position - 1); });
+                retry = ActionButton("开始 / 重测", delegate { RunAt(position); }, true);
+                advance = ActionButton("通过并下一关", delegate { RunAt(position + 1); });
+                actions.Controls.AddRange(new Control[] { previous, retry, advance });
+                panel.Controls.Add(actions);
+                library.Controls.Add(panel);
+            }
+            else library.Controls.Add(TextLabel("独立测试关", 15));
             route.Columns.Add("code", "关卡");
             route.Columns.Add("name", "名称 / 场景");
             route.Columns.Add("state", "状态");
@@ -312,8 +330,61 @@ namespace AdventureEditor
             KeyDown += delegate(object sender, KeyEventArgs e) {
                 if (e.Control && e.KeyCode == Keys.S) { e.SuppressKeyPress = true; Save(); }
             };
-            RebuildRoute(testLevel ?? project.ModLevels[AdventureProject.LockedCount + 1], AdventureProject.LockedCount + 1);
-            status.Text = testLevel == null ? "前 50 关只读 · 第 6 至 9 章可编辑 · 新关卡默认 50 阳光" : "点击「保存并试玩」进入独立测试档";
+            RebuildRoute(testLevel ?? project.ModLevels[AdventureProject.LockedCount + 1]);
+            status.Text = "点击「保存并试玩」进入独立测试档";
+            if (testLevel == null && run.Count == 21)
+            {
+                try
+                {
+                    string code = File.Exists(Bookmark) ? File.ReadAllText(Bookmark).Trim() : "";
+                    position = code == "done" ? run.Count : Math.Max(0, run.FindIndex(r => r.Code == code));
+                    UpdateRun();
+                    SelectRunLevel();
+                    Shown += delegate { SelectRunLevel(); };
+                    status.Text = "前四章逐关试玩 · 自动保存编辑 · 退出游戏后手动确认通过 · 右侧可单独试玩其他关卡";
+                }
+                catch (Exception error) { status.Text = "无法恢复试关位置：" + error.Message; }
+            }
+        }
+
+        private void UpdateRun()
+        {
+            bool complete = position == run.Count;
+            runLabel.Text = complete ? "前四章 · 全部完成" :
+                String.Format("前四章 · {0}　({1}/{2})", run[position].Code, position + 1, run.Count);
+            previous.Enabled = position > 0;
+            retry.Enabled = run.Count > 0;
+            retry.Text = complete ? "重新开始" : "开始 / 重测";
+            advance.Enabled = !complete;
+            advance.Text = position == run.Count - 1 ? "通过并结束" : "通过并下一关";
+        }
+
+        private void SelectRunLevel()
+        {
+            if (run.Count == 0) return;
+            int index = display.IndexOf(run[Math.Min(position, run.Count - 1)]);
+            route.CurrentCell = route.Rows[index].Cells[0];
+            route.FirstDisplayedScrollingRowIndex = index;
+        }
+
+        private void RunAt(int target)
+        {
+            if (position == run.Count && target == position) target = 0;
+            if (target < 0 || target > run.Count || !spawns.EndEdit()) return;
+            var games = Process.GetProcessesByName("EasterEggPult");
+            foreach (var game in games) game.Dispose();
+            if (games.Length > 0) { status.Text = "请先退出正在运行的游戏，再继续测试。"; return; }
+            if (target < run.Count && !Save(true)) return;
+            try
+            {
+                File.WriteAllText(Bookmark, target == run.Count ? "done" : run[target].Code);
+                position = target;
+                UpdateRun();
+                SelectRunLevel();
+                if (position < run.Count) StartGame(run[position].Custom);
+                else status.Text = "已完成前四章测试 · 已停在 9-5";
+            }
+            catch (Exception error) { MessageBox.Show(this, error.Message, "无法继续测试"); }
         }
 
         private static TableLayoutPanel CreateLayout(int columns)
@@ -412,6 +483,23 @@ namespace AdventureEditor
                 foreach (var row in project.GetRoute()) AddRouteRow(row);
             else
                 AddRouteRow(new RouteRow { Custom = testLevel, Code = "测试" });
+            if (testLevel == null)
+            {
+                run.Clear();
+                foreach (int chapter in new[] { 6, 7, 8, 9 })
+                    for (int number = 1; number <= (chapter == 6 ? 6 : 5); number++)
+                    {
+                        string code = chapter + "-" + number;
+                        var row = display.FirstOrDefault(r => r.Code == code && r.Custom != null);
+                        if (row != null) run.Add(row);
+                    }
+                if (run.Count == 21) UpdateRun();
+                else
+                {
+                    runLabel.Text = "前四章关卡不完整 · 暂停续测";
+                    previous.Enabled = retry.Enabled = advance.Enabled = false;
+                }
+            }
             RefreshRewardStatuses();
             var index = display.FindIndex(row => highlight != null ? row.Custom == highlight : row.Native == native);
             route.CurrentCell = route.Rows[Math.Max(0, index)].Cells[0];
@@ -813,6 +901,11 @@ namespace AdventureEditor
         private void Launch(bool test)
         {
             if ((test && selected == null) || !Save(test && selected.IsModSlot)) return;
+            StartGame(test ? selected : null);
+        }
+
+        private void StartGame(Level level)
+        {
             try
             {
                 string executable = AdventureProject.GetGameExecutable(root);
@@ -821,9 +914,13 @@ namespace AdventureEditor
                 foreach (string key in new[] { "PVZ_EASTER_EGG_TEST", "PVZ_EASTER_EGG_ENDLESS", "PVZ_ADVENTURE_PREVIEW" })
                     info.EnvironmentVariables.Remove(key);
                 info.EnvironmentVariables["PVZ_ADVENTURE_FILE"] = project.FilePath;
-                if (test) info.EnvironmentVariables["PVZ_ADVENTURE_PREVIEW"] = selected.Id.ToString(CultureInfo.InvariantCulture);
+                if (level != null)
+                {
+                    info.EnvironmentVariables.Remove("PVZ_ZH_CAMPAIGN");
+                    info.EnvironmentVariables["PVZ_ADVENTURE_PREVIEW"] = level.Id.ToString(CultureInfo.InvariantCulture);
+                }
                 using (Process process = Process.Start(info)) { }
-                status.Text = test ? "已启动试玩 · 使用独立测试档" : "已启动游戏 · 从主菜单进入冒险";
+                status.Text = level != null ? "已启动试玩 · 使用独立测试档 · 退出游戏后可重测或确认通过" : "已启动游戏 · 从主菜单进入冒险";
             }
             catch (Exception error)
             {
