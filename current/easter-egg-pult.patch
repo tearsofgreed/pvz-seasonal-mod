@@ -33477,10 +33477,10 @@ index 0000000..7cc1391
 +};
 diff --git a/Lawn/PeaTrip.inl b/Lawn/PeaTrip.inl
 new file mode 100644
-index 0000000..73c30da
+index 0000000..bfbb85b
 --- /dev/null
 +++ b/Lawn/PeaTrip.inl
-@@ -0,0 +1,364 @@
+@@ -0,0 +1,415 @@
 +// Included once by Board.cpp. Everything in this run is owned by the board.
 +namespace
 +{
@@ -33501,9 +33501,10 @@ index 0000000..73c30da
 +        {"Shatter", "Split on every hit", "and blast nearby foes", 1}
 +    };
 +    static_assert(sizeof(prizes) / sizeof(*prizes) == PeaTrip::Count);
-+    const Rect tripLever(187, 555, 211, 40);
-+    const Rect tripReroll(230, 408, 190, 43), tripLater(440, 408, 130, 43);
-+    Rect TripSlot(int i) { return Rect(79 + i * 218, 210, 206, 177); }
++    const Rect tripLever(213,548,157,52), tripHandle(581,162,60,131);
++    const Rect tripReroll(238,425,187,44), tripLater(443,425,119,44);
++    Rect TripSlot(int i) { return Rect(288+77*i,178,69,75); }
++    Rect TripRow(int i) { return Rect(159,310+36*i,482,34); }
 +}
 +
 +bool PeaTrip::Family(SeedType seed)
@@ -33569,7 +33570,7 @@ index 0000000..73c30da
 +    notice = 0;
 +    timer = 52;
 +    open = true;
-+    b.mApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
++    b.mApp->PlaySample(Sexy::SOUND_SLOT_MACHINE);
 +}
 +
 +void PeaTrip::Choose(Board& b, int slot)
@@ -33591,9 +33592,9 @@ index 0000000..73c30da
 +        if (button < 0 || tripLater.Contains(x,y)) open = false;
 +        else if (button > 0 && !timer)
 +        {
-+            if (tripReroll.Contains(x,y)) Spin(b);
++            if (tripReroll.Contains(x,y) || tripHandle.Contains(x,y)) Spin(b);
 +            for (int i = 0; i < 3; ++i)
-+                if (TripSlot(i).Contains(x,y)) Choose(b,i);
++                if (TripSlot(i).Contains(x,y) || TripRow(i).Contains(x,y)) Choose(b,i);
 +        }
 +        return true;
 +    }
@@ -33621,19 +33622,76 @@ index 0000000..73c30da
 +    {
 +        TodDrawString(g,title,x,y,font,c,DS_ALIGN_CENTER);
 +    };
-+    auto button = [&](Rect r, const SexyString& title, bool ready)
++    // The original 285 x 108 cabinet has three transparent 45 x 48 windows.
++    // Both views use the same reel coordinates and the native pull animation.
++    auto cabinet = [&](float x, float y, float scale, const SexyString& caption)
 +    {
-+        bool hover = ready && r.Contains(mx,my);
-+        panel(r, hover ? cream : gold, !ready ? Color(76,66,61) : hover ? Color(78,133,36) : Color(45,86,35));
-+        label(title,r.mX+r.mWidth/2,r.mY+27,FONT_BRIANNETOD16,ready ? cream : Color(205,190,170));
++        static const SeedType portraits[Count] = {
++            SEED_PEASHOOTER, SEED_REPEATER, SEED_PEASHOOTER, SEED_SNOWPEA,
++            SEED_REPEATER, SEED_SNOWPEA, SEED_GATLINGPEA, SEED_THREEPEATER,
++            SEED_SPLITPEA, SEED_SPLITPEA, SEED_GATLINGPEA, SEED_THREEPEATER, SEED_GATLINGPEA
++        };
++        g->PushState();
++        g->SetLinearBlend(true);
++        for (int i=0; i<3; ++i)
++        {
++            int id = choices[i];
++            if (!open && id<0 && choices[0]<0) id = i==0 ? Twin : i==1 ? Seek : Fan;
++            int left = int(x+(60+59*i)*scale);
++            int top = int(y+17*scale);
++            int w = int(46*scale)+2, h = int(48*scale)+2;
++            g->PushState();
++            g->ClipRect(left,top,w,h);
++            bool hover = open && !timer && id>=0 && (TripSlot(i).Contains(mx,my) || TripRow(i).Contains(mx,my));
++            g->SetColor(hover ? Color(255,250,156) : Color(242,234,197));
++            g->FillRect(left,top,w,h);
++            int t = open ? (std::max)(0,timer-(2-i)*12) : 0;
++            auto icon = [&](int k, float cy)
++            {
++                if (k<0) return;
++                float cx = left+w*.5f;
++                g->PushState();
++                float size = scale*(portraits[k]==SEED_THREEPEATER ? .45f : .51f);
++                g->mScaleX = g->mScaleY = size;
++                Plant::DrawSeedType(g,portraits[k],SEED_NONE,VARIATION_NORMAL,cx-40*size,cy-40*size);
++                g->PopState();
++                if (k==Twin || k==Power || k==Bounce || k==Barrage || k==Orbit || k==Shatter)
++                {
++                    int peas = k==Twin || k==Bounce ? 2 : k>=Barrage ? 3 : 1;
++                    float d = (k==Power ? 16.f : 10.f)*scale;
++                    Image* pea = k==Orbit ? IMAGE_PROJECTILESNOWPEA : IMAGE_PROJECTILEPEA;
++                    for (int j=0;j<peas;++j)
++                        TodDrawImageScaledF(g,pea,cx+22*scale-d-j*d*.86f,cy+22*scale-d,d/pea->mWidth,d/pea->mHeight);
++                }
++                if (k==Price || k==Recharge || k==Speed)
++                    label(k==Price ? "$" : k==Speed ? ">>" : "+",int(cx+13*scale),int(cy+20*scale),FONT_BRIANNETOD12,ink);
++            };
++            if (t)
++            {
++                int step=(t-1)/8;
++                float offset=((t-1)%8+1)*h/8.f;
++                icon(step ? (step+5*i)%Count : id,top+h*.5f+offset);
++                icon((step+1+5*i)%Count,top-h*.5f+offset);
++            }
++            else icon(id,top+h*.5f);
++            g->PopState();
++        }
++        TodDrawImageScaledF(g,IMAGE_SLOTMACHINE_OVERLAY,x,y,scale,scale);
++        Reanimation handle;
++        handle.ReanimationInitializeType(x-93*scale,y-18*scale,REANIM_SLOT_MACHINE_HANDLE);
++        handle.OverrideScale(scale,scale);
++        handle.mAnimTime = open && timer ? (52-timer)/52.f : 0.f;
++        handle.Draw(g);
++        label(caption,int(x+142*scale),int(y+87*scale)+(open ? 7 : 5),open ? FONT_BRIANNETOD16 : FONT_TINYBOLD,cream);
++        g->PopState();
 +    };
 +    int remaining = 0;
 +    for (int i = 0; i < Count; ++i) remaining += Eligible(i);
 +    if (!open)
 +    {
 +        bool pending = choices[0] >= 0;
-+        button(tripLever, !remaining ? _S("MAXED OUT") : pending ? _S("PICK A PERK") : !rolls ? _S("SPIN   FREE   [R]") :
-+            StrFormat("SPIN   %d SUN  [R]",Cost()),remaining && (pending || b.CanTakeSunMoney(Cost())));
++        cabinet(213,548,.48f,!remaining ? _S("MAXED OUT") : pending ? _S("PICK A PERK") :
++            !rolls ? _S("FREE SPIN  [R]") : StrFormat("SPIN  %d SUN  [R]",Cost()));
 +        if (notice || tripLever.Contains(mx,my))
 +        {
 +            int rows = 0;
@@ -33646,39 +33704,32 @@ index 0000000..73c30da
 +        g->PopState();
 +        return;
 +    }
-+    g->SetColor(Color(13,16,20,160)); g->FillRect(0,0,800,600);
-+    panel(Rect(55,109,690,384),Color(78,43,21),Color(131,80,40));
-+    panel(Rect(65,119,670,364),Color(197,143,69),Color(52,37,30));
-+    label("PEA JACKPOT",400,156,FONT_DWARVENTODCRAFT24,gold);
-+    label(StrFormat("Pick one for all pea plants    /    %d sun    /    Perks: %d",b.mSunMoney,taken),
-+        400,188,FONT_BRIANNETOD16,cream);
-+    for (int i = 0; i < 3; ++i)
++    g->SetColor(Color(9,13,16,120)); g->FillRect(0,0,800,600);
++    cabinet(215,160,1.3f,timer ? _S("GOOD LUCK!") : _S("PICK A PEA   1   2   3"));
++    if (!timer)
 +    {
-+        Rect r = TripSlot(i);
-+        int x = r.mX + r.mWidth/2;
-+        int id = choices[i];
-+        bool spinning = timer > (2-i)*12;
-+        bool hover = !timer && id >= 0 && r.Contains(mx,my);
-+        Color rim = id >= Barrage ? gold : id >= Fan ? Color(209,164,255) : id >= Twin ? Color(120,202,250) : lime;
-+        panel(r, hover ? cream : rim, hover ? Color(65,95,40) : Color(31,45,36));
-+        if (id < 0) continue;
-+        if (spinning)
++        for (int i=0;i<3;++i)
 +        {
-+            for (int row = -1; row <= 1; ++row)
-+                label(prizes[(timer/4 + 5*i + row + Count)%Count].name,x,298+row*45+(timer%4)*4,FONT_BRIANNETOD16,row ? Color(135,152,124) : gold);
-+            continue;
++            int id=choices[i];
++            if (id<0) continue;
++            const auto& prize=prizes[id];
++            Rect r=TripRow(i);
++            bool hover=r.Contains(mx,my) || TripSlot(i).Contains(mx,my);
++            Color rim=id>=Barrage ? gold : id>=Fan ? Color(218,177,255) : id>=Twin ? Color(129,215,255) : lime;
++            g->SetColor(hover ? Color(65,88,31,250) : Color(31,24,18,235));
++            g->FillRect(r);
++            g->SetColor(rim); g->FillRect(r.mX,r.mY,4,r.mHeight);
++            int baseline=r.mY+22;
++            label(StrFormat("%d",i+1),177,baseline,FONT_BRIANNETOD12,cream);
++            TodDrawString(g,prize.name,193,baseline,FONT_BRIANNETOD12,rim,DS_ALIGN_LEFT);
++            label(StrFormat("%s %s",prize.top,prize.bottom),454,baseline,FONT_BRIANNETOD12,cream);
++            label(prize.cap>1 ? StrFormat("%d/%d",rank[id]+1,prize.cap) : id>=Barrage ? _S("LEG") : _S(""),615,baseline,FONT_BRIANNETOD12,rim);
 +        }
-+        const auto& prize = prizes[id];
-+        const char* kind = id >= Barrage ? "LEGENDARY" : id >= Fan ? "EVOLVED" : id >= Twin ? "CORE" : "GROWTH";
-+        label(StrFormat("%d   %s",i+1,kind),x,239,FONT_BRIANNETOD12,rim);
-+        label(prize.name,x,278,FONT_BRIANNETOD16,cream);
-+        label(prize.top,x,313,FONT_BRIANNETOD12,cream);
-+        label(prize.bottom,x,334,FONT_BRIANNETOD12,cream);
-+        label(prize.cap > 1 ? StrFormat("Rank %d / %d",rank[id]+1,prize.cap) : _S("Unique"),x,368,FONT_BRIANNETOD12,rim);
++        DrawStoneButton(g,tripReroll.mX,tripReroll.mY,tripReroll.mWidth,tripReroll.mHeight,false,
++            remaining>3 && tripReroll.Contains(mx,my),remaining>3 ? _S("Reroll 25") : _S("All shown"));
++        DrawStoneButton(g,tripLater.mX,tripLater.mY,tripLater.mWidth,tripLater.mHeight,false,tripLater.Contains(mx,my),"Later");
++        if (notice) label("Not enough sun!",400,494,FONT_BRIANNETOD16,gold);
 +    }
-+    button(tripReroll,remaining > 3 ? "REROLL  25 SUN" : "ALL SHOWN",remaining > 3 && !timer && b.CanTakeSunMoney(25));
-+    button(tripLater,"LATER",true);
-+    label(notice ? _S("Not enough sun!") : _S("Battle paused     /     1 - 3 to pick     /     R to reroll"),400,474,FONT_BRIANNETOD12,cream);
 +    g->PopState();
 +}
 +
