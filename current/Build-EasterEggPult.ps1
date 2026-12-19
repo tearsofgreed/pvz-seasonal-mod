@@ -488,6 +488,20 @@ function Copy-ScarletWaxcapArt {
         Copy-Item -LiteralPath (Join-Path $source "$name.png") -Destination $dest -Force
     }
 }
+function Copy-EncounterArt {
+    $source = Join-Path $PSScriptRoot 'art/first-encounter'
+    $dest = Join-Path $binDir 'extension/images/first-encounter'
+    [IO.Directory]::CreateDirectory($dest) | Out-Null
+    foreach ($group in @{w=6; p=29; z=12; b=4}.GetEnumerator()) {
+        for ($i = 0; $i -lt $group.Value; $i++) {
+            foreach ($suffix in '.png','-zh.png','.txt') {
+                $name = "$($group.Key)$i$suffix"
+                Copy-Item -LiteralPath (Join-Path $source $name) -Destination $dest -Force
+            }
+        }
+    }
+}
+
 function Copy-WeatherHudArt {
     $source = Join-Path $PSScriptRoot 'art/weather-hud'
     $dest = Join-Path $binDir 'extension/images/weather-hud'
@@ -622,6 +636,7 @@ Copy-ChickZombieArt
 Copy-SantaSleighArt
 Copy-GiftImpArt
 Copy-CatrinaZombieArt
+Copy-EncounterArt
 Copy-WeatherHudArt
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'art/trip-key.png') -Destination (Join-Path $binDir 'extension/images') -Force
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'art/large-pool-right-wing.png') -Destination (Join-Path $binDir 'extension/images') -Force
