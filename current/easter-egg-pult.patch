@@ -24514,27 +24514,114 @@ index 3669d25..314cd30 100644
          }
  
 diff --git a/Lawn/Widget/GameSelector.cpp b/Lawn/Widget/GameSelector.cpp
-index fe6573e..e4fb46f 100644
+index fe6573e..c3a160c 100644
 --- a/Lawn/Widget/GameSelector.cpp
 +++ b/Lawn/Widget/GameSelector.cpp
-@@ -1,4 +1,4 @@
+@@ -1,2 +1,2 @@
 -﻿#include "../Board.h"
 +#include "../Board.h"
  #include "GameButton.h"
- #include "StoreScreen.h"
- #include "../ZenGarden.h"
-@@ -1316,7 +1316,7 @@ void GameSelector::Update()
- 				mApp->PreNewGame(GameMode::GAMEMODE_CHALLENGE_ICE, false);
- 				return;
+@@ -11,2 +11,3 @@
+ #include "../System/SaveGame.h"
++#include "../../SexyAppFramework/ResourceManager.h"
+ #include "../../GameConstants.h"
+@@ -290,3 +291,2 @@ GameSelector::GameSelector(LawnApp* theApp)
+ 	mStoreButton->mClip = false;
+-	mStoreButton->Resize(405, 484, Sexy::IMAGE_SELECTORSCREEN_STORE->mWidth, Sexy::IMAGE_SELECTORSCREEN_STORE->mHeight);
+ 	mStoreButton->mMouseVisible = false;
+@@ -295,2 +295,18 @@ GameSelector::GameSelector(LawnApp* theApp)
+ 	mStoreButton->mBtnNoDraw = true;
++	mStoreButton->mUsePolygonShape = true;
++	mStoreButton->mPolygonShape[0] = SexyVector2(0, 109);
++	mStoreButton->mPolygonShape[1] = SexyVector2(45, 12);
++	mStoreButton->mPolygonShape[2] = SexyVector2(138, 0);
++	mStoreButton->mPolygonShape[3] = SexyVector2(132, 60);
++	mStoreButton->Resize(410, 476, 140, 110);
++
++	Image* trip = mApp->mResourceManager->GetImage("IMAGE_MENU_TRIP");
++	mTripButton = MakeNewButton(GameSelector_Trip, this, _S(""), nullptr, trip, trip, trip);
++	mTripButton->mBtnNoDraw = true;
++	mTripButton->mMouseVisible = false;
++	mTripButton->mUsePolygonShape = true;
++	mTripButton->mPolygonShape[0] = SexyVector2(9, 32);
++	mTripButton->mPolygonShape[1] = SexyVector2(132, 22);
++	mTripButton->mPolygonShape[2] = SexyVector2(180, 102);
++	mTripButton->mPolygonShape[3] = SexyVector2(16, 82);
+ 
+@@ -420,3 +436,4 @@ GameSelector::GameSelector(LawnApp* theApp)
+ 	TrackButton(mAlmanacButton, "SelectorScreen_BG_Right", 256.0f, 387.0f);
+-	TrackButton(mStoreButton, "SelectorScreen_BG_Right", 334.0f, 441.0f);
++	TrackButton(mStoreButton, "SelectorScreen_BG_Right", 339.0f, 435.0f);
++	TrackButton(mTripButton, "SelectorScreen_BG_Right", 158.0f, 457.0f);
+ #ifdef _HAS_ACHIEVEMENTS
+@@ -477,2 +494,3 @@ GameSelector::~GameSelector()
+ 		delete mStoreButton;
++	delete mTripButton;
+ 	if (mAlmanacButton)
+@@ -534,17 +552,5 @@ void GameSelector::SyncButtons()
+ 	Reanimation* aSelectorReanim = mApp->ReanimationGet(mSelectorReanimID);
+-	if (aAlmanacAvailable)
+-	{
+-		aSelectorReanim->AssignRenderGroupToPrefix("almanac_key_shadow", RENDER_GROUP_NORMAL);
+-		if (aStoreOpen)
+-			aSelectorReanim->SetImageOverride("almanac_key_shadow", nullptr);
+-		else
+-			aSelectorReanim->SetImageOverride("almanac_key_shadow", Sexy::IMAGE_REANIM_SELECTORSCREEN_ALMANAC_SHADOW);
+-	}
+-	else if (aStoreOpen)
+-	{
+-		aSelectorReanim->AssignRenderGroupToPrefix("almanac_key_shadow", RENDER_GROUP_NORMAL);
+-		aSelectorReanim->SetImageOverride("almanac_key_shadow", Sexy::IMAGE_REANIM_SELECTORSCREEN_KEY_SHADOW);
+-	}
+-	else
+-		aSelectorReanim->AssignRenderGroupToPrefix("almanac_key_shadow", RENDER_GROUP_HIDDEN);
++	// The keys now cast their own shadows at their new angles.
++	aSelectorReanim->AssignRenderGroupToPrefix("almanac_key_shadow", aAlmanacAvailable ? RENDER_GROUP_NORMAL : RENDER_GROUP_HIDDEN);
++	aSelectorReanim->SetImageOverride("almanac_key_shadow", Sexy::IMAGE_REANIM_SELECTORSCREEN_ALMANAC_SHADOW);
+ 
+@@ -875,9 +881,25 @@ void GameSelector::Draw(Graphics* g)
+ 	}
+-	Graphics gStoreButton(*g);
+-	if (mStoreButton->mVisible)
+-	{
+-		gStoreButton.mTransX = mStoreButton->mX;
+-		gStoreButton.mTransY = mStoreButton->mY;
+-		mStoreButton->Render(&gStoreButton);
+-	}
++	auto drawKey = [g](NewLawnButton* button, double angle)
++	{
++		if (!button->mVisible) return;
++		Graphics key(*g);
++		const bool over = button->mIsOver && !button->mDisabled;
++		const int press = over && button->mIsDown ? 2 : 0;
++		key.mTransX = button->mX + button->mButtonOffsetX;
++		key.mTransY = button->mY + button->mButtonOffsetY;
++		key.SetColorizeImages(true);
++		key.SetColor(Color(28, 19, 8, 85));
++		key.DrawImageRotated(button->mButtonImage, 2, 3, angle);
++		key.SetColorizeImages(false);
++		key.DrawImageRotated(over ? button->mOverImage : button->mButtonImage, 0, press, angle);
++		if (over && button->mOverImage == button->mButtonImage)
++		{
++			key.SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
++			key.SetColorizeImages(true);
++			key.SetColor(Color(255, 240, 175, 100));
++			key.DrawImage(button->mButtonImage, 0, press);
++		}
++	};
++	drawKey(mStoreButton, -10.0);
++	drawKey(mTripButton, 0.0);
+ 	Graphics gOptionsButton(*g);
+@@ -1247,2 +1269,3 @@ void GameSelector::Update()
+ 		mStoreButton->SetOffset(aNewX, aNewY);
++		mTripButton->SetOffset(aNewX, aNewY);
+ 		mAlmanacButton->SetOffset(aNewX, aNewY);
+@@ -1318,3 +1341,3 @@ void GameSelector::Update()
  			}
 -			if (mApp->IsFirstTimeAdventureMode() && mLevel == 1 && !mApp->SaveFileExists())
 +			if (mApp->IsFirstTimeAdventureMode() && mLevel == 1 && !mApp->SaveFileExists() && !mApp->GetPendingAdventureEditorLevel())
  			{
- 				mApp->PreNewGame(GameMode::GAMEMODE_INTRO, false);
- 				return;
-@@ -1335,7 +1335,12 @@ void GameSelector::Update()
- 				mApp->mZenGarden->SetupForZenTutorial();
- 				return;
+@@ -1337,3 +1360,8 @@ void GameSelector::Update()
  			}
 -			mApp->PreNewGame(GameMode::GAMEMODE_ADVENTURE, true);
 +			if (IsEasterEggTestEnabled() && mApp->mPlayerInfo)
@@ -24544,11 +24631,29 @@ index fe6573e..e4fb46f 100644
 +	}
 +	mApp->PreNewGame(GameMode::GAMEMODE_ADVENTURE, true);
  			
- 			return;
- 		}
-@@ -1739,6 +1744,27 @@ void GameSelector::OrderInManagerChanged()
- //0x44BE60
- void GameSelector::KeyDown(KeyCode theKey)
+@@ -1426,2 +1454,3 @@ void GameSelector::Update()
+ 			mStoreButton->mMouseVisible = true;
++			mTripButton->mMouseVisible = true;
+ 			mAlmanacButton->mMouseVisible = true;
+@@ -1557,3 +1586,4 @@ void GameSelector::Update()
+ 	TrackButton(mAlmanacButton, "SelectorScreen_BG_Right", 256.0f, 387.0f);
+-	TrackButton(mStoreButton, "SelectorScreen_BG_Right", 334.0f, 441.0f);
++	TrackButton(mStoreButton, "SelectorScreen_BG_Right", 339.0f, 435.0f);
++	TrackButton(mTripButton, "SelectorScreen_BG_Right", 158.0f, 457.0f);
+ #ifdef _HAS_UNLOCK
+@@ -1638,2 +1668,3 @@ void GameSelector::AddedToManager(WidgetManager* theWidgetManager)
+ 	theWidgetManager->AddWidget(mStoreButton);
++	theWidgetManager->AddWidget(mTripButton);
+ 	theWidgetManager->AddWidget(mAlmanacButton);
+@@ -1676,2 +1707,3 @@ void GameSelector::RemovedFromManager(WidgetManager* theWidgetManager)
+ 	theWidgetManager->RemoveWidget(mStoreButton);
++	theWidgetManager->RemoveWidget(mTripButton);
+ 	theWidgetManager->RemoveWidget(mAlmanacButton);
+@@ -1708,2 +1740,3 @@ void GameSelector::OrderInManagerChanged()
+ 	mWidgetManager->PutInfront(mStoreButton, this);
++	mWidgetManager->PutInfront(mTripButton, this);
+ 	mWidgetManager->PutInfront(mHelpButton, this);
+@@ -1741,2 +1774,23 @@ void GameSelector::KeyDown(KeyCode theKey)
  {
 +	if ((theKey == KEYCODE_F8 || theKey == KEYCODE_F10) && IsEasterEggTestEnabled() && mApp->mPlayerInfo)
 +	{
@@ -24572,8 +24677,34 @@ index fe6573e..e4fb46f 100644
 +		return;
 +	}
  	if (mApp->mKonamiCheck->Check(theKey))
- 	{
- 		mApp->mTodCheatKeys = !mApp->mTodCheatKeys;
+@@ -2047,2 +2101,11 @@ void GameSelector::ButtonDepress(int theId)
+ 		break;
++	case GameSelector::GameSelector_Trip:
++	{
++		const char* language = std::getenv("PVZ_ZH_CAMPAIGN");
++		const bool chinese = language && language[0] == '1';
++		mApp->LawnMessageBox(Dialogs::DIALOG_MESSAGE, _S("TRIP"),
++			chinese ? _S("远征模式暂未开放。") : _S("The road trip is not available yet."),
++			_S("[DIALOG_BUTTON_OK]"), _S(""), Dialog::BUTTONS_FOOTER);
++		break;
++	}
+ 	case GameSelector::GameSelector_Store:
+@@ -2313,2 +2376,3 @@ void GameSelector::DisableButtons(bool isDisabled){
+ 	mStoreButton->SetDisabled(isDisabled);
++	mTripButton->SetDisabled(isDisabled);
+ 	mAlmanacButton->SetDisabled(isDisabled);
+diff --git a/Lawn/Widget/GameSelector.h b/Lawn/Widget/GameSelector.h
+index f79e659..c1f530a 100644
+--- a/Lawn/Widget/GameSelector.h
++++ b/Lawn/Widget/GameSelector.h
+@@ -33,2 +33,3 @@ private:
+     {
++        GameSelector_Trip = 99,
+         GameSelector_Adventure = 100,
+@@ -67,2 +68,3 @@ public:
+     NewLawnButton*              mHelpButton;                //+0xA4
++    NewLawnButton*              mTripButton;
+     NewLawnButton*              mStoreButton;               //+0xA8
 diff --git a/Lawn/Widget/SeedChooserScreen.cpp b/Lawn/Widget/SeedChooserScreen.cpp
 index 95857a3..00928d4 100644
 --- a/Lawn/Widget/SeedChooserScreen.cpp
@@ -30636,13 +30767,15 @@ diff --git a/assets/extension/properties/resources.xml b/assets/extension/proper
 index 2dbdb67..75caa0e 100644
 --- a/assets/extension/properties/resources.xml
 +++ b/assets/extension/properties/resources.xml
-@@ -1,5 +1,17 @@
+@@ -1,5 +1,19 @@
  <?xml version="1.0"?>
  <ResourceManifest>
 -    
 +    <Resources id="LoadingImages">
 +        <SetDefaults path="reanim" idprefix="IMAGE_REANIM_" />
 +        <Image id="ZOMBIE_PAPER_PAPER1" path="Zombie_paper_paper1" />
++        <SetDefaults path="extension/images" idprefix="IMAGE_MENU_" />
++        <Image id="TRIP" path="trip-key" />
 +        <SetDefaults path="extension/images/weather-hud" idprefix="IMAGE_WEATHER_" />
 +        <Image id="SNOW" path="snow" />
 +        <Image id="SUN_RAIN" path="sun-rain" />
