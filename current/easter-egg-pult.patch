@@ -33926,7 +33926,7 @@ new file mode 100644
 index 0000000..518123d
 --- /dev/null
 +++ b/Lawn/PeaTrip.h
-@@ -0,0 +1,89 @@
+@@ -0,0 +1,98 @@
 +#pragma once
 +#include <array>
 +#include <vector>
@@ -33941,9 +33941,9 @@ index 0000000..518123d
 +    enum Perk { Tickets, Crate, Income, Loyalty, Pair, Power, Twin, Seek, Pierce, Fan, Split, Bounce, Harvest, Siege, Overload, Quake, Chill, Brittle, Spread, Zero, Frostbite, Extend, Deep, Relay, Count };
 +    struct Shot
 +    {
-+        int power = 100, through = 0, hits = 0;
++        int power = 100, initialPower = 100, through = 0, hits = 0;
 +        bool main = true, split = false, guided = false;
-+        unsigned int last[3]{};
++        unsigned int last[5]{};
 +        int lane = 0, crossX = 0, crossY = 0;
 +    };
 +    std::shared_ptr<PeaRollText> rollText;
@@ -33989,7 +33989,16 @@ index 0000000..518123d
 +    int Copies(int slot) const;
 +    // Keep unused cards by seed identity across changes in slot order.
 +    std::unordered_map<int,int> inventory;
-+    int freeRolls = 0, perkRolls = 0, flags = 0, clearedWave = 0;
++    enum Reward { Blessing, Fertilizer, Sunshine };
++    static constexpr int SunGrant = 500;
++    std::array<Reward,3> cycle{};
++    std::vector<Reward> pending;
++    Reward reward = Blessing;
++    int freeRolls = 0, flags = 0, clearedWave = 0;
++    int sunFlash = 0, sunReceived = 0;
++    bool CanUpgrade(int id) const;
++    void DraftFertilizer();
++    int Pending() const { return static_cast<int>(pending.size()); }
 +    bool special = false, repick = false;
 +    int Cost() const { return freeRolls ? 0 : 75; }
 +    int& Stock(SeedType seed, SeedType mimic);
@@ -34021,7 +34030,7 @@ new file mode 100644
 index 0000000..e445f7c
 --- /dev/null
 +++ b/Lawn/PeaTrip.inl
-@@ -0,0 +1,930 @@
+@@ -0,0 +1,987 @@
 +﻿// Included once by Board.cpp. Everything in this run is owned by the board.
 +#include <SDL3_ttf/SDL_ttf.h>
 +
@@ -34055,6 +34064,27 @@ index 0000000..e445f7c
 +        {"Ice Relay", u8"冰雕接力", u8"冻死留下 5 秒冰雕，啃咬积寒，咬碎冻结 3 秒", false}
 +    };
 +    static_assert(sizeof(prizes) / sizeof(*prizes) == PeaTrip::Count);
++    // Only numeric, non-legendary blessings can be fertilized.
++    const decltype(u8'x')* TripUpgrade(int id,int level)
++    {
++        using P=PeaTrip;
++        bool last=level==3;
++        switch (id)
++        {
++        case P::Power: return last ? u8"豌豆基础伤害 45 → 55" : u8"豌豆基础伤害 35 → 45";
++        case P::Twin: return last ? u8"额外主弹伤害 125% → 150%" : u8"额外主弹伤害 100% → 125%";
++        case P::Pierce: return last ? u8"主弹最多命中 4 → 5 个目标" : u8"主弹最多命中 3 → 4 个目标";
++        case P::Fan: return last ? u8"每颗侧弹伤害 55% → 70%" : u8"每颗侧弹伤害 40% → 55%";
++        case P::Bounce: return last ? u8"弹跳伤害 75% → 100%" : u8"弹跳伤害 50% → 75%";
++        case P::Siege: return last ? u8"每格增伤 15% → 20%" : u8"每格增伤 10% → 15%";
++        case P::Quake: return last ? u8"余震伤害 75% → 100%" : u8"余震伤害 50% → 75%";
++        case P::Chill: return last ? u8"冻结所需冰系攻击 4 → 3 次" : u8"冻结所需冰系攻击 5 → 4 次";
++        case P::Brittle: return last ? u8"寒冷增伤 35% → 45%，冻结增伤 70% → 90%" : u8"寒冷增伤 25% → 35%，冻结增伤 50% → 70%";
++        case P::Zero: return last ? u8"直接冻结概率 8% → 12%" : u8"直接冻结概率 5% → 8%";
++        case P::Frostbite: return last ? u8"每秒伤害 16 → 22，冻结时翻倍" : u8"每秒伤害 10 → 16，冻结时翻倍";
++        default: return nullptr;
++        }
++    }
 +    // Native handle: ball centre (310,26), pivot (285,65), vertical travel 70.
 +    bool TripHandle(bool large, int x, int y)
 +    {
@@ -34071,7 +34101,7 @@ index 0000000..e445f7c
 +struct PeaRollText
 +{
 +    TTF_Font* font = nullptr;
-+    std::array<std::unique_ptr<MemoryImage>, (PeaTrip::Count+4)*2> labels;
++    std::array<std::unique_ptr<MemoryImage>, (PeaTrip::Count+4)*2 + PeaTrip::Count*2> labels;
 +    PeaRollText()
 +    {
 +        char windows[MAX_PATH]{};
@@ -34086,11 +34116,12 @@ index 0000000..e445f7c
 +        if (!font) font = TTF_OpenFont("zh-CN/NotoSansSC.ttf",32.f);
 +    }
 +    ~PeaRollText() { if (font) TTF_CloseFont(font); }
-+    MemoryImage* Render(int id, bool title)
++    MemoryImage* Render(int id, bool title, int level=1)
 +    {
-+        auto& image = labels[2*id+int(title)];
++        auto& image = labels[level>1 ? 2*(PeaTrip::Count+4+id)+level-2 : 2*id+int(title)];
 +        if (!font || image) return image.get();
-+        auto text = id==PeaTrip::Count+3 ? u8"寒冷" : id==PeaTrip::Count+2 ? u8"投掷" : id==PeaTrip::Count+1 ? u8"传奇" : id==PeaTrip::Count ? (title ? u8"豌豆" : u8"通用") : (title ? prizes[id].title : prizes[id].effect);
++        auto text = level>1 ? TripUpgrade(id,level) : id==PeaTrip::Count+3 ? u8"寒冷" : id==PeaTrip::Count+2 ? u8"投掷" : id==PeaTrip::Count+1 ? u8"传奇" : id==PeaTrip::Count ? (title ? u8"豌豆" : u8"通用") : (title ? prizes[id].title : prizes[id].effect);
++        if (!text) return nullptr;
 +        auto* surface = TTF_RenderText_Blended(font,reinterpret_cast<const char*>(text),0,{255,255,255,255});
 +        if (!surface) return nullptr;
 +        auto* pixels = SDL_ConvertSurface(surface,SDL_PIXELFORMAT_ARGB8888);
@@ -34104,13 +34135,13 @@ index 0000000..e445f7c
 +        SDL_DestroySurface(pixels);
 +        return image.get();
 +    }
-+    void Draw(Graphics* g,int id,int y,Color rim,Color cream)
++    void Draw(Graphics* g,int id,int y,Color rim,Color cream,int level)
 +    {
 +        auto* name = Render(id,true);
-+        auto* effect = Render(id,false);
++        auto* effect = Render(id,false,level);
 +        if (!name || !effect)
 +        {
-+            TodDrawString(g,prizes[id].name,193,y+5,FONT_BRIANNETOD12,rim,DS_ALIGN_LEFT);
++            TodDrawString(g,level>1 ? StrFormat("%s  Lv.%d",prizes[id].name,level) : SexyString(prizes[id].name),193,y+5,FONT_BRIANNETOD12,rim,DS_ALIGN_LEFT);
 +            return;
 +        }
 +        g->PushState();
@@ -34119,7 +34150,9 @@ index 0000000..e445f7c
 +        g->SetColor(rim);
 +        TodDrawImageScaledF(g,name,193,y-name->mHeight*.25f,.5f,.5f);
 +        g->SetColor(cream);
-+        if (auto* kind = Render(PeaTrip::Count + (id==PeaTrip::Relay || id==PeaTrip::Split || id==PeaTrip::Overload ? 1 : id>=PeaTrip::Chill ? 3 : id>=PeaTrip::Bounce ? 2 : 0),id>=PeaTrip::Power))
++        if (level>1)
++            TodDrawString(g,StrFormat("Lv.%d",level),613,y+5,FONT_BRIANNETOD12,rim,DS_ALIGN_CENTER);
++        else if (auto* kind = Render(PeaTrip::Count + (id==PeaTrip::Relay || id==PeaTrip::Split || id==PeaTrip::Overload ? 1 : id>=PeaTrip::Chill ? 3 : id>=PeaTrip::Bounce ? 2 : 0),id>=PeaTrip::Power))
 +        {
 +            g->SetColor(rim);
 +            TodDrawImageScaledF(g,kind,601,y-kind->mHeight*.20f,.40f,.40f);
@@ -34191,7 +34224,8 @@ index 0000000..e445f7c
 +void PeaTrip::Spin(Board& b)
 +{
 +    if (open || repick || b.mSeedBank->mNumPackets != 8) return;
-+    if (perkRolls) { SpinPerk(b); return; }
++    if (Pending()) { SpinPerk(b); return; }
++    sunFlash=0;
 +    if (freeRolls) --freeRolls;
 +    else if (!b.TakeSunMoney(Cost())) { notice = 120; return; }
 +    else if (rank[Loyalty] && ++paid==4) { paid=0; ++freeRolls; }
@@ -34213,27 +34247,79 @@ index 0000000..e445f7c
 +{
 +    ++flags;
 +    repick = b.mCurrentWave == b.mNumWaves;
-+    ++perkRolls;
++    int phase=(flags-1)%3;
++    if (!phase)
++    {
++        cycle={Blessing,Fertilizer,Sunshine};
++        // The first reward always unlocks a new ability. Later blocks shuffle all three.
++        int first=flags==1 ? 1 : 0;
++        for (int i=2;i>first;--i) std::swap(cycle[i],cycle[first+Sexy::Rand(i-first+1)]);
++        if (cycle[0]==Fertilizer)
++        {
++            bool eligible=false;
++            for (int id=Power;id<Count;++id) eligible|=CanUpgrade(id);
++            if (!eligible) std::swap(cycle[0],cycle[cycle[1]==Blessing ? 1 : 2]);
++        }
++    }
++    pending.push_back(cycle[phase]);
 +    notice = 0;
 +    if (repick) b.RefreshSeedPacketFromCursor();
 +    if (rank[Income]) b.AddSunMoney(25*rank[Income]);
 +}
 +
++bool PeaTrip::CanUpgrade(int id) const
++{
++    return id>=Power && id<Count && rank[id]>0 && rank[id]<3 && TripUpgrade(id,rank[id]+1);
++}
++
++void PeaTrip::DraftFertilizer()
++{
++    int pool[Count], n=0;
++    for (int id=Power;id<Count;++id) if (CanUpgrade(id)) pool[n++]=id;
++    for (int& slot : choices)
++    {
++        slot=-1;
++        if (!n) continue;
++        int pos=Sexy::Rand(n);
++        slot=pool[pos];
++        pool[pos]=pool[--n];
++    }
++}
++
 +void PeaTrip::SpinPerk(Board& b)
 +{
-+    --perkRolls;
++    if (pending.empty() || open || repick) return;
++    reward=pending.front();
++    pending.erase(pending.begin());
 +    b.RefreshSeedPacketFromCursor();
-+    special = true;
-+    Draft(b);
 +    ++rolls;
++    notice=sunFlash=0;
++    if (reward==Blessing) Draft(b);
++    if (reward==Fertilizer || (reward==Blessing && choices[0]<0))
++    {
++        reward=Fertilizer;
++        DraftFertilizer();
++    }
++    if (reward==Sunshine || choices[0]<0)
++    {
++        reward=Sunshine;
++        int before=b.mSunMoney;
++        b.AddSunMoney(SunGrant);
++        sunReceived=b.mSunMoney-before;
++        sunFlash=150;
++        ++taken;
++        b.mApp->PlaySample(Sexy::SOUND_POINTS);
++        return;
++    }
++    special=true;
 +    ShowRoll(b);
 +}
 +
 +void PeaTrip::Draft(Board& b)
 +{
-+    int general[Count], pea[Count], lob[Count], ice[Count], ng=0, np=0, nl=0, ni=0;
++    int pea[Count], lob[Count], ice[Count], np=0, nl=0, ni=0;
 +    // One vote per matching family on each equipped packet, independent of stock and plant price.
-+    int peas = 0, pults = 0, frost = 0, support = 0;
++    int peas = 0, pults = 0, frost = 0;
 +    for (int i=0; i<b.mSeedBank->mNumPackets; ++i)
 +    {
 +        const auto& p = b.mSeedBank->mSeedPackets[i];
@@ -34241,7 +34327,6 @@ index 0000000..e445f7c
 +        peas += Family(seed);
 +        pults += Pult(seed);
 +        frost += IceSeed(seed);
-+        if (!Family(seed) && !Pult(seed) && !IceSeed(seed)) ++support;
 +    }
 +    // Only consult surviving plants if the new deck has no matching family.
 +    if (!peas && !pults && !frost)
@@ -34254,20 +34339,18 @@ index 0000000..e445f7c
 +            if (Pult(plant->mSeedType)) pults = 1;
 +            if (IceSeed(plant->mSeedType)) frost = 1;
 +        }
-+        support -= peas+pults+frost;
 +    }
-+    for (int id=0;id<Count;++id)
++    for (int id=Power;id<Count;++id)
 +    {
-+        if (rank[id] && !prizes[id].repeatable) continue;
++        if (rank[id]) continue;
 +        if (id==Overload && pults && (nl || !rank[Quake]) && Sexy::Rand(4)!=0) continue; // Quake follows Overload.
 +        if (id==Split && np && Sexy::Rand(4)!=0) continue;
 +        if (id==Relay && (!rank[Chill] || !rank[Extend] || (ni && Sexy::Rand(4)!=0))) continue;
-+        if (id<Power) general[ng++]=id;
-+        else if (id>=Chill) { if (frost) ice[ni++]=id; }
++        if (id>=Chill) { if (frost) ice[ni++]=id; }
 +        else if (id>=Bounce) { if (pults) lob[nl++]=id; }
 +        else if (peas) pea[np++]=id;
 +    }
-+    // Always offer a general perk.
++    // Sample distinct unowned abilities, weighting each remaining family by the deck.
 +    auto pick = [](int* pool,int& size)
 +    {
 +        int pos=Sexy::Rand(size);
@@ -34275,24 +34358,14 @@ index 0000000..e445f7c
 +        pool[pos]=pool[--size];
 +        return id;
 +    };
-+    choices[0]=pick(general,ng);
-+    // Guarantee a specialist if available. The flexible slot also counts support
-+    // packets and exhausted families as general. Draw distinct perks, then shuffle.
-+    auto weighted = [&](bool flexible)
++    for (int& slot : choices)
 +    {
-+        int wp = np ? peas : 0;
-+        int wl = nl ? pults : 0;
-+        int wi = ni ? frost : 0;
-+        if (!wp && !wl && !wi) return pick(general,ng);
-+        int draw = Sexy::Rand(flexible ? peas+pults+frost+support : wp+wl+wi);
-+        if (draw < wp) return pick(pea,np);
-+        if (draw < wp+wl) return pick(lob,nl);
-+        if (draw < wp+wl+wi) return pick(ice,ni);
-+        return pick(general,ng);
-+    };
-+    choices[1]=weighted(false);
-+    choices[2]=weighted(true);
-+    for (int i=2;i>0;--i) std::swap(choices[i],choices[Sexy::Rand(i+1)]);
++        int wp=np ? peas : 0, wl=nl ? pults : 0, wi=ni ? frost : 0;
++        slot=-1;
++        if (!wp && !wl && !wi) continue;
++        int draw=Sexy::Rand(wp+wl+wi);
++        slot=draw<wp ? pick(pea,np) : draw<wp+wl ? pick(lob,nl) : pick(ice,ni);
++    }
 +}
 +
 +void PeaTrip::Choose(Board& b, int slot)
@@ -34301,22 +34374,8 @@ index 0000000..e445f7c
 +    if (special)
 +    {
 +        const int id=choices[slot];
++        if (id<Power || id>=Count || (reward==Fertilizer ? !CanUpgrade(id) : rank[id]!=0)) return;
 +        ++rank[id];
-+        if (id==Tickets) freeRolls+=2;
-+        if (id==Income) b.AddSunMoney(25);
-+        if (id==Crate)
-+        {
-+            int slots[SEEDBANK_MAX]{};
-+            int n=b.mSeedBank->mNumPackets;
-+            for (int i=0;i<n;++i) slots[i]=i;
-+            for (int i=0;i<3 && n;++i)
-+            {
-+                int j=Sexy::Rand(n);
-+                auto& p=b.mSeedBank->mSeedPackets[slots[j]];
-+                ++Stock(p.mPacketType,p.mImitaterType);
-+                slots[j]=slots[--n];
-+            }
-+        }
 +        ++taken;
 +    }
 +    else
@@ -34374,6 +34433,7 @@ index 0000000..e445f7c
 +        pull=shake=0;
 +        return;
 +    }
++    if (sunFlash) --sunFlash;
 +    if (shake) --shake;
 +    if (pulling)
 +    {
@@ -34436,7 +34496,7 @@ index 0000000..e445f7c
 +        for (int i=0; i<3; ++i)
 +        {
 +            int id = choices[i];
-+            if (!open) id = perkRolls ? Power+i : i;
++            if (!open) id = Pending() ? (pending.front()==Sunshine ? Income : pending.front()==Fertilizer ? Chill+i : Power+i) : i;
 +            int left = int(x+(60+59*i)*scale);
 +            int top = int(y+17*scale);
 +            int w = int(46*scale)+2, h = int(48*scale)+2;
@@ -34452,7 +34512,7 @@ index 0000000..e445f7c
 +                float cx = left+w*.5f;
 +                g->PushState();
 +                SeedType seed = portraits[k];
-+                if (!special && (open || !perkRolls))
++                if (!special && (open || !Pending()))
 +                {
 +                    auto& p = b.mSeedBank->mSeedPackets[k % b.mSeedBank->mNumPackets];
 +                    seed = p.mPacketType == SEED_IMITATER ? p.mImitaterType : p.mPacketType;
@@ -34461,7 +34521,7 @@ index 0000000..e445f7c
 +                g->mScaleX = g->mScaleY = size;
 +                Plant::DrawSeedType(g,seed,SEED_NONE,VARIATION_NORMAL,cx-40*size,cy-40*size);
 +                g->PopState();
-+                if (!special && (open || !perkRolls)) return;
++                if (!special && (open || !Pending())) return;
 +                if (k==Twin || k==Power)
 +                {
 +                    int peas = k==Twin ? 2 : 1;
@@ -34499,22 +34559,28 @@ index 0000000..e445f7c
 +    };
 +    if (!open)
 +    {
-+        cabinet(213,548,.48f,perkRolls ? StrFormat("PERK x%d  [R]",perkRolls) : freeRolls ? StrFormat("FREE x%d  [R]",freeRolls) : _S("PULL  75 SUN  [R]"));
-+        if (notice || Rect(213,548,157,52).Contains(mx,my))
++        const char* next=!Pending() ? "" : pending.front()==Blessing ? "BLESS" : pending.front()==Fertilizer ? "GROW" : "SUN";
++        if (sunFlash)
++        {
++            panel(Rect(213,509,176,32),gold,ink);
++            label(sunReceived ? StrFormat("+%d SUN",sunReceived) : _S("SUN FULL"),301,531,FONT_BRIANNETOD16,gold);
++        }
++        cabinet(213,548,.48f,Pending() ? StrFormat("%s [R]  (%d)",next,Pending()) : freeRolls ? StrFormat("FREE x%d  [R]",freeRolls) : _S("PULL  75 SUN  [R]"));
++        if (!sunFlash && (notice || Rect(213,548,157,52).Contains(mx,my)))
 +        {
 +            int rows = 0;
 +            for (int i = 0; i < Count; ++i) if (rank[i] && i!=Tickets && i!=Crate) ++rows;
 +            panel(Rect(149,513-rows*22,289,36+rows*22),gold,ink);
 +            for (int i = 0; i < Count; ++i) if (rank[i] && i!=Tickets && i!=Crate)
 +                label(i==Loyalty ? StrFormat("Loyalty Card  %d/4",paid) : i==Income ? StrFormat("Flag Income  +%d",25*rank[i]) :
-+                    SexyString(prizes[i].name),293,537-22*rows--,FONT_BRIANNETOD12,i==Relay || i==Split || i==Overload ? Color(255,146,55) : i>=Chill ? Color(127,255,230) : i>=Bounce ? Color(117,210,255) : i<Power ? gold : lime);
-+            label(perkRolls ? StrFormat("Free flag perk x%d",perkRolls) : notice ? _S("Not enough sun!") : StrFormat("Flags: %d   /   Wave %d of 24",flags,b.mCurrentWave),293,537,FONT_BRIANNETOD12,cream);
++                    (TripUpgrade(i,2) ? StrFormat("%s  Lv.%d",prizes[i].name,rank[i]) : SexyString(prizes[i].name)),293,537-22*rows--,FONT_BRIANNETOD12,i==Relay || i==Split || i==Overload ? Color(255,146,55) : i>=Chill ? Color(127,255,230) : i>=Bounce ? Color(117,210,255) : i<Power ? gold : lime);
++            label(Pending() ? StrFormat("%d pending - %s",Pending(),pending.front()==Blessing ? "Blessing" : pending.front()==Fertilizer ? "Super Fertilizer" : "+500 Sun") : notice ? _S("Not enough sun!") : StrFormat("Flags: %d   /   Wave %d of 24",flags,b.mCurrentWave),293,537,FONT_BRIANNETOD12,cream);
 +        }
 +        g->PopState();
 +        return;
 +    }
 +    g->SetColor(Color(9,13,16,120)); g->FillRect(0,0,800,600);
-+    cabinet(215,160,1.3f,timer ? _S("GOOD LUCK!") : special ? _S("FLAG PERK   1   2   3") : Triple() ? _S("TRIPLE!  +1 FREE SPIN") : _S("PICK 1 2 3    PULL 50 [R]"));
++    cabinet(215,160,1.3f,timer ? _S("GOOD LUCK!") : special ? (reward==Fertilizer ? _S("SUPER FERTILIZER") : _S("BLESSING")) : Triple() ? _S("TRIPLE!  +1 FREE SPIN") : _S("PICK 1 2 3    PULL 50 [R]"));
 +    if (!timer)
 +    {
 +        for (int i=0;i<3;++i)
@@ -34539,9 +34605,9 @@ index 0000000..e445f7c
 +                continue;
 +            }
 +            if (!rollText) rollText = std::make_shared<PeaRollText>();
-+            rollText->Draw(g,id,r.mY+17,rim,cream);
++            rollText->Draw(g,id,r.mY+17,rim,cream,reward==Fertilizer ? rank[id]+1 : 1);
 +        }
-+        label(special ? _S("Free perk for clearing the flag") :
++        label(special ? (reward==Fertilizer ? _S("Upgrade one blessing") : _S("Choose a new blessing")) :
 +            _S("Choose one card to plant for free"),400,444,FONT_BRIANNETOD16,cream);
 +        if (!special && notice && !b.CanTakeSunMoney(RerollCost))
 +            label(_S("Not enough sun!"),400,480,FONT_BRIANNETOD16,gold);
@@ -34584,9 +34650,9 @@ index 0000000..e445f7c
 +    q->mElevatedSourceRow = p.mElevatedSourceRow;
 +    Shot& s = shots[q];
 +    s.main = twin;
-+    s.power = fragment ? 50 : twin ? 100 : 40;
++    s.power = s.initialPower = fragment ? 50 : twin ? 75+25*rank[Twin] : 25+15*rank[Fan];
 +    s.lane = lane;
-+    s.through = twin ? 2 * rank[Pierce] : 0;
++    s.through = twin && rank[Pierce] ? 1+rank[Pierce] : 0;
 +    s.guided = twin && rank[Seek] && p.mMotionType != MOTION_BACKWARDS;
 +    if (fragment)
 +    {
@@ -34605,7 +34671,7 @@ index 0000000..e445f7c
 +    Shot& s = shots[&p];
 +    s.lane = p.mRow;
 +    s.guided = rank[Seek] && p.mMotionType != MOTION_BACKWARDS;
-+    s.through = 2 * rank[Pierce];
++    s.through = rank[Pierce] ? 1+rank[Pierce] : 0;
 +    if (rank[Twin]) Extra(p,0);
 +    if (rank[Fan]) { Extra(p,-1); Extra(p,1); }
 +}
@@ -34666,9 +34732,9 @@ index 0000000..e445f7c
 +    if (!target || target->mMindControlled) return true;
 +    unsigned int id = b.mZombies.DataArrayGetID(target);
 +    if (std::find(s.last,s.last+s.hits,id) != s.last+s.hits) return true;
-+    if (s.hits >= 3) { p.Die(); return true; }
++    if (s.hits >= 5) { p.Die(); return true; }
 +    s.last[s.hits++] = id;
-+    int damage = (20 + 15*rank[Power]) * (p.mProjectileType == PROJECTILE_FIREBALL ? 2 : 1);
++    int damage = (rank[Power] ? 25+10*rank[Power] : 20) * (p.mProjectileType == PROJECTILE_FIREBALL ? 2 : 1);
 +    p.mDamageOverride = (std::max)(1,damage*s.power/100);
 +    p.DoImpact(target);
 +    return true;
@@ -34691,7 +34757,7 @@ index 0000000..e445f7c
 +    s.lane = p.mRow;
 +    if (!s.through) return false;
 +    --s.through;
-+    s.power = s.through ? 75 : 50;
++    s.power = s.initialPower * (s.hits==1 ? 75 : 50) / 100;
 +    return true;
 +}
 +
@@ -34719,7 +34785,7 @@ index 0000000..e445f7c
 +        int cells = rank[Siege] ? ClampInt(int(shot.mVelX*120.f/80.f + .5f),0,8) : 0;
 +        c.radius = cells * 10;
 +        int base = shot.GetProjectileDef().mDamage;
-+        shot.mDamageOverride = base * (c.heavy ? 5 : 1) * (10+cells) / 10;
++        shot.mDamageOverride = base * (c.heavy ? 5 : 1) * (100+cells*(5+5*rank[Siege])) / 100;
 +    };
 +    arm(p);
 +    if (!full) return;
@@ -34748,7 +34814,7 @@ index 0000000..e445f7c
 +    {
 +        // Effect-only eggs use the standard egg impact value for the delayed hit.
 +        int damage = p.mDamageOverride > 0 ? p.mDamageOverride : 80;
-+        shocks.push_back({80,int(p.mPosX)+35,p.mRow,damage/2,80+c.radius,int(p.mDamageRangeFlags)});
++        shocks.push_back({80,int(p.mPosX)+35,p.mRow,damage*(1+rank[Quake])/4,80+c.radius,int(p.mDamageRangeFlags)});
 +    }
 +    if (!c.bounce || b.mProjectiles.mSize + 64 >= b.mProjectiles.mMaxSize) return;
 +    auto* q = b.AddProjectile(int(p.mPosX),int(p.mPosY),p.mRenderOrder,p.mRow,p.mProjectileType);
@@ -34756,7 +34822,7 @@ index 0000000..e445f7c
 +    q->mElevatedSourceRow = p.mElevatedSourceRow;
 +    q->mDamageRangeFlags = p.mDamageRangeFlags;
 +    q->mFilterEffect = p.mFilterEffect;
-+    q->mDamageOverride = p.mDamageOverride/2;
++    q->mDamageOverride = p.mDamageOverride*(1+rank[Bounce])/4;
 +    q->mPosZ = p.mPosZ;
 +    q->mVelX = 2.f;
 +    q->mAccZ = .32f;
@@ -34823,8 +34889,8 @@ index 0000000..e445f7c
 +void PeaTrip::Stack(Zombie& z,bool attack)
 +{
 +    if (z.mMindControlled || !z.CanBeChilled() || z.mIceTrapCounter>0) return;
-+    if (attack && rank[Zero] && Sexy::Rand(100)<5) Freeze(z,300);
-+    else if (rank[Chill] && ++cold[&z].stacks>=5) Freeze(z,200);
++    if (attack && rank[Zero] && Sexy::Rand(100)<(rank[Zero]==3 ? 12 : rank[Zero]==2 ? 8 : 5)) Freeze(z,300);
++    else if (rank[Chill] && ++cold[&z].stacks>=6-rank[Chill]) Freeze(z,200);
 +}
 +
 +int PeaTrip::Damage(Zombie& z,int amount,unsigned int flags)
@@ -34832,7 +34898,7 @@ index 0000000..e445f7c
 +    if (amount<=0 || z.mMindControlled) return amount;
 +    bool frozen=z.mIceTrapCounter>0;
 +    if (rank[Brittle] && (frozen || z.mChilledCounter>0))
-+        amount+=amount/(frozen ? 2 : 4);
++        amount+=static_cast<int>(1LL*amount*(15+10*rank[Brittle])*(frozen ? 2 : 1)/100);
 +    if (!tickingFrost && frozen && rank[Extend])
 +    {
 +        auto& f=cold[&z];
@@ -34899,7 +34965,7 @@ index 0000000..e445f7c
 +    {
 +        // Periodic damage must not extend its own freeze.
 +        tickingFrost=true;
-+        z.TakeDamage(z.mIceTrapCounter ? 20 : 10,0U);
++        z.TakeDamage((4+6*rank[Frostbite])*(z.mIceTrapCounter ? 2 : 1),0U);
 +        tickingFrost=false;
 +        if (z.mDead || Statue(&z)) return true;
 +    }
