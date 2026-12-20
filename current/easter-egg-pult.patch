@@ -33938,7 +33938,7 @@ new file mode 100644
 index 0000000..518123d
 --- /dev/null
 +++ b/Lawn/PeaTrip.h
-@@ -0,0 +1,95 @@
+@@ -0,0 +1,92 @@
 +#pragma once
 +#include <array>
 +#include <vector>
@@ -34008,14 +34008,11 @@ index 0000000..518123d
 +    int DrawCard(Board& b);
 +    enum Reward { Blessing, Fertilizer, Sunshine };
 +    static constexpr int SunGrant = 500;
-+    std::array<Reward,3> cycle{};
-+    std::vector<Reward> pending;
-+    Reward reward = Blessing;
++    int savedFertilizer = 0;
 +    int flags = 0, clearedWave = 0;
 +    int sunFlash = 0, sunReceived = 0;
 +    bool CanUpgrade(int id) const;
 +    void DraftFertilizer();
-+    int Pending() const { return static_cast<int>(pending.size()); }
 +    bool special = false, repick = false;
 +    void FlagReward(Board& b);
 +    void SpinPerk(Board& b);
@@ -34039,7 +34036,7 @@ new file mode 100644
 index 0000000..e445f7c
 --- /dev/null
 +++ b/Lawn/PeaTrip.inl
-@@ -0,0 +1,1005 @@
+@@ -0,0 +1,984 @@
 +﻿// Included once by Board.cpp. Everything in this run is owned by the board.
 +#include <SDL3_ttf/SDL_ttf.h>
 +
@@ -34107,7 +34104,8 @@ index 0000000..e445f7c
 +struct PeaRollText
 +{
 +    TTF_Font* font = nullptr;
-+    std::array<std::unique_ptr<MemoryImage>, (PeaTrip::Count+4)*2 + PeaTrip::Count*2> labels;
++    enum Text { NewPerk=PeaTrip::Count+4, Fert, Sun, Bank, NoPerk, NoUpgrade, Cash, Boosted, End };
++    std::array<std::unique_ptr<MemoryImage>, End*2 + PeaTrip::Count*2> labels;
 +    PeaRollText()
 +    {
 +        char windows[MAX_PATH]{};
@@ -34124,9 +34122,10 @@ index 0000000..e445f7c
 +    ~PeaRollText() { if (font) TTF_CloseFont(font); }
 +    MemoryImage* Render(int id, bool title, int level=1)
 +    {
-+        auto& image = labels[level>1 ? 2*(PeaTrip::Count+4+id)+level-2 : 2*id+int(title)];
++        auto& image = labels[level>1 ? 2*(End+id)+level-2 : 2*id+int(title)];
 +        if (!font || image) return image.get();
-+        auto text = level>1 ? TripUpgrade(id,level) : id==PeaTrip::Count+3 ? u8"寒冷" : id==PeaTrip::Count+2 ? u8"投掷" : id==PeaTrip::Count+1 ? u8"传奇" : id==PeaTrip::Count ? (title ? u8"豌豆" : u8"通用") : (title ? prizes[id].title : prizes[id].effect);
++        static const auto captions = std::array{u8"体系祝福",u8"超级肥料",u8"阳光",u8"暂存，下次获得可升级祝福时自动升一级",u8"当前体系没有可获得的新祝福",u8"没有可升级的祝福",u8"立即获得 500 阳光",u8"祝福 +1级"};
++        auto text = id>=NewPerk ? captions[id-NewPerk] : level>1 ? TripUpgrade(id,level) : id==PeaTrip::Count+3 ? u8"寒冷" : id==PeaTrip::Count+2 ? u8"投掷" : id==PeaTrip::Count+1 ? u8"传奇" : id==PeaTrip::Count ? (title ? u8"豌豆" : u8"通用") : (title ? prizes[id].title : prizes[id].effect);
 +        if (!text) return nullptr;
 +        auto* surface = TTF_RenderText_Blended(font,reinterpret_cast<const char*>(text),0,{255,255,255,255});
 +        if (!surface) return nullptr;
@@ -34141,31 +34140,35 @@ index 0000000..e445f7c
 +        SDL_DestroySurface(pixels);
 +        return image.get();
 +    }
-+    void Draw(Graphics* g,int id,int y,Color rim,Color cream,int level)
++    void Draw(Graphics* g,int slot,int id,int y,Color rim,Color cream,int level,bool boost)
 +    {
-+        auto* name = Render(id,true);
-+        auto* effect = Render(id,false,level);
-+        if (!name || !effect)
++        int title=slot==PeaTrip::Blessing ? (boost ? Boosted : NewPerk) : slot==PeaTrip::Fertilizer ? Fert : Sun;
++        int detail=id<0 ? (slot==PeaTrip::Blessing ? NoPerk : NoUpgrade) :
++            slot==PeaTrip::Sunshine ? Cash : id==PeaTrip::Crate ? Bank : id;
++        const char* kind=slot==PeaTrip::Blessing ? (boost ? "Blessing +1" : "Blessing") : slot==PeaTrip::Fertilizer ? "Fertilizer" : "Sun";
++        auto draw=[&](int key,bool name,int lv,int x,int width,Color color,const char* fallback)
 +        {
-+            TodDrawString(g,level>1 ? StrFormat("%s  Lv.%d",prizes[id].name,level) : SexyString(prizes[id].name),193,y+5,FONT_BRIANNETOD12,rim,DS_ALIGN_LEFT);
-+            return;
-+        }
++            if (auto* image=Render(key,name,lv))
++            {
++                float scale=(std::min)(.47f,float(width)/image->mWidth);
++                g->SetColor(color);
++                TodDrawImageScaledF(g,image,x,y-image->mHeight*scale*.5f,scale,scale);
++            }
++            else TodDrawString(g,SexyString(fallback),x,y+5,FONT_BRIANNETOD12,color,DS_ALIGN_LEFT);
++        };
 +        g->PushState();
 +        g->SetColorizeImages(true);
 +        g->SetLinearBlend(true);
-+        g->SetColor(rim);
-+        TodDrawImageScaledF(g,name,193,y-name->mHeight*.25f,.5f,.5f);
-+        g->SetColor(cream);
-+        if (level>1)
-+            TodDrawString(g,StrFormat("Lv.%d",level),613,y+5,FONT_BRIANNETOD12,rim,DS_ALIGN_CENTER);
-+        else if (auto* kind = Render(PeaTrip::Count + (id==PeaTrip::Relay || id==PeaTrip::Split || id==PeaTrip::Overload ? 1 : id>=PeaTrip::Chill ? 3 : id>=PeaTrip::Bounce ? 2 : 0),id>=PeaTrip::Power))
++        draw(title,false,1,193,72,rim,kind);
++        if (detail>=NewPerk)
++            draw(detail,false,1,275,354,cream,id<0 ? "Unavailable" : detail==Cash ? "+500 SUN" : "Store for next upgradeable blessing");
++        else
 +        {
-+            g->SetColor(rim);
-+            TodDrawImageScaledF(g,kind,601,y-kind->mHeight*.20f,.40f,.40f);
++            draw(id,true,1,272,75,rim,prizes[id].name);
++            draw(id,false,level,354,level>1 ? 226 : 277,cream,"");
++            if (level>1)
++                TodDrawString(g,StrFormat("Lv.%d",level),608,y+5,FONT_BRIANNETOD12,rim,DS_ALIGN_CENTER);
 +        }
-+        g->SetColor(cream);
-+        float scale = (std::min)(.46f,307.f/effect->mWidth);
-+        TodDrawImageScaledF(g,effect,281,y-effect->mHeight*scale*.5f,scale,scale);
 +        g->PopState();
 +    }
 +};
@@ -34272,21 +34275,6 @@ index 0000000..e445f7c
 +{
 +    ++flags;
 +    repick = b.mCurrentWave == b.mNumWaves;
-+    int phase=(flags-1)%3;
-+    if (!phase)
-+    {
-+        cycle={Blessing,Fertilizer,Sunshine};
-+        // The first reward always unlocks a new ability. Later blocks shuffle all three.
-+        int first=flags==1 ? 1 : 0;
-+        for (int i=2;i>first;--i) std::swap(cycle[i],cycle[first+Sexy::Rand(i-first+1)]);
-+        if (cycle[0]==Fertilizer)
-+        {
-+            bool eligible=false;
-+            for (int id=Power;id<Count;++id) eligible|=CanUpgrade(id);
-+            if (!eligible) std::swap(cycle[0],cycle[cycle[1]==Blessing ? 1 : 2]);
-+        }
-+    }
-+    pending.push_back(cycle[phase]);
 +    b.RefreshSeedPacketFromCursor();
 +    open=true;
 +    special=false;
@@ -34302,37 +34290,25 @@ index 0000000..e445f7c
 +
 +void PeaTrip::DraftFertilizer()
 +{
-+    int pool[Count], n=0;
-+    for (int id=Power;id<Count;++id) if (CanUpgrade(id)) pool[n++]=id;
-+    for (int& slot : choices)
++    int pool[Count], n=0, future=0;
++    for (int id=Power;id<Count;++id)
 +    {
-+        slot=-1;
-+        if (!n) continue;
-+        int pos=Sexy::Rand(n);
-+        slot=pool[pos];
-+        pool[pos]=pool[--n];
++        if (CanUpgrade(id)) pool[n++]=id;
++        if (!rank[id] && TripUpgrade(id,2)) ++future;
 +    }
++    // Without a current target, reserve one level per future eligible blessing.
++    choices[Fertilizer]=n ? pool[Sexy::Rand(n)] : savedFertilizer<future ? Crate : -1;
 +}
 +
 +void PeaTrip::SpinPerk(Board& b)
 +{
-+    if (pending.empty() || !open || special) return;
-+    reward=pending.front();
-+    pending.erase(pending.begin());
++    if (!open || special) return;
 +    b.RefreshSeedPacketFromCursor();
 +    ++rolls;
 +    sunFlash=0;
-+    if (reward==Blessing) Draft(b);
-+    if (reward==Fertilizer || (reward==Blessing && choices[0]<0))
-+    {
-+        reward=Fertilizer;
-+        DraftFertilizer();
-+    }
-+    if (reward==Sunshine || choices[0]<0)
-+    {
-+        reward=Sunshine;
-+        for (int& id : choices) id=Income;
-+    }
++    Draft(b);
++    DraftFertilizer();
++    choices[Sunshine]=Income;
 +    special=true;
 +    ShowRoll(b);
 +}
@@ -34371,29 +34347,18 @@ index 0000000..e445f7c
 +        else if (id>=Bounce) { if (pults) lob[nl++]=id; }
 +        else if (peas) pea[np++]=id;
 +    }
-+    // Sample distinct unowned abilities, weighting each remaining family by the deck.
-+    auto pick = [](int* pool,int& size)
-+    {
-+        int pos=Sexy::Rand(size);
-+        int id=pool[pos];
-+        pool[pos]=pool[--size];
-+        return id;
-+    };
-+    for (int& slot : choices)
-+    {
-+        int wp=np ? peas : 0, wl=nl ? pults : 0, wi=ni ? frost : 0;
-+        slot=-1;
-+        if (!wp && !wl && !wi) continue;
-+        int draw=Sexy::Rand(wp+wl+wi);
-+        slot=draw<wp ? pick(pea,np) : draw<wp+wl ? pick(lob,nl) : pick(ice,ni);
-+    }
++    int wp=np ? peas : 0, wl=nl ? pults : 0, wi=ni ? frost : 0;
++    choices[Blessing]=-1;
++    if (!wp && !wl && !wi) return;
++    int draw=Sexy::Rand(wp+wl+wi);
++    choices[Blessing]=draw<wp ? pea[Sexy::Rand(np)] : draw<wp+wl ? lob[Sexy::Rand(nl)] : ice[Sexy::Rand(ni)];
 +}
 +
 +void PeaTrip::Choose(Board& b, int slot)
 +{
 +    if (held || pulling || !open || timer || slot < 0 || slot >= 3 || choices[slot] < 0) return;
 +    if (!special) return;
-+    if (reward==Sunshine)
++    if (slot==Sunshine)
 +    {
 +        int before=b.mSunMoney;
 +        b.AddSunMoney(SunGrant);
@@ -34401,11 +34366,19 @@ index 0000000..e445f7c
 +        sunFlash=120;
 +        b.mApp->PlaySample(Sexy::SOUND_POINTS);
 +    }
++    else if (slot==Fertilizer)
++    {
++        int id=choices[slot];
++        if (id==Crate) ++savedFertilizer;
++        else if (CanUpgrade(id)) ++rank[id];
++        else return;
++    }
 +    else
 +    {
 +        int id=choices[slot];
-+        if (id<Power || id>=Count || (reward==Fertilizer ? !CanUpgrade(id) : rank[id]!=0)) return;
++        if (id<Power || id>=Count || rank[id]) return;
 +        ++rank[id];
++        if (savedFertilizer && CanUpgrade(id)) { ++rank[id]; --savedFertilizer; }
 +    }
 +    ++taken;
 +    for (auto& i : choices) i = -1;
@@ -34490,7 +34463,6 @@ index 0000000..e445f7c
 +    }
 +    else if (special)
 +    {
-+        if (reward==Sunshine && Rect(159,310,482,106).Contains(x,y)) { Choose(b,0); return true; }
 +        for (int i=0;i<3;++i)
 +            if (TripSlot(i).Contains(x,y) || TripRow(i).Contains(x,y)) { Choose(b,i); break; }
 +    }
@@ -34545,6 +34517,14 @@ index 0000000..e445f7c
 +                if (k<0) return;
 +                float cx = left+w*.5f;
 +                g->PushState();
++                if (i==Fertilizer && !t && IMAGE_FERTILIZER)
++                {
++                    auto* bag=IMAGE_FERTILIZER;
++                    float z=(std::min)((w-8.f)/bag->mWidth,(h-8.f)/bag->mHeight);
++                    TodDrawImageScaledF(g,bag,cx-bag->mWidth*z*.5f,cy-bag->mHeight*z*.5f,z,z);
++                    g->PopState();
++                    return;
++                }
 +                SeedType seed = portraits[k];
 +                float size = scale*(seed==SEED_THREEPEATER ? .45f : .51f);
 +                g->mScaleX = g->mScaleY = size;
@@ -34596,7 +34576,9 @@ index 0000000..e445f7c
 +        {
 +            int rows = 0;
 +            for (int i = 0; i < Count; ++i) if (rank[i] && i!=Tickets && i!=Crate) ++rows;
++            if (savedFertilizer) ++rows;
 +            panel(Rect(149,513-rows*22,289,36+rows*22),gold,ink);
++            if (savedFertilizer) label(StrFormat("Fertilizer x%d",savedFertilizer),293,537-22*rows--,FONT_BRIANNETOD12,lime);
 +            for (int i = 0; i < Count; ++i) if (rank[i] && i!=Tickets && i!=Crate)
 +                label(i==Income ? StrFormat("Flag Income  +%d",25*rank[i]) :
 +                    (TripUpgrade(i,2) ? StrFormat("%s  Lv.%d",prizes[i].name,rank[i]) : SexyString(prizes[i].name)),293,537-22*rows--,FONT_BRIANNETOD12,i==Relay || i==Split || i==Overload ? Color(255,146,55) : i>=Chill ? Color(127,255,230) : i>=Bounce ? Color(117,210,255) : i<Power ? gold : lime);
@@ -34607,37 +34589,31 @@ index 0000000..e445f7c
 +    }
 +    g->SetColor(Color(9,13,16,120)); g->FillRect(0,0,800,600);
 +    cabinet(215,160,1.3f,!special ? _S("PULL TO REVEAL  [R]") : timer ? _S("GOOD LUCK!") :
-+        reward==Sunshine ? _S("SUN REWARD") : reward==Fertilizer ? _S("SUPER FERTILIZER") : _S("BLESSING"));
++        _S("CHOOSE ONE REWARD"));
 +    if (!special)
 +    {
 +        panel(Rect(235,322,330,44),gold,ink);
 +        label(StrFormat("FLAG %d CLEARED!",flags),400,351,FONT_BRIANNETOD16,gold);
 +    }
-+    else if (!timer && reward==Sunshine)
-+    {
-+        panel(Rect(159,310,482,106),gold,ink);
-+        label(StrFormat("+%d SUN",SunGrant),400,355,FONT_BRIANNETOD16,gold);
-+        label(_S("Click to collect or press 1"),400,391,FONT_BRIANNETOD12,cream);
-+    }
 +    else if (!timer)
 +    {
++        if (!rollText) rollText = std::make_shared<PeaRollText>();
 +        for (int i=0;i<3;++i)
 +        {
 +            int id=choices[i];
-+            if (id<0) continue;
-+
 +            Rect r=TripRow(i);
-+            bool hover=r.Contains(mx,my) || TripSlot(i).Contains(mx,my);
-+            Color rim=special && (id==Relay || id==Split || id==Overload) ? Color(255,146,55) : special && id>=Chill ? Color(127,255,230) : special && id>=Bounce ? Color(117,210,255) : special && id<Power ? gold : lime;
++            bool hover=id>=0 && (r.Contains(mx,my) || TripSlot(i).Contains(mx,my));
++            Color rim=id<0 ? Color(154,152,148) : i==Sunshine ? gold : i==Fertilizer ? lime :
++                (id==Relay || id==Split || id==Overload) ? Color(255,146,55) : id>=Chill ? Color(127,255,230) : id>=Bounce ? Color(117,210,255) : Color(189,159,255);
 +            g->SetColor(hover ? Color(65,88,31,250) : Color(31,24,18,235));
 +            g->FillRect(r);
 +            g->SetColor(rim); g->FillRect(r.mX,r.mY,4,r.mHeight);
-+            int baseline=r.mY+22;
-+            label(StrFormat("%d",i+1),177,baseline,FONT_BRIANNETOD12,cream);
-+            if (!rollText) rollText = std::make_shared<PeaRollText>();
-+            rollText->Draw(g,id,r.mY+17,rim,cream,reward==Fertilizer ? rank[id]+1 : 1);
++            label(StrFormat("%d",i+1),177,r.mY+22,FONT_BRIANNETOD12,rim);
++            rollText->Draw(g,i,id,r.mY+17,rim,id<0 ? rim : cream,
++                i==Fertilizer && id>=Power ? rank[id]+1 : 1,
++                i==Blessing && savedFertilizer && id>=Power && TripUpgrade(id,2));
 +        }
-+        label(reward==Fertilizer ? _S("Upgrade one blessing") : _S("Choose a new blessing"),400,444,FONT_BRIANNETOD16,cream);
++        label(savedFertilizer ? StrFormat("Stored fertilizer: %d",savedFertilizer) : _S("Click a reward or press 1 / 2 / 3"),400,444,FONT_BRIANNETOD16,cream);
 +    }
 +    g->PopState();
 +}
