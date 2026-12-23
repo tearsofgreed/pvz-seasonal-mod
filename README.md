@@ -109,6 +109,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 ## 最近更新
 
+- **2026-12-23 · [孢子爆发](current/Start-Pea-Trip.cmd)**　感染每五层升一档。自然萌发自动叠层，极地菌株使寒冷附带感染。获得传奇后，感染达到 20 层会在宿主身上引爆樱桃炸弹。
+
 - **2026-12-23 · [感染图标](current/Start-Pea-Trip.cmd)**　僵尸头顶的孢子随感染程度变为浅绿、紫色或玫红，替换原有五格标记。
 
 - **2026-12-23 · [远征孢子系](current/Start-Pea-Trip.cmd)**　七种孢子植物可抽取孢子寄生、孢子迸发和寄生防御。感染按层数分为轻、中、重三档，持续侵蚀僵尸本体。

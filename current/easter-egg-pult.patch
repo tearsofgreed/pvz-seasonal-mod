@@ -29082,7 +29082,7 @@ index 7a332d1..116015e 100644
 +    {
 +        auto& trip=mBoard->mTrip;
 +        theDamage = trip.Damage(*this,theDamage,theDamageFlags);
-+        if (trip.rank[PeaTrip::Frostbite] && (theDamageFlags & (1U<<DAMAGE_FREEZE)))
++        if ((trip.rank[PeaTrip::Frostbite] || trip.rank[PeaTrip::Polar]) && (theDamageFlags & (1U<<DAMAGE_FREEZE)))
 +            { chill.state=&trip.cold[this]; chill.state->tracking=true; }
 +    }
      int aDamageRemaining = theDamage;
@@ -33901,7 +33901,7 @@ new file mode 100644
 index 0000000..518123d
 --- /dev/null
 +++ b/Lawn/PeaTrip.h
-@@ -0,0 +1,112 @@
+@@ -0,0 +1,115 @@
 +#pragma once
 +#include <array>
 +#include <vector>
@@ -33914,7 +33914,7 @@ index 0000000..518123d
 +struct PeaTrip
 +{
 +    static constexpr int Level = 92001;
-+    enum Perk { Tickets, Crate, Income, Loyalty, Pair, Power, Twin, Seek, Pierce, Fan, Split, Bounce, Harvest, Siege, Overload, Quake, Chill, Brittle, Spread, Zero, Frostbite, Extend, Deep, Relay, IcePeas, Parasite, Bloom, SporeGuard, Count };
++    enum Perk { Tickets, Crate, Income, Loyalty, Pair, Power, Twin, Seek, Pierce, Fan, Split, Bounce, Harvest, Siege, Overload, Quake, Chill, Brittle, Spread, Zero, Frostbite, Extend, Deep, Relay, IcePeas, Parasite, Bloom, SporeGuard, Germination, Detonate, Polar, Count };
 +    struct Shot
 +    {
 +        int power = 100, initialPower = 100, through = 0, hits = 0;
@@ -33946,10 +33946,13 @@ index 0000000..518123d
 +    struct Infection
 +    {
 +        int stacks=0, life=0, clock=0;
-+        int Damage() const { return stacks>=5 ? 70 : stacks>=3 ? 35 : 15; }
++        int Tier() const { return (stacks-1)/5; }
++        int Damage() const { constexpr int values[]={15,35,70,100}; return values[Tier()]; }
 +    };
 +    std::unordered_map<Zombie*,Infection> infections;
-+    void Infect(Zombie& z,int stacks);
++    struct SporeBlast { int row,x,y; };
++    std::vector<SporeBlast> sporeBlasts;
++    void Infect(Zombie& z,int stacks,bool refresh=true);
 +    void SporeHit(Zombie& z,int damage,unsigned int flags);
 +    void TickInfection(Zombie& z);
 +    std::shared_ptr<SporeBadges> sporeBadges;
@@ -34019,7 +34022,7 @@ new file mode 100644
 index 0000000..e445f7c
 --- /dev/null
 +++ b/Lawn/PeaTrip.inl
-@@ -0,0 +1,1190 @@
+@@ -0,0 +1,1234 @@
 +﻿// Included once by Board.cpp. Everything in this run is owned by the board.
 +#include <SDL3_ttf/SDL_ttf.h>
 +
@@ -34054,7 +34057,10 @@ index 0000000..e445f7c
 +        {"Ice Peas", u8"冰豆齐发", u8"所有豌豆以冰豌豆发射，经过火炬后解冻", false},
 +        {"Spore Host", u8"孢子寄生", u8"孢子每次命中施加 1 层感染，持续 6 秒", false},
 +        {"Spore Burst", u8"孢子迸发", u8"孢子击杀时向周围一格施加 2 层感染", false},
-+        {"Spore Guard", u8"寄生防御", u8"每次啃食孢子植物的僵尸受到 1 层感染", false}
++        {"Spore Guard", u8"寄生防御", u8"每次啃食孢子植物的僵尸受到 1 层感染", false},
++        {"Germination", u8"自然萌发", u8"感染每秒增加 1 层，不刷新持续时间", false},
++        {"Spore Blast", u8"孢子爆发", u8"解锁临界感染，满 20 层引爆樱桃炸弹并清层", false},
++        {"Polar Strain", u8"极地菌株", u8"每次成功施加寒冷，额外施加 1 层感染", false}
 +    };
 +    static_assert(sizeof(prizes) / sizeof(*prizes) == PeaTrip::Count);
 +    // Only numeric, non-legendary blessings can be fertilized.
@@ -34074,6 +34080,7 @@ index 0000000..e445f7c
 +        case P::Chill: return last ? u8"冻结所需冰系攻击 4 → 3 次" : u8"冻结所需冰系攻击 5 → 4 次";
 +        case P::Brittle: return last ? u8"寒冷增伤 35% → 45%，冻结增伤 70% → 90%" : u8"寒冷增伤 25% → 35%，冻结增伤 50% → 70%";
 +        case P::Zero: return last ? u8"直接冻结概率 8% → 12%" : u8"直接冻结概率 5% → 8%";
++        case P::Germination: return last ? u8"每秒增加感染 2 → 3 层" : u8"每秒增加感染 1 → 2 层";
 +        case P::Frostbite: return last ? u8"每 10 次寒冷伤害 300 → 400" : u8"每 10 次寒冷伤害 200 → 300";
 +        default: return nullptr;
 +        }
@@ -34129,10 +34136,10 @@ index 0000000..e445f7c
 +    }
 +    void Draw(Graphics* g,int slot,int id,int y,Color rim,Color cream,int level,bool boost)
 +    {
-+        int title=id>=PeaTrip::Parasite ? SporeTitle : id==PeaTrip::IcePeas ? Duo : slot==PeaTrip::Blessing ? (boost ? Boosted : NewPerk) : slot==PeaTrip::Fertilizer ? Fert : Sun;
++        int title=id==PeaTrip::Detonate ? PeaTrip::Count+1 : (id==PeaTrip::Polar || id==PeaTrip::IcePeas) ? Duo : id>=PeaTrip::Parasite && slot==PeaTrip::Blessing && !boost ? SporeTitle : slot==PeaTrip::Blessing ? (boost ? Boosted : NewPerk) : slot==PeaTrip::Fertilizer ? Fert : Sun;
 +        int detail=id<0 ? (slot==PeaTrip::Blessing ? NoPerk : NoUpgrade) :
 +            slot==PeaTrip::Sunshine ? Cash : id==PeaTrip::Crate ? Bank : id;
-+        const char* kind=id>=PeaTrip::Parasite ? "Spores" : id==PeaTrip::IcePeas ? "Duo" : slot==PeaTrip::Blessing ? (boost ? "Blessing +1" : "Blessing") : slot==PeaTrip::Fertilizer ? "Fertilizer" : "Sun";
++        const char* kind=id==PeaTrip::Detonate ? "Legend" : (id==PeaTrip::Polar || id==PeaTrip::IcePeas) ? "Duo" : id>=PeaTrip::Parasite && slot==PeaTrip::Blessing && !boost ? "Spores" : slot==PeaTrip::Blessing ? (boost ? "Blessing +1" : "Blessing") : slot==PeaTrip::Fertilizer ? "Fertilizer" : "Sun";
 +        auto draw=[&](int key,bool name,int lv,int x,int width,Color color,const char* fallback)
 +        {
 +            if (auto* image=Render(key,name,lv))
@@ -34213,6 +34220,14 @@ index 0000000..e445f7c
 +
 +void PeaTrip::ResolveDeaths(Board& b)
 +{
++    // Finish the original hit first, including chill callbacks and armor damage.
++    // Resolve before revivals and the clear check, even if the host has since died.
++    if (!sporeBlasts.empty())
++    {
++        std::vector<SporeBlast> pending;
++        pending.swap(sporeBlasts);
++        for (auto& blast:pending) b.DoCherryBombBlast(blast.row,blast.x,blast.y);
++    }
 +    // Defer spawns until the killing attack has finished iterating its targets.
 +    for (auto& entry : returns)
 +    {
@@ -34268,6 +34283,7 @@ index 0000000..e445f7c
 +
 +void PeaTrip::ChangeField(Board& b)
 +{
++    sporeBlasts.clear();
 +    lives.clear();
 +    returns.clear();
 +    enemyBuffs=0;
@@ -34408,10 +34424,19 @@ index 0000000..e445f7c
 +        std::any_of(rank.begin()+Power,rank.begin()+Bounce,[](int n){return n>0;}) &&
 +        std::any_of(rank.begin()+Chill,rank.begin()+IcePeas,[](int n){return n>0;}))
 +        pea[np++]=IcePeas;
-+    int wp=np ? peas : 0, wl=nl ? pults : 0, wi=ni ? frost : 0;
++    const bool started=rank[Parasite] || rank[Bloom] || rank[SporeGuard];
 +    choices[Blessing]=-1;
 +    int spore[Count-Parasite],ns=0;
-+    for (int id=Parasite;id<Count;++id) if (!rank[id]) spore[ns++]=id;
++    for (int id=Parasite;id<=SporeGuard;++id) if (!rank[id]) spore[ns++]=id;
++    if (started && !rank[Germination]) spore[ns++]=Germination;
++    if (rank[Parasite] && rank[Germination] && !rank[Detonate] && (!ns || Sexy::Rand(4)==0))
++        spore[ns++]=Detonate;
++    if (started && !rank[Polar] && std::any_of(rank.begin()+Chill,rank.begin()+IcePeas,[](int n){return n>0;}))
++    {
++        if (frost) ice[ni++]=Polar;
++        else if (spores) spore[ns++]=Polar;
++    }
++    int wp=np ? peas : 0, wl=nl ? pults : 0, wi=ni ? frost : 0;
 +    int ws=ns ? spores : 0;
 +    if (!wp && !wl && !wi && !ws) return;
 +    int draw=Sexy::Rand(wp+wl+wi+ws);
@@ -34548,7 +34573,7 @@ index 0000000..e445f7c
 +            SEED_PEASHOOTER, SEED_REPEATER, SEED_SNOWPEA, SEED_GATLINGPEA, SEED_THREEPEATER, SEED_SPLITPEA,
 +            SEED_CABBAGEPULT, SEED_KERNELPULT, SEED_WINTERMELON, SEED_MELONPULT, SEED_CABBAGEPULT,
 +            SEED_SNOWPEA, SEED_WINTERMELON, SEED_ICESHROOM, SEED_ICESHROOM, SEED_SNOWPEA, SEED_WINTERMELON, SEED_SNOWPEA, SEED_ICESHROOM, SEED_SNOWPEA,
-+            SEED_PUFFSHROOM, SEED_GLOOMSHROOM, SEED_FUMESHROOM
++            SEED_PUFFSHROOM, SEED_GLOOMSHROOM, SEED_FUMESHROOM, SEED_SUNSHROOM, SEED_CHERRYBOMB, SEED_ICESHROOM
 +        };
 +        g->PushState();
 +        g->SetLinearBlend(true);
@@ -34634,7 +34659,7 @@ index 0000000..e445f7c
 +            if (savedFertilizer) label(StrFormat("Fertilizer x%d",savedFertilizer),293,537-22*rows--,FONT_BRIANNETOD12,lime);
 +            for (int i = 0; i < Count; ++i) if (rank[i] && i!=Tickets && i!=Crate)
 +                label(i==Income ? StrFormat("Flag Income  +%d",25*rank[i]) :
-+                    (TripUpgrade(i,2) ? StrFormat("%s  Lv.%d",prizes[i].name,rank[i]) : SexyString(prizes[i].name)),293,537-22*rows--,FONT_BRIANNETOD12,i>=Parasite ? Color(248,153,220) : i==IcePeas ? Color(204,157,255) : i==Relay || i==Split || i==Overload ? Color(255,146,55) : i>=Chill ? Color(127,255,230) : i>=Bounce ? Color(117,210,255) : i<Power ? gold : lime);
++                    (TripUpgrade(i,2) ? StrFormat("%s  Lv.%d",prizes[i].name,rank[i]) : SexyString(prizes[i].name)),293,537-22*rows--,FONT_BRIANNETOD12,i==Detonate ? Color(255,146,55) : (i==Polar || i==IcePeas) ? Color(204,157,255) : i>=Parasite ? Color(248,153,220) : i==Relay || i==Split || i==Overload ? Color(255,146,55) : i>=Chill ? Color(127,255,230) : i>=Bounce ? Color(117,210,255) : i<Power ? gold : lime);
 +            label(StrFormat("Flag %d    Half recharge",flags+1),293,537,FONT_BRIANNETOD12,cream);
 +        }
 +        g->PopState();
@@ -34657,7 +34682,7 @@ index 0000000..e445f7c
 +            Rect r=TripRow(i);
 +            bool hover=id>=0 && (r.Contains(mx,my) || TripSlot(i).Contains(mx,my));
 +            Color rim=id<0 ? Color(154,152,148) : i==Sunshine ? gold : i==Fertilizer ? lime :
-+                id>=Parasite ? Color(248,153,220) : id==IcePeas ? Color(204,157,255) : (id==Relay || id==Split || id==Overload) ? Color(255,146,55) : id>=Chill ? Color(127,255,230) : id>=Bounce ? Color(117,210,255) : Color(189,159,255);
++                id==Detonate ? Color(255,146,55) : (id==Polar || id==IcePeas) ? Color(204,157,255) : id>=Parasite ? Color(248,153,220) : (id==Relay || id==Split || id==Overload) ? Color(255,146,55) : id>=Chill ? Color(127,255,230) : id>=Bounce ? Color(117,210,255) : Color(189,159,255);
 +            g->SetColor(hover ? Color(65,88,31,250) : Color(31,24,18,235));
 +            g->FillRect(r);
 +            g->SetColor(rim); g->FillRect(r.mX,r.mY,4,r.mHeight);
@@ -34909,12 +34934,20 @@ index 0000000..e445f7c
 +        seed==SEED_FUMESHROOM || seed==SEED_GLOOMSHROOM || seed==SEED_DREAMSONG || seed==SEED_SCARLET_WAXCAP;
 +}
 +
-+void PeaTrip::Infect(Zombie& z,int stacks)
++void PeaTrip::Infect(Zombie& z,int stacks,bool refresh)
 +{
 +    if (!z.IsOnBoard() || z.mMindControlled || !z.mHasHead || z.IsDeadOrDying()) return;
 +    auto& f=infections[&z];
-+    f.stacks=(std::min)(5,f.stacks+stacks);
-+    f.life=600; // Refresh the duration without delaying the next tick.
++    f.stacks+=stacks;
++    if (rank[Detonate] && f.stacks>=20)
++    {
++        Rect r=z.GetZombieRect();
++        sporeBlasts.push_back({z.mRow,r.mX+r.mWidth/2,r.mY+r.mHeight/2});
++        infections.erase(&z);
++        return;
++    }
++    if (!rank[Detonate]) f.stacks=(std::min)(15,f.stacks);
++    if (refresh) f.life=600;
 +}
 +
 +void PeaTrip::SporeHit(Zombie& z,int damage,unsigned int flags)
@@ -34946,35 +34979,38 @@ index 0000000..e445f7c
 +        return;
 +    }
 +    auto& f=it->second;
-+    int damage=0;
++    const bool expire=--f.life==0;
 +    if (++f.clock==100)
 +    {
 +        f.clock=0;
-+        damage=f.Damage();
-+    }
-+    if (--f.life==0) infections.erase(it);
-+    if (damage)
-+    {
++        if (rank[Germination]) Infect(z,rank[Germination],false);
++        // Crossing the threshold removes the infection. Never reuse the erased state.
++        it=infections.find(&z);
++        if (it==infections.end()) return;
++        int damage=it->second.Damage();
++        if (expire) infections.erase(it);
 +        // Apply body damage directly. Infection ticks neither extend ice nor trigger kill bursts.
 +        const int amount=Has(Skin) ? damage-12 : damage;
 +        z.TakeBodyDamage(amount,0U);
 +    }
++    else if (expire) infections.erase(it);
 +}
 +
 +// A single budding spore silhouette, rasterized once per palette at HUD size.
 +struct SporeBadges
 +{
 +    static constexpr int Size=22;
-+    std::unique_ptr<MemoryImage> icons[3];
++    std::unique_ptr<MemoryImage> icons[4];
 +    SporeBadges()
 +    {
 +        // Outline, shadow, body, lit edge, glint.
 +        static constexpr ulong palette[][5]={
 +            {0x212018,0x477322,0x9ce637,0xe2ff80,0xffffdf},
 +            {0x271533,0x7437ad,0xc371ff,0xf1bbff,0xfff4ff},
-+            {0x340e26,0xb01450,0xff397a,0xffa4bb,0xfff6e5}
++            {0x340e26,0xb01450,0xff397a,0xffa4bb,0xfff6e5},
++            {0x48110a,0xcd3807,0xff7710,0xffdb49,0xffffd4}
 +        };
-+        for (int i=0;i<3;++i)
++        for (int i=0;i<4;++i)
 +        {
 +            ulong pixels[Size*Size]{};
 +            for (int y=0;y<Size;++y)
@@ -35043,16 +35079,26 @@ index 0000000..e445f7c
 +            top=(int)(hy-lift*z->mScaleZombie);
 +        }
 +        const int bob=(int)roundf(2.f*sinf(z->mZombieAge*.055f));
-+        int y=top-SporeBadges::Size-4;
++        int tier=entry.second.Tier();
++        float pulse=tier==3 ? .5f+.5f*sinf(z->mZombieAge*.16f) : 0.f;
++        float size=18.f+2.f*tier+3.f*pulse;
++        int y=top-(int)size-4;
 +        // Keep the top lane visible beneath the seed bank.
 +        if (x<685 && y<90)
 +        {
 +            if (top<104) x+=39;
 +            y=90;
 +        }
-+        const int stacks=entry.second.stacks;
-+        g->DrawImage(sporeBadges->icons[stacks>=5 ? 2 : stacks>=3 ? 1 : 0].get(),
-+            x-SporeBadges::Size/2,(std::max)(1,y+bob));
++        float scale=size/SporeBadges::Size;
++        g->PushState();
++        g->SetLinearBlend(true);
++        if (tier==3)
++        {
++            g->SetColorizeImages(true);
++            g->SetColor(Color(255,255,255,175+(int)(80*pulse)));
++        }
++        TodDrawImageScaledF(g,sporeBadges->icons[tier].get(),x-size*.5f,(float)(std::max)(1,y+bob),scale,scale);
++        g->PopState();
 +    }
 +}
 +
@@ -35129,11 +35175,12 @@ index 0000000..e445f7c
 +
 +void PeaTrip::AppliedChill(Zombie& z)
 +{
-+    if (!rank[Frostbite] || z.mMindControlled || z.IsDeadOrDying()) return;
++    if ((!rank[Frostbite] && !rank[Polar]) || z.mMindControlled || z.IsDeadOrDying()) return;
 +    auto& f=cold[&z];
 +    if (f.counted) return;
 +    f.counted=f.tracking;
-+    if (++f.applications==10)
++    if (rank[Polar]) Infect(z,1);
++    if (rank[Frostbite] && ++f.applications==10)
 +    {
 +        f.applications=0;
 +        ++f.bursts;
