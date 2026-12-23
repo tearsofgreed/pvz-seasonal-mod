@@ -2561,7 +2561,7 @@ index a73314a..4b0dc55 100644
  	PlantsOnLawn aPlantOnLawn;
  	GetPlantsOnLawn(theGridX, theGridY, &aPlantOnLawn);
 +	if (aPlantOnLawn.mNormalPlant && aPlantOnLawn.mNormalPlant->IsIntangible() &&
-+		(thePriority == TOPPLANT_EATING_ORDER || thePriority == TOPPLANT_DIGGING_ORDER ||
++		(thePriority == TOPPLANT_EATING_ORDER ||
 +		 thePriority == TOPPLANT_BUNGEE_ORDER || thePriority == TOPPLANT_CATAPULT_ORDER))
 +		aPlantOnLawn.mNormalPlant = nullptr;
  
@@ -4269,7 +4269,7 @@ index a73314a..4b0dc55 100644
 +			// Carry the run's economy and blessings across lawns, not combat objects.
 +			RefreshSeedPacketFromCursor();
 +			Plant* plant = nullptr;
-+			while (IteratePlants(plant, true)) plant->Die();
++			while (IteratePlants(plant, true)) plant->Die(plant->IsIntangible());
 +			Projectile* shot = nullptr;
 +			while (IterateProjectiles(shot)) shot->Die();
 +			GridItem* item = nullptr;

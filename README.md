@@ -109,6 +109,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 ## 最近更新
 
+- **2026-12-23 · [幽魂藻](current/Start-WaterGhost-Test.cmd)**　普通关卡和远征都能用铲子移除幽魂藻，原水格可立即重种。
+
 - **2026-12-23 · [远征自动收集阳光](current/Start-Pea-Trip.cmd)**　天降和植物产出的阳光自动飞入阳光栏，换场时结清尚未入账的阳光。金币仍需手动收集。
 
 - **2026-12-23 · [白日鬼火](current/Start-Pea-Trip.cmd)**　远征新增鬼火系基础祝福。取得后，鬼火花、万圣节南瓜灯和幽魂藻在白天也能生成鬼火。
