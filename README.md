@@ -109,6 +109,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 ## 最近更新
 
+- **2026-12-24 · [远征免费种植](current/Start-Pea-Trip.cmd)**　种植、升级和模仿者都不消耗阳光，卡片冷却和落点要求照常生效。商店照常收费，日冕猪笼草每组三发仍消耗 5 阳光。
+
 - **2026-12-24 · [指挥系祝福](current/Start-Pea-Trip.cmd)**　远征新增重点打击、协同作战和快速装填。手动指挥和醒狮红掌自动指挥均可触发。
 
 - **2026-12-23 · [睡眠与苏醒](current/Start-Pea-Trip.cmd)**　远征新增一豆两用、深度睡眠、寒梦和噩梦成真。入睡可使同行敌人受寒，苏醒可在本行随机格引发灰烬攻击。
