@@ -1704,7 +1704,7 @@ index a73314a..4b0dc55 100644
 +	if (GetAdventureEditorPreviewId() == DragonDance::Preview || GetAdventureEditorPreviewId() == 91035 || GetAdventureEditorPreviewId() == CatrinaZombie::Preview || GetAdventureEditorPreviewId() == 91059)
 +		mZombieCountDown = 80;
 +	if (mLevel == PeaTrip::Level && mChallenge->mSurvivalStage > 0)
-+		mZombieCountDown = ZOMBIE_COUNTDOWN_FIRST_WAVE + 500;
++		mZombieCountDown = 30 * 100; // Seconds of planting time after a TRIP field change, at 100 ticks/s.
  	mZombieHealthWaveStart = 0;
  	mLastBungeeWave = 0;
  	mProgressMeterWidth = 0;
