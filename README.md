@@ -109,6 +109,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 ## 最近更新
 
+- **2026-12-23 · [远征寒冷与双生祝福](current/Start-Pea-Trip.cmd)**　冻伤改为每十次寒冷爆发一次。冰雕持续三秒，每秒向周围施加寒冷，僵尸可以穿过。新增豌豆与寒冷的双生祝福「冰豆齐发」。
+
 - **2026-12-23 · [远征僵尸强化](current/Start-Pea-Trip.cmd)**　从第二关开始，选卡时可看到本关随机生效的僵尸强化。每三旗重抽，最多同时出现三项。
 
 - **2026-12-23 · [远征随机场地](current/Start-Pea-Trip.cmd)**　白天草坪开局，每三旗领奖后先换场再选卡。原版六种场地随机切换，相邻两关不会重复。
