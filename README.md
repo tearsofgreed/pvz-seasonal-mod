@@ -109,6 +109,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 ## 最近更新
 
+- **2026-12-24 · [指挥系祝福](current/Start-Pea-Trip.cmd)**　远征新增重点打击、协同作战和快速装填。手动指挥和醒狮红掌自动指挥均可触发。
+
 - **2026-12-23 · [睡眠与苏醒](current/Start-Pea-Trip.cmd)**　远征新增一豆两用、深度睡眠、寒梦和噩梦成真。入睡可使同行敌人受寒，苏醒可在本行随机格引发灰烬攻击。
 
 - **2026-12-23 · [昼夜轮回](current/Start-Pea-Trip.cmd)**　远征新增睡眠系传奇。常驻夜行植物每 10 秒自行入睡或苏醒，使用豆子可以调整每株的轮换时间。
