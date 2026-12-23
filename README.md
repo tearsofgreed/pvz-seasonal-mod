@@ -109,6 +109,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 ## 最近更新
 
+- **2026-12-23 · [远征戴夫商店](current/Start-Pea-Trip.cmd)**　每两关可用阳光购买祝福置换、特级肥料或园艺手套。每店限购一件，也可留着阳光铺场。
+
 - **2026-12-23 · [幽魂藻](current/Start-WaterGhost-Test.cmd)**　普通关卡和远征都能用铲子移除幽魂藻，原水格可立即重种。
 
 - **2026-12-23 · [远征自动收集阳光](current/Start-Pea-Trip.cmd)**　天降和植物产出的阳光自动飞入阳光栏，换场时结清尚未入账的阳光。金币仍需手动收集。
@@ -125,7 +127,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 - **2026-12-23 · [远征僵尸强化](current/Start-Pea-Trip.cmd)**　从第二关开始，每个候选场地带有预先抽取的僵尸强化，选路和选卡时可查看，最多同时出现三项。
 
-- **2026-12-23 · [远征路线图](current/Start-Pea-Trip.cmd)**　开局选祝福后选路，每关两张地图任选一张，确认后选卡。每章四关，每关三旗。第二关后经过戴夫商店，第四关后经过商店和首领，均为可继续的占位节点。首关铺场 18 秒，从第二关起为 30 秒。
+- **2026-12-23 · [远征路线图](current/Start-Pea-Trip.cmd)**　开局选祝福后选路，每关两张地图任选一张，确认后选卡。每章四关，每关三旗。第二关后经过戴夫商店，第四关后经过商店和首领，首领暂为可继续的占位节点。首关铺场 18 秒，从第二关起为 30 秒。
 
 - **2026-12-23 · [远征常驻种子卡](current/Start-Pea-Trip.cmd)**　八张自选卡按原价种植，种下后冷却减半。每三旗重新铺场，继承剩余阳光、祝福和暂存肥料。
 
