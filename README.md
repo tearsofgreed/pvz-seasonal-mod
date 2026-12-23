@@ -109,6 +109,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 ## 最近更新
 
+- **2026-12-23 · [昼夜轮回](current/Start-Pea-Trip.cmd)**　远征新增睡眠系传奇。常驻夜行植物每 10 秒自行入睡或苏醒，使用豆子可以调整每株的轮换时间。
+
 - **2026-12-23 · [鬼火强化](current/Start-Pea-Trip.cmd)**　远征新增幽火渐盛、魂火共鸣、灵魂收割和招魂。招魂在昼夜都能生效，每只敌方僵尸死亡时冒出 1～3 团随机颜色的鬼火。
 
 - **2026-12-23 · [买一送一](current/Start-Pea-Trip.cmd)**　远征新增灰烬传奇祝福。灰烬植物发动攻击后，3 秒后在原命中位置再攻击一次。
