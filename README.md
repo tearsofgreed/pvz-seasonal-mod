@@ -109,6 +109,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 ## 最近更新
 
+- **2026-12-23 · [远征僵尸强化](current/Start-Pea-Trip.cmd)**　从第二关开始，选卡时可看到本关随机生效的僵尸强化。每三旗重抽，最多同时出现三项。
+
 - **2026-12-23 · [远征随机场地](current/Start-Pea-Trip.cmd)**　白天草坪开局，每三旗领奖后先换场再选卡。原版六种场地随机切换，相邻两关不会重复。
 
 - **2026-12-23 · [远征常驻种子卡](current/Start-Pea-Trip.cmd)**　八张自选卡按原价种植，种下后冷却减半。每三旗重新铺场，继承剩余阳光、祝福和暂存肥料。
