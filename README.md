@@ -109,6 +109,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 ## 最近更新
 
+- **2026-12-23 · [买一送一](current/Start-Pea-Trip.cmd)**　远征新增灰烬传奇祝福。灰烬植物发动攻击后，3 秒后在原命中位置再攻击一次。
+
 - **2026-12-23 · [远征戴夫商店](current/Start-Pea-Trip.cmd)**　每两关限购一件，轮换提供祝福调整、五件本局收藏和三件下关用品。新增上限突破和太阳雨两项阳光祝福。
 
 - **2026-12-23 · [幽魂藻](current/Start-WaterGhost-Test.cmd)**　普通关卡和远征都能用铲子移除幽魂藻，原水格可立即重种。
