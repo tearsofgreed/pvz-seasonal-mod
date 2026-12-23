@@ -9548,7 +9548,7 @@ index 0000000..a1dfae1
 +            return;
 +
 +        Board& aBoard = *theZombie.mBoard;
-+        if (!aBoard.StageIsNight() || aBoard.mProjectiles.mSize >= aBoard.mProjectiles.mMaxSize)
++        if (!PeaTrip::WispTime(aBoard) || aBoard.mProjectiles.mSize >= aBoard.mProjectiles.mMaxSize)
 +            return;
 +
 +        const Sexy::Rect aRect = theZombie.GetZombieRect();
@@ -9571,7 +9571,7 @@ index 0000000..a1dfae1
 +    inline void UpdateLantern(Plant& theLantern)
 +    {
 +        Board& aBoard = *theLantern.mBoard;
-+        if (!aBoard.StageIsNight())
++        if (!PeaTrip::WispTime(aBoard))
 +            return;
 +        if (theLantern.mDoSpecialCountdown > 0 && --theLantern.mDoSpecialCountdown > 0)
 +            return;
@@ -9620,7 +9620,7 @@ index 0000000..a1dfae1
 +            }
 +        }
 +
-+        if (!aBoard.StageIsNight())
++        if (!PeaTrip::WispTime(aBoard))
 +            return;
 +        if (thePlant.mStateCountdown > 0)
 +            --thePlant.mStateCountdown;
@@ -21740,7 +21740,7 @@ index 44a6c1d..9ded955 100644
 +		if (anAtlas && anAtlas->mWidth == aColumns * aCellWidth && anAtlas->mHeight == 7 * aCellHeight)
 +		{
 +			int anIndex = aPortraitSeed - SEED_EASTER_EGG_PULT + (anImitater ? aPortraitCount : 0);
-+			if (aPortraitSeed == SEED_WATER_GHOST && gLawnApp->mBoard && gLawnApp->mBoard->StageIsNight())
++			if (aPortraitSeed == SEED_WATER_GHOST && gLawnApp->mBoard && PeaTrip::WispTime(*gLawnApp->mBoard))
 +				anIndex = aPortraitCount * 2 + (anImitater ? 1 : 0);
 +			if (aPortraitSeed == SEED_SLEEP_BEAN)
 +			{
@@ -24043,7 +24043,7 @@ index 0000000..6200d7f
 +
 +    inline Appearance AppearanceAtPlanting(Board* theBoard)
 +    {
-+        return theBoard && theBoard->StageIsNight() ? Lit : Unlit;
++        return theBoard && PeaTrip::WispTime(*theBoard) ? Lit : Unlit;
 +    }
 +
 +    inline void StoreAppearance(Plant& thePlant)
@@ -33901,7 +33901,7 @@ new file mode 100644
 index 0000000..518123d
 --- /dev/null
 +++ b/Lawn/PeaTrip.h
-@@ -0,0 +1,115 @@
+@@ -0,0 +1,117 @@
 +#pragma once
 +#include <array>
 +#include <vector>
@@ -33914,7 +33914,7 @@ index 0000000..518123d
 +struct PeaTrip
 +{
 +    static constexpr int Level = 92001;
-+    enum Perk { Tickets, Crate, Income, Loyalty, Pair, Power, Twin, Seek, Pierce, Fan, Split, Bounce, Harvest, Siege, Overload, Quake, Chill, Brittle, Spread, Zero, Frostbite, Extend, Deep, Relay, IcePeas, Parasite, Bloom, SporeGuard, Germination, Detonate, Polar, Count };
++    enum Perk { Tickets, Crate, Income, Loyalty, Pair, Power, Twin, Seek, Pierce, Fan, Split, Bounce, Harvest, Siege, Overload, Quake, Chill, Brittle, Spread, Zero, Frostbite, Extend, Deep, Relay, IcePeas, Parasite, Bloom, SporeGuard, Germination, Detonate, Polar, DayWisp, Count };
 +    struct Shot
 +    {
 +        int power = 100, initialPower = 100, through = 0, hits = 0;
@@ -33943,6 +33943,8 @@ index 0000000..518123d
 +    std::unordered_map<Zombie*,ColdState> cold;
 +    static bool IceSeed(SeedType seed);
 +    static bool SporeSeed(SeedType seed);
++    static bool WispSeed(SeedType seed);
++    static bool WispTime(Board& b);
 +    struct Infection
 +    {
 +        int stacks=0, life=0, clock=0;
@@ -34022,7 +34024,7 @@ new file mode 100644
 index 0000000..e445f7c
 --- /dev/null
 +++ b/Lawn/PeaTrip.inl
-@@ -0,0 +1,1234 @@
+@@ -0,0 +1,1256 @@
 +﻿// Included once by Board.cpp. Everything in this run is owned by the board.
 +#include <SDL3_ttf/SDL_ttf.h>
 +
@@ -34060,7 +34062,8 @@ index 0000000..e445f7c
 +        {"Spore Guard", u8"寄生防御", u8"每次啃食孢子植物的僵尸受到 1 层感染", false},
 +        {"Germination", u8"自然萌发", u8"感染每秒增加 1 层，不刷新持续时间", false},
 +        {"Spore Blast", u8"孢子爆发", u8"解锁临界感染，满 20 层引爆樱桃炸弹并清层", false},
-+        {"Polar Strain", u8"极地菌株", u8"每次成功施加寒冷，额外施加 1 层感染", false}
++        {"Polar Strain", u8"极地菌株", u8"每次成功施加寒冷，额外施加 1 层感染", false},
++        {"Daylight Wisps", u8"白日鬼火", u8"白天也能生成青火、橙火和粉火", false}
 +    };
 +    static_assert(sizeof(prizes) / sizeof(*prizes) == PeaTrip::Count);
 +    // Only numeric, non-legendary blessings can be fertilized.
@@ -34098,7 +34101,7 @@ index 0000000..e445f7c
 +struct PeaRollText
 +{
 +    TTF_Font* font = nullptr;
-+    enum Text { NewPerk=PeaTrip::Count+4, Fert, Sun, Bank, NoPerk, NoUpgrade, Cash, Boosted, Duo, SporeTitle, Enemies, BuffStart, End=BuffStart+PeaTrip::BuffCount };
++    enum Text { NewPerk=PeaTrip::Count+4, Fert, Sun, Bank, NoPerk, NoUpgrade, Cash, Boosted, Duo, SporeTitle, WispTitle, Enemies, BuffStart, End=BuffStart+PeaTrip::BuffCount };
 +    std::array<std::unique_ptr<MemoryImage>, End*2 + PeaTrip::Count*2> labels;
 +    PeaRollText()
 +    {
@@ -34118,7 +34121,7 @@ index 0000000..e445f7c
 +    {
 +        auto& image = labels[level>1 ? 2*(End+id)+level-2 : 2*id+int(title)];
 +        if (!font || image) return image.get();
-+        static const auto captions = std::array{u8"体系祝福",u8"超级肥料",u8"阳光",u8"暂存，下次获得可升级祝福时自动升一级",u8"当前体系没有可获得的新祝福",u8"没有可升级的祝福",u8"立即获得 500 阳光",u8"祝福 +1级",u8"双生祝福",u8"孢子祝福",u8"本关僵尸强化",u8"强健体魄   本体生命 +75%",u8"重型装甲   防具耐久 +100%",u8"坚硬皮肤   每次减伤 12，最低 1",u8"狂奔   移动速度 +50%",u8"亡语   死亡时 30% 召唤小鬼",u8"死而复生   首次死亡以半血复活"};
++        static const auto captions = std::array{u8"体系祝福",u8"超级肥料",u8"阳光",u8"暂存，下次获得可升级祝福时自动升一级",u8"当前体系没有可获得的新祝福",u8"没有可升级的祝福",u8"立即获得 500 阳光",u8"祝福 +1级",u8"双生祝福",u8"孢子祝福",u8"鬼火祝福",u8"本关僵尸强化",u8"强健体魄   本体生命 +75%",u8"重型装甲   防具耐久 +100%",u8"坚硬皮肤   每次减伤 12，最低 1",u8"狂奔   移动速度 +50%",u8"亡语   死亡时 30% 召唤小鬼",u8"死而复生   首次死亡以半血复活"};
 +        auto text = id>=NewPerk ? captions[id-NewPerk] : level>1 ? TripUpgrade(id,level) : id==PeaTrip::Count+3 ? u8"寒冷" : id==PeaTrip::Count+2 ? u8"投掷" : id==PeaTrip::Count+1 ? u8"传奇" : id==PeaTrip::Count ? (title ? u8"豌豆" : u8"通用") : (title ? prizes[id].title : prizes[id].effect);
 +        if (!text) return nullptr;
 +        auto* surface = TTF_RenderText_Blended(font,reinterpret_cast<const char*>(text),0,{255,255,255,255});
@@ -34136,10 +34139,10 @@ index 0000000..e445f7c
 +    }
 +    void Draw(Graphics* g,int slot,int id,int y,Color rim,Color cream,int level,bool boost)
 +    {
-+        int title=id==PeaTrip::Detonate ? PeaTrip::Count+1 : (id==PeaTrip::Polar || id==PeaTrip::IcePeas) ? Duo : id>=PeaTrip::Parasite && slot==PeaTrip::Blessing && !boost ? SporeTitle : slot==PeaTrip::Blessing ? (boost ? Boosted : NewPerk) : slot==PeaTrip::Fertilizer ? Fert : Sun;
++        int title=id==PeaTrip::DayWisp ? WispTitle : id==PeaTrip::Detonate ? PeaTrip::Count+1 : (id==PeaTrip::Polar || id==PeaTrip::IcePeas) ? Duo : id>=PeaTrip::Parasite && slot==PeaTrip::Blessing && !boost ? SporeTitle : slot==PeaTrip::Blessing ? (boost ? Boosted : NewPerk) : slot==PeaTrip::Fertilizer ? Fert : Sun;
 +        int detail=id<0 ? (slot==PeaTrip::Blessing ? NoPerk : NoUpgrade) :
 +            slot==PeaTrip::Sunshine ? Cash : id==PeaTrip::Crate ? Bank : id;
-+        const char* kind=id==PeaTrip::Detonate ? "Legend" : (id==PeaTrip::Polar || id==PeaTrip::IcePeas) ? "Duo" : id>=PeaTrip::Parasite && slot==PeaTrip::Blessing && !boost ? "Spores" : slot==PeaTrip::Blessing ? (boost ? "Blessing +1" : "Blessing") : slot==PeaTrip::Fertilizer ? "Fertilizer" : "Sun";
++        const char* kind=id==PeaTrip::DayWisp ? "Wisps" : id==PeaTrip::Detonate ? "Legend" : (id==PeaTrip::Polar || id==PeaTrip::IcePeas) ? "Duo" : id>=PeaTrip::Parasite && slot==PeaTrip::Blessing && !boost ? "Spores" : slot==PeaTrip::Blessing ? (boost ? "Blessing +1" : "Blessing") : slot==PeaTrip::Fertilizer ? "Fertilizer" : "Sun";
 +        auto draw=[&](int key,bool name,int lv,int x,int width,Color color,const char* fallback)
 +        {
 +            if (auto* image=Render(key,name,lv))
@@ -34385,7 +34388,7 @@ index 0000000..e445f7c
 +{
 +    int pea[Count], lob[Count], ice[Count], np=0, nl=0, ni=0;
 +    // One vote per matching family on each equipped packet, independent of stock and plant price.
-+    int peas = 0, pults = 0, frost = 0, spores = 0;
++    int peas = 0, pults = 0, frost = 0, spores = 0, wisps = 0;
 +    for (int i=0;i<b.mSeedBank->mNumPackets;++i)
 +    {
 +        const auto& card=b.mSeedBank->mSeedPackets[i];
@@ -34394,10 +34397,11 @@ index 0000000..e445f7c
 +        pults += Pult(seed);
 +        frost += IceSeed(seed);
 +        spores += SporeSeed(seed);
++        wisps += WispSeed(seed);
 +    }
 +    const bool equippedPea=peas>0;
 +    // Only consult surviving plants if the new deck has no matching family.
-+    if (!peas && !pults && !frost && !spores)
++    if (!peas && !pults && !frost && !spores && !wisps)
 +    {
 +        Plant* plant = nullptr;
 +        while (b.IteratePlants(plant))
@@ -34407,6 +34411,7 @@ index 0000000..e445f7c
 +            if (Pult(plant->mSeedType)) pults = 1;
 +            if (IceSeed(plant->mSeedType)) frost = 1;
 +            if (SporeSeed(plant->mSeedType)) spores = 1;
++            if (WispSeed(plant->mSeedType)) wisps = 1;
 +        }
 +    }
 +    for (int id=Power;id<IcePeas;++id)
@@ -34438,8 +34443,10 @@ index 0000000..e445f7c
 +    }
 +    int wp=np ? peas : 0, wl=nl ? pults : 0, wi=ni ? frost : 0;
 +    int ws=ns ? spores : 0;
-+    if (!wp && !wl && !wi && !ws) return;
-+    int draw=Sexy::Rand(wp+wl+wi+ws);
++    const int ww=rank[DayWisp] ? 0 : wisps;
++    if (!wp && !wl && !wi && !ws && !ww) return;
++    int draw=Sexy::Rand(wp+wl+wi+ws+ww);
++    if (draw>=wp+wl+wi+ws) { choices[Blessing]=DayWisp; return; }
 +    if (draw>=wp+wl+wi) { choices[Blessing]=spore[Sexy::Rand(ns)]; return; }
 +    choices[Blessing]=draw<wp ? pea[Sexy::Rand(np)] : draw<wp+wl ? lob[Sexy::Rand(nl)] : ice[Sexy::Rand(ni)];
 +}
@@ -34468,6 +34475,13 @@ index 0000000..e445f7c
 +        int id=choices[slot];
 +        if (id<Power || id>=Count || rank[id]) return;
 +        ++rank[id];
++        if (id==DayWisp)
++        {
++            // Existing water ghosts cache their appearance when planted.
++            Plant* plant=nullptr;
++            while (b.IteratePlants(plant))
++                if (plant->mSeedType==SEED_WATER_GHOST) plant->mTargetX=WaterGhost::Lit;
++        }
 +        if (savedFertilizer && CanUpgrade(id)) { ++rank[id]; --savedFertilizer; }
 +    }
 +    ++taken;
@@ -34573,7 +34587,7 @@ index 0000000..e445f7c
 +            SEED_PEASHOOTER, SEED_REPEATER, SEED_SNOWPEA, SEED_GATLINGPEA, SEED_THREEPEATER, SEED_SPLITPEA,
 +            SEED_CABBAGEPULT, SEED_KERNELPULT, SEED_WINTERMELON, SEED_MELONPULT, SEED_CABBAGEPULT,
 +            SEED_SNOWPEA, SEED_WINTERMELON, SEED_ICESHROOM, SEED_ICESHROOM, SEED_SNOWPEA, SEED_WINTERMELON, SEED_SNOWPEA, SEED_ICESHROOM, SEED_SNOWPEA,
-+            SEED_PUFFSHROOM, SEED_GLOOMSHROOM, SEED_FUMESHROOM, SEED_SUNSHROOM, SEED_CHERRYBOMB, SEED_ICESHROOM
++            SEED_PUFFSHROOM, SEED_GLOOMSHROOM, SEED_FUMESHROOM, SEED_SUNSHROOM, SEED_CHERRYBOMB, SEED_ICESHROOM, SEED_GHOSTFIRE
 +        };
 +        g->PushState();
 +        g->SetLinearBlend(true);
@@ -34659,7 +34673,7 @@ index 0000000..e445f7c
 +            if (savedFertilizer) label(StrFormat("Fertilizer x%d",savedFertilizer),293,537-22*rows--,FONT_BRIANNETOD12,lime);
 +            for (int i = 0; i < Count; ++i) if (rank[i] && i!=Tickets && i!=Crate)
 +                label(i==Income ? StrFormat("Flag Income  +%d",25*rank[i]) :
-+                    (TripUpgrade(i,2) ? StrFormat("%s  Lv.%d",prizes[i].name,rank[i]) : SexyString(prizes[i].name)),293,537-22*rows--,FONT_BRIANNETOD12,i==Detonate ? Color(255,146,55) : (i==Polar || i==IcePeas) ? Color(204,157,255) : i>=Parasite ? Color(248,153,220) : i==Relay || i==Split || i==Overload ? Color(255,146,55) : i>=Chill ? Color(127,255,230) : i>=Bounce ? Color(117,210,255) : i<Power ? gold : lime);
++                    (TripUpgrade(i,2) ? StrFormat("%s  Lv.%d",prizes[i].name,rank[i]) : SexyString(prizes[i].name)),293,537-22*rows--,FONT_BRIANNETOD12,i==DayWisp ? Color(93,232,255) : i==Detonate ? Color(255,146,55) : (i==Polar || i==IcePeas) ? Color(204,157,255) : i>=Parasite ? Color(248,153,220) : i==Relay || i==Split || i==Overload ? Color(255,146,55) : i>=Chill ? Color(127,255,230) : i>=Bounce ? Color(117,210,255) : i<Power ? gold : lime);
 +            label(StrFormat("Flag %d    Half recharge",flags+1),293,537,FONT_BRIANNETOD12,cream);
 +        }
 +        g->PopState();
@@ -34682,7 +34696,7 @@ index 0000000..e445f7c
 +            Rect r=TripRow(i);
 +            bool hover=id>=0 && (r.Contains(mx,my) || TripSlot(i).Contains(mx,my));
 +            Color rim=id<0 ? Color(154,152,148) : i==Sunshine ? gold : i==Fertilizer ? lime :
-+                id==Detonate ? Color(255,146,55) : (id==Polar || id==IcePeas) ? Color(204,157,255) : id>=Parasite ? Color(248,153,220) : (id==Relay || id==Split || id==Overload) ? Color(255,146,55) : id>=Chill ? Color(127,255,230) : id>=Bounce ? Color(117,210,255) : Color(189,159,255);
++                id==DayWisp ? Color(93,232,255) : id==Detonate ? Color(255,146,55) : (id==Polar || id==IcePeas) ? Color(204,157,255) : id>=Parasite ? Color(248,153,220) : (id==Relay || id==Split || id==Overload) ? Color(255,146,55) : id>=Chill ? Color(127,255,230) : id>=Bounce ? Color(117,210,255) : Color(189,159,255);
 +            g->SetColor(hover ? Color(65,88,31,250) : Color(31,24,18,235));
 +            g->FillRect(r);
 +            g->SetColor(rim); g->FillRect(r.mX,r.mY,4,r.mHeight);
@@ -34926,6 +34940,16 @@ index 0000000..e445f7c
 +    p.mY = int(p.mPosY+p.mPosZ);
 +    if (p.mProjectileAge>=40) p.DoImpact(p.FindCollisionTarget());
 +    return true;
++}
++
++bool PeaTrip::WispSeed(SeedType seed)
++{
++    return seed==SEED_GHOSTFIRE || seed==SEED_HALLOWEEN_LANTERN || seed==SEED_WATER_GHOST;
++}
++
++bool PeaTrip::WispTime(Board& b)
++{
++    return b.StageIsNight() || (b.mLevel==Level && b.mTrip.rank[DayWisp]);
 +}
 +
 +bool PeaTrip::SporeSeed(SeedType seed)
