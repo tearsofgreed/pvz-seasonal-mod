@@ -34029,7 +34029,7 @@ index 0000000..518123d
 +    bool CanUpgrade(int id) const;
 +    int DraftFertilizer() const;
 +    bool special = false, repick = false;
-+    enum Field { Day, Night, Pool, Fog, LargePool, FieldCount };
++    enum Field { Day, Night, Pool, Fog, LargePool, Roof, NightRoof, FieldCount };
 +    Field field = Day, nextField = Day;
 +    static Field NextField(Field current);
 +    static BackgroundType Backdrop(Field field);
@@ -34067,7 +34067,7 @@ new file mode 100644
 index 0000000..e445f7c
 --- /dev/null
 +++ b/Lawn/PeaTrip.inl
-@@ -0,0 +1,1252 @@
+@@ -0,0 +1,1253 @@
 +﻿// Included once by Board.cpp. Everything in this run is owned by the board.
 +#include <SDL3_ttf/SDL_ttf.h>
 +
@@ -34241,7 +34241,7 @@ index 0000000..e445f7c
 +BackgroundType PeaTrip::Backdrop(Field field)
 +{
 +    constexpr BackgroundType backgrounds[] = { BACKGROUND_1_DAY, BACKGROUND_2_NIGHT,
-+        BACKGROUND_3_POOL, BACKGROUND_4_FOG, BACKGROUND_3_POOL };
++        BACKGROUND_3_POOL, BACKGROUND_4_FOG, BACKGROUND_3_POOL, BACKGROUND_5_ROOF, BACKGROUND_6_BOSS };
 +    static_assert(std::size(backgrounds) == FieldCount);
 +    return backgrounds[field];
 +}
@@ -34376,6 +34376,7 @@ index 0000000..e445f7c
 +        b.mRowPickingArray[row].mItem=row;
 +    }
 +    b.PickBackground();
++    if (b.StageHasRoof()) b.mCutScene->AddFlowerPots();
 +    if (b.StageHasFog()) b.mFogOffset=1065-b.LeftFogColumn()*80;
 +    b.InitLawnMowers();
 +    mower=nullptr;
