@@ -34090,7 +34090,7 @@ new file mode 100644
 index 0000000..518123d
 --- /dev/null
 +++ b/Lawn/PeaTrip.h
-@@ -0,0 +1,163 @@
+@@ -0,0 +1,164 @@
 +#pragma once
 +#include <array>
 +#include <vector>
@@ -34198,10 +34198,10 @@ index 0000000..518123d
 +    } route;
 +    struct Shop
 +    {
-+        enum Step { Shelf, Targets, Picks, Sold } step=Shelf;
++        enum Step { Shelf, Targets, Picks, Sold, Confirm } step=Shelf;
 +        enum Item { Swap, Boost, Gloves, Slot, Clock, License, Dish, Coffee, Pads, Pots };
 +        static constexpr int price[]={2000,3000,1500,2000,3000,2500,1500,1500,1500,1500};
-+        int stock[3]{-1,-1,-1};
++        int stock[4]{-1,-1,-1,-1};
 +        bool visible=false;
 +        int item=0, target=-1, pick=-1;
 +        int offers[3]{};
@@ -34214,6 +34214,7 @@ index 0000000..518123d
 +    bool CoffeeActive() const { return activeSupply==Shop::Coffee; }
 +    int SunCap() const { return rank[SunLimit]>=3?99999:9990+5000*rank[SunLimit]; }
 +    void StockShop();
++    bool ShopAvailable(int item) const;
 +    void BeginField(Board& b);
 +    int Price(SeedType type,SeedType copy,int base) const;
 +    bool ShopTarget(int item,int id) const;
@@ -34259,7 +34260,7 @@ new file mode 100644
 index 0000000..e445f7c
 --- /dev/null
 +++ b/Lawn/PeaTrip.inl
-@@ -0,0 +1,1837 @@
+@@ -0,0 +1,1884 @@
 +﻿// Included once by Board.cpp. Everything in this run is owned by the board.
 +#include <SDL3_ttf/SDL_ttf.h>
 +
@@ -34499,10 +34500,12 @@ index 0000000..e445f7c
 +namespace
 +{
 +    using Goods=PeaTrip::Shop;
-+    const Rect shopMap(28,515,174,55), shopBack(218,515,174,55), shopBuy(414,515,174,55), shopExit(602,515,174,55);
-+    Rect ShopSlot(int i) { return Rect(400+99*i,193,94,135); }
-+    Rect ShopOffer(int i) { return Rect(296,116+i*84,452,79); }
-+    Rect ShopCard(int i) { return Rect(296+i%3*151,116+i/3*35,147,32); }
++    Rect ShopPrev() { return Rect(252,402,IMAGE_STORE_PREVBUTTON->mWidth,IMAGE_STORE_PREVBUTTON->mHeight); }
++    Rect ShopNext() { return Rect(596,402,IMAGE_STORE_NEXTBUTTON->mWidth,IMAGE_STORE_NEXTBUTTON->mHeight); }
++    Rect ShopExit() { return Rect(366,512,IMAGE_STORE_MAINMENUBUTTON->mWidth,IMAGE_STORE_MAINMENUBUTTON->mHeight); }
++    Rect ShopSlot(int i) { return Rect(STORESCREEN_ITEMOFFSET_1_X+STORESCREEN_ITEMSIZE*i-8,STORESCREEN_ITEMOFFSET_1_Y,STORESCREEN_ITEMSIZE,96); }
++    Rect ShopOffer(int i) { return Rect(333,170+i*70,406,66); }
++    Rect ShopCard(int i) { return Rect(330+i%3*145,170+i/3*30,142,29); }
 +    bool Ordinary(int id)
 +    {
 +        using P=PeaTrip;
@@ -34557,22 +34560,16 @@ index 0000000..e445f7c
 +        roof|=stop.map==Roof || stop.map==NightRoof;
 +        day|=stop.map==Day || stop.map==Pool || stop.map==LargePool || stop.map==Roof;
 +    }
-+    std::vector<int> gear,usage,regular;
++    std::vector<int> gear,usage;
 +    for(int id=Shop::Gloves;id<Shop::Coffee;++id) if(!Owns(id)) gear.push_back(id);
 +    if(day) usage.push_back(Shop::Coffee);
 +    if(water) usage.push_back(Shop::Pads);
 +    if(roof) usage.push_back(Shop::Pots);
-+    for(int id=Shop::Swap;id<=Shop::Boost;++id)
-+        for(int target=Power;target<Count;++target)
-+            if(ShopTarget(id,target)){regular.push_back(id);break;}
-+    auto take=[](std::vector<int>& pool){
-+        int j=Sexy::Rand((int)pool.size()),id=pool[j];
-+        pool[j]=pool.back();pool.pop_back();return id;
-+    };
-+    // Keep one slot for each category while it has valid stock.
-+    int n=0;
-+    for(auto pool:{&regular,&gear,&usage}) if(!pool->empty()) shop.stock[n++]=take(*pool);
-+    for(auto pool:{&gear,&regular,&usage}) while(n<3 && !pool->empty()) shop.stock[n++]=take(*pool);
++    shop.stock[0]=Shop::Swap;
++    shop.stock[1]=Shop::Boost;
++    // Preserve the collectible display even after all five are owned.
++    shop.stock[2]=gear.empty()?Shop::Gloves+Sexy::Rand(Shop::Coffee-Shop::Gloves):gear[Sexy::Rand((int)gear.size())];
++    shop.stock[3]=usage.empty()?Shop::Coffee:usage[Sexy::Rand((int)usage.size())];
 +    shop.item=shop.stock[0];
 +}
 +
@@ -34605,15 +34602,24 @@ index 0000000..e445f7c
 +            }
 +}
 +
++bool PeaTrip::ShopAvailable(int item) const
++{
++    if (item>=Shop::Coffee) return true;
++    if (item>=Shop::Gloves) return !Owns(item);
++    for(int i=Power;i<Count;++i) if(ShopTarget(item,i)) return true;
++    return false;
++}
++
 +void PeaTrip::ShopClick(Board& b,int x,int y)
 +{
 +    auto& s=shop;
 +    if (!s.visible || !route.visible || b.mPaused || b.mApp->GetDialogCount()) return;
-+    if (s.step!=Shop::Picks && (shopMap.Contains(x,y) || shopExit.Contains(x,y)))
++    const bool browsing=s.step==Shop::Shelf || s.step==Shop::Sold;
++    if (browsing && (ShopPrev().Contains(x,y) || ShopExit().Contains(x,y)))
 +    {
 +        b.mApp->CrazyDaveDie();
 +        s.visible=false;
-+        if (shopExit.Contains(x,y))
++        if (ShopExit().Contains(x,y))
 +        {
 +            route.chosen[route.column]=0;
 +            ++route.column;
@@ -34625,18 +34631,32 @@ index 0000000..e445f7c
 +    if (s.step==Shop::Sold) return;
 +    if (s.step==Shop::Shelf)
 +    {
-+        for(int i=0;i<3;++i) if(s.stock[i]>=0 && ShopSlot(i).Contains(x,y)) { s.item=s.stock[i]; return; }
++        for(int i=0;i<4;++i) if(ShopSlot(i).Contains(x,y))
++        {
++            s.item=s.stock[i];
++            if(!ShopAvailable(s.item) || b.mSunMoney<Shop::price[s.item]) return;
++            if(s.item>=Shop::Gloves) s.step=Shop::Confirm;
++            else for(int id=Power;id<Count;++id)
++                if(ShopTarget(s.item,id)) { s.step=Shop::Targets; s.target=id; break; }
++            return;
++        }
++        return;
 +    }
-+    else if (s.step==Shop::Targets)
++    if (s.step!=Shop::Picks && ShopPrev().Contains(x,y))
 +    {
-+        if (shopBack.Contains(x,y)) { s.step=Shop::Shelf; s.target=-1; return; }
++        s.step=Shop::Shelf;
++        s.target=-1;
++        return;
++    }
++    if (s.step==Shop::Targets)
++    {
 +        int k=0;
 +        for(int i=Power;i<Count;++i)
 +            if(ShopTarget(s.item,i) && ShopCard(k++).Contains(x,y)) { s.target=i; return; }
 +    }
-+    else for(int i=0;i<3;++i)
++    if(s.step==Shop::Picks) for(int i=0;i<3;++i)
 +        if(ShopOffer(i).Contains(x,y)) { s.pick=i; return; }
-+    if (!shopBuy.Contains(x,y)) return;
++    if (!ShopNext().Contains(x,y)) return;
 +    if (s.step==Shop::Picks)
 +    {
 +        if (s.pick<0) return;
@@ -34645,17 +34665,8 @@ index 0000000..e445f7c
 +        return;
 +    }
 +    int price=Shop::price[s.item];
-+    if (b.mSunMoney<price) return;
-+    if (s.item<Shop::Gloves)
-+    {
-+        if (s.step==Shop::Shelf)
-+        {
-+            for(int i=Power;i<Count;++i)
-+                if(ShopTarget(s.item,i)) { s.step=Shop::Targets; s.target=i; break; }
-+            return;
-+        }
-+        if (!ShopTarget(s.item,s.target)) return;
-+    }
++    if (b.mSunMoney<price || !ShopAvailable(s.item)) return;
++    if (s.item<Shop::Gloves && !ShopTarget(s.item,s.target)) return;
 +    if (s.item==Shop::Swap)
 +    {
 +        auto pool=ShopPool(s.target);
@@ -34680,14 +34691,20 @@ index 0000000..e445f7c
 +
 +void PeaTrip::ShopKey(Board& b,int key)
 +{
++    auto click=[&](Rect r){ShopClick(b,r.mX+r.mWidth/2,r.mY+r.mHeight/2);};
 +    if(key==KEYCODE_RETURN)
-+        ShopClick(b,shop.step==Shop::Sold?620:430,535);
-+    else if(key==KEYCODE_ESCAPE)
-+        ShopClick(b,shop.step==Shop::Targets?240:620,535);
-+    else if(key>='1' && key<='3')
 +    {
-+        auto r=shop.step==Shop::Shelf?ShopSlot(key-'1'):shop.step==Shop::Picks?ShopOffer(key-'1'):ShopCard(key-'1');
-+        ShopClick(b,r.mX+1,r.mY+1);
++        if(shop.step==Shop::Sold) click(ShopExit());
++        else if(shop.step!=Shop::Shelf) click(ShopNext());
++    }
++    else if(key==KEYCODE_ESCAPE)
++        click(shop.step==Shop::Targets || shop.step==Shop::Confirm ? ShopPrev() : ShopExit());
++    else if(key>='1' && key<='4')
++    {
++        int n=key-'1';
++        if(shop.step==Shop::Shelf) click(ShopSlot(n));
++        else if(shop.step==Shop::Picks && n<3) click(ShopOffer(n));
++        else if(shop.step==Shop::Targets) click(ShopCard(n));
 +    }
 +}
 +
@@ -34767,21 +34784,21 @@ index 0000000..e445f7c
 +    }
 +    int cell=item<=S::Gloves?item:item-S::Slot;
 +    Image* atlas=item<=S::Gloves?text.goods:text.relics;
-+    if(atlas)g->DrawImage(atlas,x,y,Rect(cell%4*80,cell/4*80,80,80));
++    if(atlas)g->DrawImage(atlas,Rect(x+5,y+8,70,70),Rect(cell%4*80,cell/4*80,80,80));
 +}
 +
 +static const auto tripNames=std::array{u8"祝福置换",u8"特级肥料",u8"园艺手套",u8"备用卡槽",u8"发条闹钟",u8"批发许可",u8"速生培养皿",u8"超浓咖啡",u8"睡莲礼包",u8"陶瓷批发"};
 +static const auto tripInfo=std::array{
-+    u8"交出一项普通祝福，随机三选一。新祝福从一级开始。",
++    u8"交出一项普通祝福，从三项新祝福中挑一项。新祝福从一级开始。",
 +    u8"指定一项可升级的祝福，提升一级。",
 +    u8"每关开场 30 秒内，所有种植费用减半。",
 +    u8"从下一关起，每关可以携带九张种子卡。",
 +    u8"所有种子卡冷却再减半，变为常规时长的四分之一。",
 +    u8"每种一株，同种植物降价 5%，最多降价 50%。每关重新计算。",
 +    u8"每关每张种子卡第一次成功种植免费。",
-+    u8"下一关白天种下的蘑菇直接清醒。请选择白天场地。",
-+    u8"下一关开场在空水格铺满睡莲。请选择泳池场地。",
-+    u8"下一关开场在空屋顶铺满花盆。请选择屋顶场地。"};
++    u8"下关选白天，蘑菇种下就能工作。",
++    u8"下关选泳池，开场铺满睡莲。",
++    u8"下关选屋顶，开场铺满花盆。"};
 +static const char* tripEnglish[]={"Trade","Fertilizer","Gloves","Extra slot","Clock","Wholesale","Petri dish","Coffee","Lily pack","Pot pack"};
 +
 +void PeaTrip::DrawRoute(Board& b,Graphics* g,int mx,int my)
@@ -34805,58 +34822,54 @@ index 0000000..e445f7c
 +        else TodDrawString(g,SexyString(fallback.c_str()),x,y+5,FONT_BRIANNETOD12,color,left?DS_ALIGN_LEFT:DS_ALIGN_CENTER);
 +    };
 +    static const auto names=std::array{u8"白天草坪",u8"夜晚草坪",u8"白天泳池",u8"浓雾泳池",u8"大型泳池",u8"白天屋顶",u8"月夜屋顶",u8"戴夫商店",u8"首领"};
-+    const auto& namesForFields=names;
 +    if (shop.visible)
 +    {
 +        auto& s=shop;
 +        const bool shelf=s.step==Shop::Shelf, picking=s.step==Shop::Picks, sold=s.step==Shop::Sold;
-+        auto& goods=tripNames;auto& info=tripInfo;auto& names=tripEnglish;
-+        int item=s.item;
-+        auto board=[&](Rect r,Color fill){
-+            g->SetColor(Color(63,36,22));g->FillRect(r);
-+            g->SetColor(fill);g->FillRect(r.mX+3,r.mY+3,r.mWidth-6,r.mHeight-6);
-+        };
++        const bool confirm=s.step==Shop::Confirm, targets=s.step==Shop::Targets;
++        const bool night=b.mApp->IsNight();
++        g->SetLinearBlend(true);
 +        g->SetColor(Color(23,20,27));g->FillRect(-600,-200,2000,1000);
-+        g->DrawImage(IMAGE_STORE_BACKGROUND,0,0);
++        g->DrawImage(night?IMAGE_STORE_BACKGROUNDNIGHT:IMAGE_STORE_BACKGROUND,0,0);
 +        g->DrawImage(IMAGE_STORE_CAR,196,138);
 +        g->DrawImage(IMAGE_STORE_HATCHBACKOPEN,299,0);
-+        Graphics dave(*g);
-+        dave.mTransX-=42;dave.mTransY+=68;
-+        b.mApp->DrawCrazyDave(&dave);
-+        board(Rect(293,35,455,59),Color(255,234,176));
-+        label(u(u8"戴夫商店  ·  每店限购一件"),"Dave's shop / Buy one",450,64,290,21,ink);
-+        label(u(u8"阳光 ")+std::to_string(b.mSunMoney),"Sun "+std::to_string(b.mSunMoney),674,64,127,18,green);
-+        bool available=true,selectedAvailable=true;
-+        if (shelf || sold)
++        if(night) g->DrawImage(IMAGE_STORE_CAR_NIGHT,668,193);
++        g->DrawImage(IMAGE_STORE_SIGN,285,0);
++
++        int item=s.item;
++        bool browsingItem=false;
++        if(shelf || sold || confirm)
 +        {
-+            // Empty slots are possible after all relics and blessings are collected.
-+            for(int i=0;i<3;++i)
++            for(int i=0;i<4;++i)
 +            {
-+                int id=s.stock[i];
-+                if(id<0) continue;
-+                Rect r=ShopSlot(i);
-+                bool hover=!sold && r.Contains(mx,my);
-+                if(hover)item=id;
-+                if(id==s.item || hover){
-+                    g->SetColor(Color(255,226,90,id==s.item?70:32));g->FillRect(r);
-+                    g->SetColor(pale);g->DrawRect(r);
++                const int id=s.stock[i];
++                const Rect r=ShopSlot(i);
++                const int x=r.mX+8,y=r.mY;
++                bool hover=shelf&&r.Contains(mx,my);
++                if(hover) { item=id; browsingItem=true; }
++                bool disabled=sold || !ShopAvailable(id);
++                g->PushState();
++                if(disabled || (confirm && id!=item)){
++                    g->SetColorizeImages(true);
++                    g->SetColor(Color(145,145,145,185));
 +                }
-+                TripGood(g,text,id,r.mX+7,201);
-+                g->DrawImage(IMAGE_STORE_PRICETAG,r.mX+8,279,78,28);
-+                label(std::to_string(Shop::price[id]),std::to_string(Shop::price[id]),r.mX+44,292,62,17,b.mSunMoney<Shop::price[id]?wine:ink);
-+                label(u(goods[id]),names[id],r.mX+47,318,89,16,pale);
++                TripGood(g,text,id,x-12,y-8);
++                if(!disabled && (hover || (confirm && id==item)))
++                {
++                    g->SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
++                    g->SetColorizeImages(true);
++                    g->SetColor(Color(255,255,255,85));
++                    TripGood(g,text,id,x-12,y-8);
++                }
++                g->PopState();
++                g->DrawImage(IMAGE_STORE_PRICETAG,x-3,y+70);
++                TodDrawString(g,StrFormat("%d",Shop::price[id]),x+23,y+85,FONT_BRIANNETOD12,Color::Black,DS_ALIGN_CENTER);
++                if(disabled)
++                    label(u(sold&&id==s.item?u8"已购":sold?u8"售罄":id>=Shop::Gloves?u8"集齐":u8"暂无"),"Sold",x+26,y+38,64,19,Color(200,25,12));
 +            }
-+            auto eligible=[&](int type){
-+                if (sold || type>=Shop::Gloves) return true;
-+                for(int i=Power;i<Count;++i) if(ShopTarget(type,i)) return true;
-+                return false;
-+            };
-+            available=eligible(item);
-+            selectedAvailable=item==s.item?available:eligible(s.item);
 +        }
 +        else
 +        {
-+            board(Rect(286,103,473,272),Color(80,51,34));
 +            int k=0;
 +            for(int i=picking?0:Power;i<(picking?3:Count);++i)
 +            {
@@ -34864,53 +34877,88 @@ index 0000000..e445f7c
 +                int id=picking?s.offers[i]:i;
 +                Rect r=picking?ShopOffer(i):ShopCard(k++);
 +                bool active=picking?s.pick==i:s.target==i;
-+                board(r,active?Color(176,222,97):r.Contains(mx,my)?pale:Color(239,208,149));
-+                label(u(prizes[id].title)+(picking?"":"  Lv."+std::to_string(rank[id])),prizes[id].name,r.mX+r.mWidth/2,r.mY+(picking?22:16),picking?420:136,picking?19:16,ink);
-+                if(picking)label(u(prizes[id].effect),prizes[id].name,522,r.mY+53,425,16,ink);
++                bool hot=r.Contains(mx,my);
++                g->DrawImage(hot||active?IMAGE_STORE_MAINMENUBUTTONHIGHLIGHT:IMAGE_STORE_MAINMENUBUTTON,r.mX,r.mY,r.mWidth,r.mHeight);
++                auto color=active?Color(30,83,26):ink;
++                label((active?"> ":"")+u(prizes[id].title)+(picking?"":"  Lv."+std::to_string(rank[id])),prizes[id].name,r.mX+r.mWidth/2-5,r.mY+(picking?19:14),picking?335:116,picking?18:15,color);
++                if(picking)label(u(prizes[id].effect),prizes[id].name,526,r.mY+43,342,15,color);
 +            }
 +        }
-+        board(Rect(27,382,747,121),Color(255,234,184));
-+        std::string heading=(item>=Shop::Coffee?u(u8"下关用品  ·  "):item>=Shop::Gloves?u(u8"本局收藏  ·  "):"")+u(goods[item]),detail=u(info[item]),hint;
-+        int price=Shop::price[item];
-+        if(item>=Shop::Coffee && route.column==5){
-+            const auto& stops=nextChapter.stops[0];
-+            detail+=u(u8"  下章首关：")+u(namesForFields[stops[0].map])+" / "+u(namesForFields[stops[1].map]);
-+        }
-+        if(sold)
++
++        auto control=[&](Rect r,Image* normal,Image* lit,const auto* title,const char* fallback){
++            bool hot=r.Contains(mx,my);
++            g->DrawImage(hot?lit:normal,r.mX,r.mY);
++            label(u(title),fallback,r.mX+r.mWidth/2,r.mY-10,146,16,hot?pale:Color(245,245,237));
++        };
++        if(!picking) control(ShopPrev(),IMAGE_STORE_PREVBUTTON,IMAGE_STORE_PREVBUTTONHIGHLIGHT,
++            shelf||sold?u8"查看路线":u8"取消",shelf||sold?"Map":"Cancel");
++        if(!shelf&&!sold) control(ShopNext(),IMAGE_STORE_NEXTBUTTON,IMAGE_STORE_NEXTBUTTONHIGHLIGHT,
++            picking?u8"领取祝福":u8"确认购买",picking?"Claim":"Buy");
++        if(shelf||sold)
 +        {
-+            heading=u(u8"已购买  ·  ")+heading;
-+            if(item<Shop::Gloves){
-+                int id=item==Shop::Swap?s.offers[s.pick]:s.target;
-+                detail=u(prizes[id].title)+"  Lv."+std::to_string(rank[id]);
-+            }
-+            hint=u(u8"本店已售完，带上战利品继续出发吧！");
++            Rect r=ShopExit();
++            bool hot=r.Contains(mx,my);
++            g->DrawImage(hot?IMAGE_STORE_MAINMENUBUTTONHIGHLIGHT:IMAGE_STORE_MAINMENUBUTTON,r.mX,r.mY);
++            label(u(u8"离开商店"),"Leave",r.mX+r.mWidth/2-7,r.mY+r.mHeight/2,142,19,hot?green:ink);
 +        }
-+        else if(picking)
-+        {
-+            heading=u(u8"选一项新祝福  ·  已支付 2000 阳光");
-+            detail=u(prizes[s.offers[s.pick]].title);
-+            hint=u(u8"选择后立即获得一级祝福，不消耗暂存肥料");
++        g->DrawImage(IMAGE_COINBANK,STORESCREEN_COINBANK_X,STORESCREEN_COINBANK_Y);
++        label(u(u8"阳光 ")+std::to_string(b.mSunMoney),"Sun "+std::to_string(b.mSunMoney),STORESCREEN_COINBANK_X+79,STORESCREEN_COINBANK_Y+17,79,15,Color(180,255,90));
++
++        // StoreScreen offsets the shop bubble with Dave's own (-42,68) translation.
++        g->DrawImage(IMAGE_STORE_SPEECHBUBBLE,63,10);
++        std::string title=u(tripNames[item]),description=u(tripInfo[item]),hint;
++        const int cost=Shop::price[item];
++        if(sold){
++            title=u(u8"已购买 · ")+title;
++            description=item<Shop::Gloves?u(prizes[item==Shop::Swap?s.offers[s.pick]:s.target].title):u(u8"这件宝贝就归你啦！");
++            hint=u(u8"下家店见，邻居！");
++        }
++        else if(picking){
++            title=u(u8"挑一项新祝福");
++            description=u(prizes[s.offers[s.pick]].title);
++            hint=u(u8"已付款 · 选择后从一级开始");
 +        }
 +        else
 +        {
-+            if(!shelf){
-+                heading+=u(u8"  ·  ")+u(prizes[s.target].title)+"  Lv."+std::to_string(rank[s.target]);
-+                detail=item==Shop::Boost?u(TripUpgrade(s.target,rank[s.target]+1)):u(u8"确认后移除此祝福及其等级，再从三项新祝福中选择一项。");
++            if(targets){
++                title+=u(u8" · ")+u(prizes[s.target].title);
++                description=item==Shop::Boost?u(TripUpgrade(s.target,rank[s.target]+1)):u(u8"确认后移除此祝福及等级，再从三项新祝福中选一项。");
 +            }
-+            hint=!available?u(item==Shop::Boost?u8"暂无可升级的祝福":u8"暂无可安全置换的祝福或新候选不足三项"):
-+                 b.mSunMoney<price?u(u8"还缺 ")+std::to_string(price-b.mSunMoney)+u(u8" 阳光"):
-+                 u(u8"花费 ")+std::to_string(price)+u(u8" 阳光    购买后剩余 ")+std::to_string(b.mSunMoney-price);
++            if(item>=Shop::Gloves) title+=u(item>=Shop::Coffee?u8" · 下关":u8" · 收藏");
++            if(item>=Shop::Coffee && route.column==5){
++                const auto& stops=nextChapter.stops[0];
++                description+=u(u8"下章：")+u(names[stops[0].map])+" / "+u(names[stops[1].map]);
++            }
++            if(shelf && !browsingItem){
++                title=u(u8"嘿，邻居！");description=u(u8"祝福置换、特级肥料，还有收藏品和下关用品。挑一件吧！");hint=u(u8"每店限购一件");
++            }
++            else if(!ShopAvailable(item))
++                hint=u(item==Shop::Swap?u8"暂时无法置换":item==Shop::Boost?u8"暂无可升级祝福":u8"收藏已集齐");
++            else if(b.mSunMoney<cost) hint=u(u8"还缺 ")+std::to_string(cost-b.mSunMoney)+u(u8" 阳光");
++            else if(shelf) hint=u(u8"每店限购一件，点商品选购");
++            else hint=u(u8"花费 ")+std::to_string(cost)+u(u8"，剩余 ")+std::to_string(b.mSunMoney-cost);
 +        }
-+        label(heading,names[item],400,407,706,22,ink);
-+        label(detail,picking?"Choose one":"",400,442,697,18,ink);
-+        label(hint,sold?"Sold":"",400,478,698,17,green);
-+        auto button=[&](Rect r,const auto* str,const char* en,bool enabled=true){
-+            g->DrawImage(IMAGE_SEEDCHOOSER_BUTTON2,r.mX,r.mY,r.mWidth,r.mHeight);
-+            label(u(str),en,r.mX+87,r.mY+27,154,18,!enabled?Color(139,123,104):r.Contains(mx,my)?green:ink);
-+        };
-+        if(!picking){button(shopMap,u8"查看路线","Map");button(shopExit,u8"离开商店","Leave");}
-+        if(s.step==Shop::Targets)button(shopBack,u8"取消","Cancel");
-+        if(!sold)button(shopBuy,picking?u8"领取祝福":shelf&&s.item<Shop::Gloves?u8"选择祝福":u8"确认购买","Confirm",picking||(b.mSunMoney>=Shop::price[s.item]&&selectedAvailable));
++        label(title,tripEnglish[item],204,39,211,18,ink);
++        std::vector<std::string> lines;
++        size_t start=0;
++        while(start<description.size())
++        {
++            size_t end=start;
++            for(int units=0;end<description.size()&&units<28;){
++                unsigned char c=description[end];
++                end+=c<128?1:c<224?2:c<240?3:4;
++                units+=c<128?1:2;
++            }
++            // Keep punctuation on the preceding line.
++            while(end<description.size() && (description.compare(end,3,u(u8"。"))==0 || description.compare(end,3,u(u8"，"))==0)) end+=3;
++            lines.push_back(description.substr(start,end-start));start=end;
++        }
++        for(int i=0;i<(int)lines.size();++i)
++            label(lines[i],"",204,83+19*i-9*((int)lines.size()-1),218,15,Color::Black);
++        label(hint,sold?"Sold":"",204,133,210,14,green);
++        Graphics dave(*g);
++        dave.mTransX-=42;dave.mTransY+=68;
++        b.mApp->DrawCrazyDave(&dave);
 +        return;
 +    }
 +    static const char* en[]={"Day","Night","Pool","Fog","Big Pool","Roof","Moon Roof","Dave","Boss"};
