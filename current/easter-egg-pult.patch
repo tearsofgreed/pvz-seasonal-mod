@@ -33901,12 +33901,13 @@ new file mode 100644
 index 0000000..518123d
 --- /dev/null
 +++ b/Lawn/PeaTrip.h
-@@ -0,0 +1,110 @@
+@@ -0,0 +1,112 @@
 +#pragma once
 +#include <array>
 +#include <vector>
 +#include <memory>
 +struct PeaRollText;
++struct SporeBadges;
 +class Board;
 +#include <unordered_map>
 +
@@ -33951,6 +33952,7 @@ index 0000000..518123d
 +    void Infect(Zombie& z,int stacks);
 +    void SporeHit(Zombie& z,int damage,unsigned int flags);
 +    void TickInfection(Zombie& z);
++    std::shared_ptr<SporeBadges> sporeBadges;
 +    void DrawInfections(Sexy::Graphics* g);
 +    void TickShocks(Board& b);
 +    void Freeze(Zombie& z, int ticks);
@@ -34017,7 +34019,7 @@ new file mode 100644
 index 0000000..e445f7c
 --- /dev/null
 +++ b/Lawn/PeaTrip.inl
-@@ -0,0 +1,1111 @@
+@@ -0,0 +1,1190 @@
 +﻿// Included once by Board.cpp. Everything in this run is owned by the board.
 +#include <SDL3_ttf/SDL_ttf.h>
 +
@@ -34959,19 +34961,98 @@ index 0000000..e445f7c
 +    }
 +}
 +
++// A single budding spore silhouette, rasterized once per palette at HUD size.
++struct SporeBadges
++{
++    static constexpr int Size=22;
++    std::unique_ptr<MemoryImage> icons[3];
++    SporeBadges()
++    {
++        // Outline, shadow, body, lit edge, glint.
++        static constexpr ulong palette[][5]={
++            {0x212018,0x477322,0x9ce637,0xe2ff80,0xffffdf},
++            {0x271533,0x7437ad,0xc371ff,0xf1bbff,0xfff4ff},
++            {0x340e26,0xb01450,0xff397a,0xffa4bb,0xfff6e5}
++        };
++        for (int i=0;i<3;++i)
++        {
++            ulong pixels[Size*Size]{};
++            for (int y=0;y<Size;++y)
++            for (int x=0;x<Size;++x)
++            {
++                int n=0,r=0,g=0,b=0;
++                for (int sy=0;sy<4;++sy)
++                for (int sx=0;sx<4;++sx)
++                {
++                    int shade=Sample(x+(sx+.5f)/4,y+(sy+.5f)/4);
++                    if (shade<0) continue;
++                    ulong rgb=palette[i][shade];
++                    r+=(rgb>>16)&255; g+=(rgb>>8)&255; b+=rgb&255; ++n;
++                }
++                if (n) pixels[y*Size+x]=(ulong((n*255+8)/16)<<24) | ((r/n)<<16) | ((g/n)<<8) | (b/n);
++            }
++            icons[i]=std::make_unique<MemoryImage>(gSexyAppBase);
++            icons[i]->SetBits(pixels,Size,Size);
++        }
++    }
++    static int Sample(float x,float y)
++    {
++        auto dot=[=](float cx,float cy,float radius){
++            return (x-cx)*(x-cx)+(y-cy)*(y-cy)<=radius*radius;
++        };
++        if (dot(10,12.5f,8.6f))
++        {
++            if (!dot(10,12.5f,7.1f)) return 0;
++            if (dot(7,9.6f,1.45f) || dot(9.5f,8, .75f)) return 4;
++            if (dot(12.7f,11.3f,1.55f) || dot(8.5f,15,1.15f) || dot(13.5f,15.7f,.85f)) return 1;
++            if (!dot(9,10.9f,7.3f)) return 1;
++            return dot(11,14.5f,7.5f) ? 2 : 3;
++        }
++        if (dot(17.1f,4.6f,4))
++        {
++            if (!dot(17.1f,4.6f,2.6f)) return 0;
++            return dot(16.4f,3.8f,1) ? 4 : y>5 ? 1 : 2;
++        }
++        if (dot(4,3.4f,2.8f)) return dot(4,3.4f,1.5f) ? 3 : 0;
++        return -1;
++    }
++};
++
 +void PeaTrip::DrawInfections(Graphics* g)
 +{
++    if (infections.empty()) return;
++    if (!sporeBadges) sporeBadges=std::make_shared<SporeBadges>();
 +    for (const auto& entry:infections)
 +    {
 +        Zombie* z=entry.first;
 +        if (z->IsDeadOrDying() || !z->mHasHead || z->mMindControlled) continue;
++        Rect bounds=z->GetZombieRect();
++        int x=bounds.mX+bounds.mWidth/2, top=bounds.mY;
++        auto* body=z->mApp->ReanimationTryToGet(z->mBodyReanimID);
++        const char* track="anim_head1";
++        int lift=31;
++        if (z->mHelmType==HELMTYPE_TRAFFIC_CONE) { track="anim_cone"; lift=36; }
++        else if (z->mHelmType==HELMTYPE_BUCKET) { track="anim_bucket"; lift=30; }
++        else if (z->mHelmType==HELMTYPE_FOOTBALL) { track="zombie_football_helmet"; lift=36; }
++        else if (z->mZombieType==ZOMBIE_GARGANTUAR || z->mZombieType==ZOMBIE_REDEYE_GARGANTUAR) lift=44;
++        if (body && body->TrackExists(track))
++        {
++            float hx,hy;
++            z->GetTrackPosition(track,hx,hy);
++            x=(int)hx;
++            top=(int)(hy-lift*z->mScaleZombie);
++        }
++        const int bob=(int)roundf(2.f*sinf(z->mZombieAge*.055f));
++        int y=top-SporeBadges::Size-4;
++        // Keep the top lane visible beneath the seed bank.
++        if (x<685 && y<90)
++        {
++            if (top<104) x+=39;
++            y=90;
++        }
 +        const int stacks=entry.second.stacks;
-+        Rect r=z->GetZombieRect();
-+        int x=r.mX+r.mWidth/2-15,y=(std::max)(82,r.mY-9);
-+        Color c=stacks==5 ? Color(255,89,167) : stacks>=3 ? Color(217,130,255) : Color(187,220,131);
-+        g->SetColor(Color(36,18,43,225)); g->FillRect(x-2,y-2,33,9);
-+        g->SetColor(c);
-+        for (int i=0;i<stacks;++i) g->FillRect(x+6*i,y,5,5);
++        g->DrawImage(sporeBadges->icons[stacks>=5 ? 2 : stacks>=3 ? 1 : 0].get(),
++            x-SporeBadges::Size/2,(std::max)(1,y+bob));
 +    }
 +}
 +

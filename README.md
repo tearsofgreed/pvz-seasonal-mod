@@ -109,6 +109,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 ## 最近更新
 
+- **2026-12-23 · [感染图标](current/Start-Pea-Trip.cmd)**　僵尸头顶的孢子随感染程度变为浅绿、紫色或玫红，替换原有五格标记。
+
 - **2026-12-23 · [远征孢子系](current/Start-Pea-Trip.cmd)**　七种孢子植物可抽取孢子寄生、孢子迸发和寄生防御。感染按层数分为轻、中、重三档，持续侵蚀僵尸本体。
 
 - **2026-12-23 · [远征寒冷与双生祝福](current/Start-Pea-Trip.cmd)**　冻伤改为每十次寒冷爆发一次。冰雕持续三秒，每秒向周围施加寒冷，僵尸可以穿过。新增豌豆与寒冷的双生祝福「冰豆齐发」。
