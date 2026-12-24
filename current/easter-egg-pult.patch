@@ -34455,7 +34455,7 @@ new file mode 100644
 index 0000000..518123d
 --- /dev/null
 +++ b/Lawn/PeaTrip.h
-@@ -0,0 +1,190 @@
+@@ -0,0 +1,210 @@
 +#pragma once
 +#include <array>
 +#include <vector>
@@ -34469,6 +34469,26 @@ index 0000000..518123d
 +{
 +    static constexpr int Level = 92001;
 +    enum Perk { Tickets, Crate, Income, Loyalty, Pair, Power, Twin, Seek, Pierce, Fan, Split, Bounce, Harvest, Siege, Overload, Quake, Chill, Brittle, Spread, Zero, Frostbite, Extend, Deep, Relay, IcePeas, Parasite, Bloom, SporeGuard, Germination, Detonate, Polar, DayWisp, Embers, Resonance, Reap, Summon, SunLimit, Shower, TwoForOne, DayCycle, DualBean, Slumber, ColdDream, Nightmare, FocusFire, CombinedArms, RapidReload, PlantWisp, NaturalWake, Interest, DoubleHarvest, SunPower, CoronaFlare, ScorchingSun, Count };
++    enum class Role { Other, Core, Enhance, Legend, Link };
++    static constexpr Role RoleOf(int id)
++    {
++        switch (id)
++        {
++        case Power: case Twin: case Pierce:
++        case Siege: case Quake: case Chill: case Frostbite: case Parasite:
++        case DayWisp: case Summon: case ColdDream: case Nightmare: case FocusFire:
++            return Role::Core;
++        case Seek: case Fan: case Bounce: case Harvest:
++        case Brittle: case Spread: case Zero: case Deep: case Bloom: case SporeGuard:
++        case Embers: case Reap: case DualBean: case NaturalWake: case RapidReload:
++            return Role::Enhance;
++        case Split: case Overload: case Relay: case Detonate: case PlantWisp: case DayCycle: case TwoForOne:
++            return Role::Legend;
++        case Extend: case Germination: case Resonance: case Slumber: case CombinedArms: case IcePeas: case Polar:
++            return Role::Link;
++        default: return Role::Other; // Economy and non-combat rewards use their own labels.
++        }
++    }
 +    struct Shot
 +    {
 +        int power = 100, initialPower = 100, through = 0, hits = 0;
@@ -34651,7 +34671,7 @@ new file mode 100644
 index 0000000..e445f7c
 --- /dev/null
 +++ b/Lawn/PeaTrip.inl
-@@ -0,0 +1,2042 @@
+@@ -0,0 +1,2102 @@
 +﻿// Included once by Board.cpp. Everything in this run is owned by the board.
 +#include <SDL3_ttf/SDL_ttf.h>
 +
@@ -34716,6 +34736,21 @@ index 0000000..e445f7c
 +        {"Scorching Sun", u8"灼热太阳", u8"天降阳光落稳后灼烧周围 3×3 格，每秒 300 伤害，8 秒后收集", false}
 +    };
 +    static_assert(sizeof(prizes) / sizeof(*prizes) == PeaTrip::Count);
++    const auto tripRoles = std::array{u8"",u8"核心",u8"强化",u8"传奇",u8"联动"};
++    constexpr const char* tripRolesEn[] = {"","Core","Boost","Legend","Link"};
++    const decltype(u8'x')* TripFamilyName(int id)
++    {
++        using P=PeaTrip;
++        if (id==P::IcePeas || id==P::Polar) return u8"双生";
++        if (id<P::Bounce) return u8"豌豆";
++        if (id<P::Chill) return u8"投掷";
++        if (id<P::Parasite) return u8"寒冷";
++        if (id<P::DayWisp) return u8"孢子";
++        if (id<=P::Summon || id==P::PlantWisp) return u8"鬼火";
++        if (id==P::TwoForOne) return u8"灰烬";
++        if (id>=P::FocusFire && id<=P::RapidReload) return u8"指挥";
++        return u8"睡眠";
++    }
 +    // Only numeric, non-legendary blessings can be fertilized.
 +    const decltype(u8'x')* TripUpgrade(int id,int level)
 +    {
@@ -34807,12 +34842,31 @@ index 0000000..e445f7c
 +        SDL_DestroySurface(pixels);
 +        return image.get();
 +    }
++    void DrawRole(Graphics* g,int id,int x,int y,Color color,bool boost=false)
++    {
++        const int role=int(PeaTrip::RoleOf(id));
++        std::string tag(reinterpret_cast<const char*>(tripRoles[role]));
++        tag+=boost ? " +1" : std::string(reinterpret_cast<const char*>(u8" · "))+reinterpret_cast<const char*>(TripFamilyName(id));
++        auto& image=routeLabels[tag];
++        if (!image) Raster(image,tag.c_str());
++        if (!image)
++        {
++            TodDrawString(g,SexyString(tripRolesEn[role]),x,y+5,FONT_BRIANNETOD12,color,DS_ALIGN_LEFT);
++            return;
++        }
++        float scale=(std::min)(.46f,72.f/image->mWidth);
++        g->PushState();
++        g->SetColorizeImages(true);
++        g->SetColor(color);
++        TodDrawImageScaledF(g,image.get(),x,y-image->mHeight*scale*.5f,scale,scale);
++        g->PopState();
++    }
 +    void Draw(Graphics* g,int slot,int id,int y,Color rim,Color cream,int level,bool boost)
 +    {
-+        int title=id>=PeaTrip::FocusFire && id<=PeaTrip::RapidReload ? CommandTitle : id==PeaTrip::PlantWisp || id==PeaTrip::DayCycle || id==PeaTrip::TwoForOne || id==PeaTrip::Shower || id==PeaTrip::ScorchingSun || (id==PeaTrip::SunLimit && level==5) ? PeaTrip::Count+1 : (id==PeaTrip::SunLimit || (id>=PeaTrip::Interest && id<=PeaTrip::CoronaFlare)) ? Sun : (id>=PeaTrip::DayWisp && id<=PeaTrip::Summon) ? WispTitle : id==PeaTrip::Detonate ? PeaTrip::Count+1 : (id==PeaTrip::Polar || id==PeaTrip::IcePeas) ? Duo : id>=PeaTrip::Parasite && id<PeaTrip::DayWisp && slot==PeaTrip::Blessing && !boost ? SporeTitle : slot==PeaTrip::Blessing ? (boost ? Boosted : NewPerk) : slot==PeaTrip::Fertilizer ? Fert : Sun;
++        int title=slot==PeaTrip::Fertilizer ? Fert : id==PeaTrip::Shower || id==PeaTrip::ScorchingSun || (id==PeaTrip::SunLimit && level==5) ? PeaTrip::Count+1 : slot==PeaTrip::Blessing && id<0 ? NewPerk : Sun;
 +        int detail=id<0 ? (slot==PeaTrip::Blessing ? NoPerk : NoUpgrade) :
 +            slot==PeaTrip::Sunshine ? Cash : id==PeaTrip::Crate ? Bank : id;
-+        const char* kind=id>=PeaTrip::FocusFire && id<=PeaTrip::RapidReload ? "Command" : id==PeaTrip::PlantWisp || id==PeaTrip::DayCycle || id==PeaTrip::TwoForOne || id==PeaTrip::Shower || id==PeaTrip::ScorchingSun || (id==PeaTrip::SunLimit && level==5) ? "Legend" : (id==PeaTrip::SunLimit || (id>=PeaTrip::Interest && id<=PeaTrip::CoronaFlare)) ? "Sun" : (id>=PeaTrip::DayWisp && id<=PeaTrip::Summon) ? "Wisps" : id==PeaTrip::Detonate ? "Legend" : (id==PeaTrip::Polar || id==PeaTrip::IcePeas) ? "Duo" : (id==PeaTrip::NaturalWake || (id>=PeaTrip::DualBean && id<=PeaTrip::Nightmare)) ? "Sleep" : id>=PeaTrip::Parasite && slot==PeaTrip::Blessing && !boost ? "Spores" : slot==PeaTrip::Blessing ? (boost ? "Blessing +1" : "Blessing") : slot==PeaTrip::Fertilizer ? "Fertilizer" : "Sun";
++        const char* kind=title==Fert ? "Fertilizer" : title==Sun ? "Sun" : title==NewPerk ? "Blessing" : "Legend";
 +        auto draw=[&](int key,bool name,int lv,int x,int width,Color color,const char* fallback)
 +        {
 +            if (auto* image=Render(key,name,lv))
@@ -34826,7 +34880,8 @@ index 0000000..e445f7c
 +        g->PushState();
 +        g->SetColorizeImages(true);
 +        g->SetLinearBlend(true);
-+        draw(title,false,1,193,72,rim,kind);
++        if (slot==PeaTrip::Blessing && PeaTrip::RoleOf(id)!=PeaTrip::Role::Other) DrawRole(g,id,193,y,rim,boost);
++        else draw(title,false,1,193,72,rim,kind);
 +        if (detail>=NewPerk)
 +            draw(detail,false,1,275,354,cream,id<0 ? "Unavailable" : detail==Cash ? "+2000 SUN" : "Store for next upgradeable blessing");
 +        else
@@ -35306,7 +35361,7 @@ index 0000000..e445f7c
 +                bool hot=r.Contains(mx,my);
 +                g->DrawImage(hot||active?IMAGE_STORE_MAINMENUBUTTONHIGHLIGHT:IMAGE_STORE_MAINMENUBUTTON,r.mX,r.mY,r.mWidth,r.mHeight);
 +                auto color=active?Color(30,83,26):ink;
-+                label((active?"> ":"")+u(prizes[id].title)+(picking?"":"  Lv."+std::to_string(rank[id])),prizes[id].name,r.mX+r.mWidth/2-5,r.mY+(picking?19:14),picking?335:116,picking?18:15,color);
++                label((active?"> ":"")+(picking ? u(tripRoles[int(RoleOf(id))])+u(u8" · ") : std::string())+u(prizes[id].title)+(picking?"":"  Lv."+std::to_string(rank[id])),prizes[id].name,r.mX+r.mWidth/2-5,r.mY+(picking?19:14),picking?335:116,picking?18:15,color);
 +                if(picking)label(u(prizes[id].effect),prizes[id].name,526,r.mY+43,342,15,color);
 +            }
 +        }
@@ -35342,7 +35397,7 @@ index 0000000..e445f7c
 +        else
 +        {
 +            if(targets){
-+                title+=u(u8" · ")+u(prizes[s.target].title);
++                title+=u(u8" · ")+u(tripRoles[int(RoleOf(s.target))])+u(u8" · ")+u(prizes[s.target].title);
 +                description=item==Shop::Boost?u(TripUpgrade(s.target,rank[s.target]+1)):u(u8"确认后移除此祝福及等级，再从三项新祝福中选一项。");
 +            }
 +            if(item>=Shop::Gloves) title+=u(item>=Shop::Coffee?u8" · 下关":u8" · 收藏");
@@ -35699,7 +35754,7 @@ index 0000000..e445f7c
 +    enum { Peas, Pults, Ice, Spores, Wisps, Ash, Sleep, Command, Families };
 +    int pool[Families][Count]{}, n[Families]{};
 +    auto add=[&](int family,int id) {
-+        if (!rank[id]) pool[family][n[family]++]=id;
++        if (!rank[id] && (!opening || RoleOf(id)==Role::Core)) pool[family][n[family]++]=id;
 +    };
 +    auto legend=[&](int family,int id) {
 +        if (!rank[id] && (!n[family] || Sexy::Rand(4)==0)) add(family,id);
@@ -36011,12 +36066,37 @@ index 0000000..e445f7c
 +            int rows = 0;
 +            for (int i = 0; i < Count; ++i) if (rank[i] && i!=Tickets && i!=Crate) ++rows;
 +            if (savedFertilizer) ++rows;
-+            panel(Rect(149,513-rows*22,289,36+rows*22),gold,ink);
-+            if (savedFertilizer) label(StrFormat("Fertilizer x%d",savedFertilizer),293,537-22*rows--,FONT_BRIANNETOD12,lime);
++            if (!rollText) rollText=std::make_shared<PeaRollText>();
++            const int columns=rows>44 ? 3 : rows>22 ? 2 : 1, lines=(rows+columns-1)/columns;
++            const int width=columns==3 ? 252 : 292, left=400-columns*width/2, top=513-lines*22;
++            int pos=0;
++            panel(Rect(left,top,columns*width,36+lines*22),gold,ink);
++            if (savedFertilizer) { label(StrFormat("Fertilizer x%d",savedFertilizer),left+width/2,top+20,FONT_BRIANNETOD12,lime); ++pos; }
 +            for (int i = 0; i < Count; ++i) if (rank[i] && i!=Tickets && i!=Crate)
++            {
++                const int x=left+(pos%columns)*width, y=top+15+(pos/columns)*22;
++                ++pos;
++                if (RoleOf(i)!=Role::Other)
++                {
++                    const Color tint=RoleOf(i)==Role::Legend ? Color(255,146,55) : RoleOf(i)==Role::Core ? lime : RoleOf(i)==Role::Link ? Color(220,170,255) : Color(135,210,255);
++                    rollText->DrawRole(g,i,x+9,y,tint);
++                    if (auto* name=rollText->Render(i,true))
++                    {
++                        g->PushState();
++                        g->SetColorizeImages(true);
++                        g->SetColor(cream);
++                        const float z=(std::min)(.47f,float(width-144)/name->mWidth);
++                        TodDrawImageScaledF(g,name,x+93,y-name->mHeight*z*.5f,z,z);
++                        g->PopState();
++                    }
++                    else label(SexyString(prizes[i].name),x+width/2+13,y+5,FONT_BRIANNETOD12,cream);
++                    if (TripUpgrade(i,2)) label(StrFormat("Lv.%d",rank[i]),x+width-32,y+5,FONT_BRIANNETOD12,tint);
++                    continue;
++                }
 +                label(i==Income ? StrFormat("Flag Income  +%d",25*rank[i]) :
-+                    (i==SunLimit ? (rank[i]==5 ? _S("Infinite Sun  99999") : StrFormat("Sun cap  %d",SunCap())) : TripUpgrade(i,2) ? StrFormat("%s  Lv.%d",prizes[i].name,rank[i]) : SexyString(prizes[i].name)),293,537-22*rows--,FONT_BRIANNETOD12,i==PlantWisp || i==DayCycle || i==TwoForOne || i==Shower || i==ScorchingSun || (i==SunLimit && rank[i]==5) ? Color(255,146,55) : (i==SunLimit || (i>=Interest && i<=CoronaFlare)) ? gold : i>=FocusFire && i<=RapidReload ? Color(255,145,118) : (i==NaturalWake || (i>=DualBean && i<=Nightmare)) ? Color(175,165,255) : (i>=DayWisp && i<=Summon) ? Color(93,232,255) : i==Detonate ? Color(255,146,55) : (i==Polar || i==IcePeas) ? Color(204,157,255) : i>=Parasite ? Color(248,153,220) : i==Relay || i==Split || i==Overload ? Color(255,146,55) : i>=Chill ? Color(127,255,230) : i>=Bounce ? Color(117,210,255) : i<Power ? gold : lime);
-+            label(StrFormat("Flag %d    1/%d recharge",flags+1,Owns(Shop::Clock)?4:2),293,537,FONT_BRIANNETOD12,cream);
++                    (i==SunLimit ? (rank[i]==5 ? _S("Infinite Sun  99999") : StrFormat("Sun cap  %d",SunCap())) : SexyString(prizes[i].name)),x+width/2,y+5,FONT_BRIANNETOD12,i==Shower || i==ScorchingSun || (i==SunLimit && rank[i]==5) ? Color(255,146,55) : gold);
++            }
++            label(StrFormat("Flag %d    1/%d recharge",flags+1,Owns(Shop::Clock)?4:2),400,537,FONT_BRIANNETOD12,cream);
 +        }
 +        g->PopState();
 +        return;
@@ -36032,7 +36112,7 @@ index 0000000..e445f7c
 +    if (!special)
 +    {
 +        panel(Rect(235,322,330,44),gold,ink);
-+        label(opening ? _S("CHOOSE YOUR FIRST BLESSING") : StrFormat("FLAG %d CLEARED!",flags),400,351,FONT_BRIANNETOD16,gold);
++        label(opening ? _S("CHOOSE A CORE BLESSING") : StrFormat("FLAG %d CLEARED!",flags),400,351,FONT_BRIANNETOD16,gold);
 +    }
 +    else if (!timer)
 +    {
