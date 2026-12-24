@@ -109,6 +109,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 ## 最近更新
 
+- **2026-12-24 · 鬼火花**　修复巨人砸中后鬼火花仍直立的问题。被砸扁的花贴地显示约 5 秒，原格可立即补种。
+
 - **2026-12-24 · [远征免费种植](current/Start-Pea-Trip.cmd)**　种植、升级和模仿者都不消耗阳光，卡片冷却和落点要求照常生效。商店照常收费，日冕猪笼草每组三发仍消耗 5 阳光。
 
 - **2026-12-24 · [指挥系祝福](current/Start-Pea-Trip.cmd)**　远征新增重点打击、协同作战和快速装填。手动指挥和醒狮红掌自动指挥均可触发。

@@ -9544,7 +9544,7 @@ index 0000000..a1dfae1
 +
 +    inline void DrawCel(Sexy::Graphics* g, LawnApp& theApp, Art theArt, int theFrame,
 +        int theColumns, int theWidth, int theHeight, float theX, float theY, float theAnchorX, float theAnchorY,
-+        float theScale, float theDirection = 1.0f, FilterEffect theFilter = FILTER_EFFECT_NONE)
++        float theScale, float theDirection = 1.0f, FilterEffect theFilter = FILTER_EFFECT_NONE, float theSquish = 1.0f)
 +    {
 +        if (Sexy::Image* anImage = theApp.mGhostfireArt[theArt])
 +        {
@@ -9553,15 +9553,15 @@ index 0000000..a1dfae1
 +            const Sexy::Rect aSource(theFrame % theColumns * theWidth, theFrame / theColumns * theHeight, theWidth, theHeight);
 +            Dreamsong::DrawSprite(g, anImage, aSource,
 +                theX + (theWidth * .5f - theAnchorX) * theScale * theDirection * g->mScaleX,
-+                theY + (theHeight * .5f - theAnchorY) * theScale * g->mScaleY,
-+                theDirection * theScale, theScale);
++                theY + (theHeight * .5f - theAnchorY) * theScale * theSquish * g->mScaleY,
++                theDirection * theScale, theScale * theSquish);
 +        }
 +    }
 +
-+    inline void DrawPlant(Sexy::Graphics* g, LawnApp& theApp, int theTicks, float theX, float theY)
++    inline void DrawPlant(Sexy::Graphics* g, LawnApp& theApp, int theTicks, float theX, float theY, bool theSquished = false)
 +    {
-+        DrawCel(g, theApp, Idle, (theTicks / 5) % 48, 8, 240, 320,
-+            theX + PlantX * g->mScaleX, theY + PlantY * g->mScaleY, 120.0f, 305.0f, Scale);
++        DrawCel(g, theApp, Idle, theSquished ? 0 : (theTicks / 5) % 48, 8, 240, 320,
++            theX + PlantX * g->mScaleX, theY + PlantY * g->mScaleY, 120.0f, 305.0f, Scale, 1.0f, FILTER_EFFECT_NONE, theSquished ? .18f : 1.0f);
 +    }
 +
 +    // The launch cel is authored in plant-relative pixels. Keep its wispy head, light,
@@ -16935,7 +16935,7 @@ index bb57b45..f5d7a6b 100644
 +        const float aY = PlantDrawHeightOffset(mBoard, this, mSeedType, mPlantCol, mRow) + GetLayerDrawOffsetY();
 +        DrawShadow(g, 0.0f, aY);
 +        DrawPlantWithFeedback(g, *this, [&] {
-+            Ghostfire::DrawPlant(g, *mApp, aVisualTick, mShakeOffsetX, aY + mShakeOffsetY);
++            Ghostfire::DrawPlant(g, *mApp, aVisualTick, mShakeOffsetX, aY + mShakeOffsetY, mSquished);
 +        });
 +        return;
      }
