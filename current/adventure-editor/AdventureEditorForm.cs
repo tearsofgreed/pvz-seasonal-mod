@@ -109,6 +109,7 @@ namespace AdventureEditor
                 tests.Items.Add("王莲试玩", null, delegate { OpenDedicatedTest("royal-water-lily-test-level.tsv", "王莲试玩"); });
                 tests.Items.Add("屋顶大风试玩", null, delegate { OpenDedicatedTest("wind-test-level.tsv", "屋顶大风试玩"); });
                 tests.Items.Add("红掌自动操控试玩", null, delegate { OpenDedicatedTest("anthurium-radar-test-level.tsv", "红掌自动操控试玩"); });
+                tests.Items.Add("捕蝇草群咬与碾压试玩", null, delegate { OpenDedicatedTest("venus-flytrap-test-level.tsv", "捕蝇草群咬与碾压试玩"); });
                 tests.Items.Add("蜂兰锁定追击试玩", null, delegate { OpenDedicatedTest("bee-orchid-test-level.tsv", "蜂兰锁定追击试玩"); });
                 Button testButton = null;
                 testButton = ActionButton("独立试玩关", delegate { tests.Show(testButton, new Point(0, testButton.Height)); });

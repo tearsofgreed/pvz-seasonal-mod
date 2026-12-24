@@ -8,6 +8,7 @@
 | 接着上次的工作 | 查[待验证事项与设计备选](docs/后续开发.md)，对照[已有测试记录](docs/测试与发布.md)选择复测入口。 |
 | 玩正式冒险 | 完成下方「首次构建」，双击根目录的 [Start-Mod.cmd](Start-Mod.cmd)，在主菜单进入「冒险模式」。 |
 | 试竹子迫击炮 | 双击 [Start-GoldenBamboo-Test.cmd](current/Start-GoldenBamboo-Test.cmd)。拿第二张爆竹卡点第 3 行第 2 列的黄金间碧竹，每次装一筒，最多三筒。点本体再点目标格，会优先打出一枚爆竹。空筒持续向目标发笋，右键可取消选点。 |
+| 试玩捕蝇草 | 双击 [Start-VenusFlytrap-Test.cmd](current/Start-VenusFlytrap-Test.cmd)。看第二行两只僵尸一起走过捕蝇草，再对比第四行的捕蝇草和第五行的地刺遇到雪地摩托时的表现。 |
 | 试玩蜂兰 | 双击 [Start-BeeOrchid-Test.cmd](current/Start-BeeOrchid-Test.cmd)。点第 3 行第 2 列的蜂兰，再用玉米加农炮准星点击场上任意位置。蜂兰追击离落点最近的僵尸。把第六张卡的红掌种在草坪任意空格，就能测试自动出击和手动接管。 |
 | 试玩醒狮红掌 | 双击 [Start-AnthuriumRadar-Test.cmd](current/Start-AnthuriumRadar-Test.cmd)。第八张卡是蜂兰，把蜂兰种在屋顶任意空花盆里，即可让红掌自动指挥。屋顶已摆好玉米加农、黄金间碧竹和日冕猪笼草，把爆竹种进空花盆或装进竹筒就能测试自动选点。 |
 | 查看金卡与万寿菊 | 双击 [Start-FestivalMarigold-Test.cmd](current/Start-FestivalMarigold-Test.cmd)。绿底可直接种，紫底需升级。金属包边和循环扫光标识金卡。场上已有同种植物时，对应金卡变暗且无法拿起。 |
@@ -108,6 +109,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 | 继续开发、复测或恢复旧版 | [后续开发](docs/后续开发.md) · [测试与发布](docs/测试与发布.md) · [版本管理](docs/版本管理.md) |
 
 ## 最近更新
+
+- **2026-12-25 · [捕蝇草](current/Start-VenusFlytrap-Test.cmd)**　地刺系和啃咬系共用。五个夹子合咬经过的地面僵尸，遇车会被压扁。随地刺开放，远征可直接选用。[机制与数值](docs/模组现状.md)
 
 - **2026-12-25 · [远征孢子感染](current/Start-Pea-Trip.cmd)**　孢子持续伤害打掉僵尸的头时，僵尸立即原地倒下。铁桶和路障仍有耐久时也不会继续前进。
 
