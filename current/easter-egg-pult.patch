@@ -34668,10 +34668,10 @@ index 0000000..518123d
 +};
 diff --git a/Lawn/PeaTrip.inl b/Lawn/PeaTrip.inl
 new file mode 100644
-index 0000000..e445f7c
+index 0000000..a5d24df
 --- /dev/null
 +++ b/Lawn/PeaTrip.inl
-@@ -0,0 +1,2102 @@
+@@ -0,0 +1,2109 @@
 +﻿// Included once by Board.cpp. Everything in this run is owned by the board.
 +#include <SDL3_ttf/SDL_ttf.h>
 +
@@ -36440,10 +36440,16 @@ index 0000000..e445f7c
 +        it=infections.find(&z);
 +        if (it==infections.end()) return;
 +        int damage=it->second.Damage();
-+        if (expire) infections.erase(it);
 +        // Apply body damage directly. Infection ticks neither extend ice nor trigger kill bursts.
 +        const int amount=Has(Skin) ? damage-12 : damage;
 +        z.TakeBodyDamage(amount,0U);
++        // DropHead already settled the kill. Start the fall now, before a surviving helmet can absorb bleed damage.
++        if (!z.mHasHead && !z.IsDeadOrDying())
++        {
++            z.mBodyHealth=0;
++            z.PlayDeathAnim(0U);
++        }
++        if (expire || !z.mHasHead || z.IsDeadOrDying()) infections.erase(&z);
 +    }
 +    else if (expire) infections.erase(it);
 +}
@@ -36735,6 +36741,7 @@ index 0000000..e445f7c
 +bool PeaTrip::ColdTick(Zombie& z)
 +{
 +    if (!infections.empty()) TickInfection(z);
++    if (z.mDead) return true;
 +    auto it=cold.find(&z);
 +    if (it!=cold.end() && it->second.life>0)
 +    {
