@@ -48,23 +48,25 @@ function Coconut(art,Path2D){
    const hop=6.6*sin(PI*clamp(q/.29))+1.9*sin(PI*rise(q,.29,.46))
    return {x,y:ground(x)-R-hop,angle:c.angle+(dx+max(0,x-155)*.030776)/R,q}
  }
+ const husk=require('../rolling-fruit.cjs')(art,{
+   cx:817,cy:557,rx:169,ry:170,edge:'#351509',light:'#f6b06440',shadow:'#2408006b',
+   // The short right frond dips down to the equator of the nut.
+   hidden:u=>-.10-.35*u+.39*exp(-(((u-.46)/.27)**2))
+ })
  function nut(g,x,y,rotation,scale=1){
-   if(scale<.01)return
-   g.save();g.translate(x,y);g.scale(scale,scale)
-   g.save();g.rotate(rotation)
-   g.drawImage(art,681,684,529,532,-17.25,-17.3,34.5,34.6);g.restore()
-   const fill=grad(g.createLinearGradient(-6,-16,6,17),'#fff2832a','#ffefac00','#250e0040')
-   oval(g,0,0,16.25,16.35,fill)
-   g.restore()
+   if(scale>.01)husk(g,x,y,16.55*scale,rotation-.79,.97)
  }
+
+ // Split the assembled palm at its fork. The painted root stays planted.
  function trunk(g,s){
-   // One continuous trunk with a grounded base and a flexible crown.
    g.save();g.transform(cos(s.bend),.36*sin(s.bend),-sin(s.bend),cos(s.bend),0,0)
-   g.scale(1+s.breathe*.007,1-s.breathe*.011)
-   g.scale(.076,.076);g.translate(-326,-1221)
-   g.drawImage(art,0,540,650,700,0,540,650,700)
+   g.scale(.086*(1+s.breathe*.007),.086*(1-s.breathe*.011));g.translate(-582,-991)
+   // Fill only the section normally hidden behind the moving crown.
+   paint(g,'M505 575L590 341L714 349L632 658Z','#a75018',12,'#4b2308')
+   g.clip(path('M277 1030V842L421 770L499 548L554 528Q575 579 626 612L632 612L648 658L680 714L911 840V1030Z'))
+   g.drawImage(art,0,0)
    if(s.blink>.02){
-    for(const [x,y,rx,ry] of [[377,965,20,41],[433,965,15,38]]){
+    for(const [x,y,rx,ry] of [[630,775,16,31],[679,769,12,28]]){
      g.save();g.beginPath();g.ellipse(x,y,rx,ry,0,0,T);g.clip()
      g.fillStyle=grad(g.createLinearGradient(x-rx,y+ry,x+rx,y-ry),'#fbad2a','#f29b20','#e58818')
      g.fillRect(x-rx,y-ry,rx*2,ry*2)
@@ -76,20 +78,20 @@ function Coconut(art,Path2D){
    }
    g.restore()
  }
- const frontLeaf=path('M577 204 Q705 213 771 244 L835 277 L909 358 L921 539 H735 L650 419 L564 313Z')
- const fringe=path('M0 0H610L594 211 Q664 227 688 293 Q703 352 656 394 L602 449 L582 440 L526 532 H0Z')
+ const back=path('M140 110H1290V613L1020 511L964 437 Q898 368 814 356 L666 346L547 524L494 535L394 663H140Z')
+ const fringe=path('M427 419 Q530 340 684 330 L743 398L774 456Q742 513 695 548L680 536L622 612Q570 570 551 525L478 532Z')
+ const tip=path('M673 349Q812 337 879 428Q911 476 895 534L849 505L849 459L830 499L784 485L795 433L777 467L734 438Z')
  function canopy(g,s,front){
    g.save();g.translate(s.cx,s.hy);g.rotate(s.crown+s.bend)
-   g.scale(.0755,.0775*(1+.015*s.breathe));g.translate(-585,-208)
-   const crown=()=>g.drawImage(art,0,0,1254,539,0,0,1254,539)
-   if(!front){
-     g.save()
-     const outer=path('M0 0H1254V539H0Z M585 214 Q700 216 772 245 L842 279 L920 355 L921 539 H620 L610 340Z')
-     g.clip(outer,'evenodd');crown();g.restore()
-   }else{
-     g.save();g.translate(585,208);g.rotate(s.tip);g.scale(1-.24*s.load,1-.21*s.load)
-     g.translate(-585,-208);g.clip(frontLeaf);crown();g.restore()
-     g.clip(fringe);crown()
+   g.scale(.086,.086*(1+.015*s.breathe))
+   const piece=mask=>{
+     g.save();g.translate(-673,-355);g.clip(mask);g.drawImage(art,0,0);g.restore()
+   }
+   if(!front)piece(back)
+   else{
+     g.save();g.rotate(s.tip+.124);g.scale(1+.31*(1-s.load),1+.26*(1-s.load))
+     piece(tip);g.restore()
+     piece(fringe)
    }
    g.restore()
  }

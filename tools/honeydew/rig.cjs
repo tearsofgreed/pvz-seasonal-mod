@@ -1,4 +1,4 @@
-/* 甜瓜藤 V4 • articulated rig.  Coordinates use V4's 1254 px design space.
+/* 甜瓜藤 • articulated rig. Coordinates use the painted vine’s 1254 px design space.
    All timing in seconds. X right, Y down. No state is carried between frames. */
 function MelonStudio(art,Path2D) {
  const {sin,cos,PI,max,min,hypot,exp,sqrt}=Math, TAU=PI*2;
@@ -11,11 +11,10 @@ function MelonStudio(art,Path2D) {
  const path=d=>{if(!paths.has(d))paths.set(d,new Path2D(d));return paths.get(d)};
  const paint=(g,d,c,w=0,col='#182303')=>{let p=path(d);g.fillStyle=c;g.fill(p);if(w){g.lineWidth=w;g.strokeStyle=col;g.stroke(p)}};
  const oval=(g,x,y,rx,ry,c,a=0)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,a,0,TAU);g.fill()};
- const glow=(g,x,y,rx,ry,rgb,a)=>{g.save();g.translate(x,y);g.scale(rx,ry);let f=g.createRadialGradient(0,0,.03,0,0,1);f.addColorStop(0,'rgba('+rgb+','+a+')');f.addColorStop(1,'rgba('+rgb+',0)');oval(g,0,0,1,1,f);g.restore()};
  const grad=(f,...cs)=>{cs.forEach((c,i)=>f.addColorStop(i/(cs.length-1),c));return f};
  const clipArt=(g,d)=>{g.save();g.clip(path(d));g.drawImage(art,0,0,1254,1254);g.restore()};
  // Draw parts directly from the approved source; seams are buried beneath foreground foliage.
- const head='M0 0H1254V588L1142 588 Q1130 566 1102 550 Q1085 540 1061 504 Q1047 488 1031 511 C1000 557 951 550 935 496 Q933 490 913 502 Q877 517 855 484 L799 520 Q781 569 733 573 L686 590 L604 583 L550 568 L525 546 L446 548 L363 591 L282 624 L0 690Z';
+ const head='M0 0H1254V588L1143 588 Q1129 567 1098 552 C1070 539 1067 484 1038 505 C996 557 952 549 939 500 Q930 479 922 493 Q874 521 855 480 L800 511 C788 559 759 568 721 566 L694 574 L639 576 L580 551 L476 545 L353 591 L282 624 L0 690Z';
  const body='M270 510 L315 454 L431 480 L477 528 L555 437 L691 440 L747 469 L782 500 L769 531 L701 555 L662 603 L606 658 L655 804 L600 881 L648 983 L506 1060 L337 1000 L300 893 L264 674 L339 631Z';
  const feet='M40 909 L306 915 L319 971 C353 963 376 995 406 1035 Q463 971 520 999 Q581 977 637 1062 C651 1075 675 1098 647 1119 Q655 1142 669 1163 L691 1254 H40Z';
  const leaf='M580 950 L691 935 L777 953 L813 978 L1095 971 L1108 1220 L688 1190 L645 1126 L645 1082 L580 1022Z';
@@ -65,30 +64,15 @@ function MelonStudio(art,Path2D) {
    }
    return {x,y,rot,press,r:radius};
  }
+ const skin=require('../rolling-fruit.cjs')(art,{
+   cx:923,cy:684,rx:225,ry:198,edge:'#342701',light:'#fff19063',shadow:'#5c3b006e',
+   hidden:u=>-.53+.18*u*u
+ });
  function fruit(g,x,y,r,angle,ripe=1,press=0,shade=0){
-  if(r<2)return;
-  g.save();g.translate(x,y+r*press);g.scale(r/228*(1+press*.76),r/228*(1-press));g.lineJoin='round';
-  const f=grad(g.createRadialGradient(-89,-111,6,-62,-74,317),'#fff573','#fbe345','#ebcb19','#cba506','#896809');
-  oval(g,0,0,224,224,f);
-  if(ripe<1)oval(g,0,0,223,223,'rgba(117,176,22,'+((1-ripe)*.75)+')');
-  g.save();g.beginPath();g.arc(0,0,220,0,TAU);g.clip();
-  // Rotating albedo in local coordinates. Illumination stays in world coordinates.
-  g.save();g.rotate(angle);g.globalAlpha=.42+.58*ripe;
-  const net='#fff0a0';
-  for(const d of [
-   'M-236 91 Q-172 99 -128 47 Q-103 16 -73 9 Q-44 0 -17 1 Q9 3 28 -59 Q30 -69 33 -63 Q30 -15 -10 6 Q6 21 38 19 Q69 17 80 30 Q60 26 48 31 Q21 38 -6 21 Q-32 9 -64 19 Q-94 25 -118 59 Q-137 83 -171 101 Q-139 120 -126 104 Q-110 80 -91 81 Q-102 87 -119 117 Q-90 117 -72 153 Q-108 122 -132 127 Q-173 122 -198 108 L-230 113Z',
-   'M-198 108 Q-181 76 -187 36 Q-194 -12 -227 -19 L-225 -35 Q-209 -33 -192 -15 Q-184 -33 -172 -51 Q-184 -93 -163 -130 Q-166 -91 -157 -64 Q-127 -77 -102 -110 Q-102 -76 -156 -50 Q-181 -22 -174 27 L-175 83Z',
-   'M-10 153 Q8 105 56 99 Q111 92 125 47 Q132 21 111 -39 Q130 -32 138 3 Q180 -15 168 -74 Q135 -83 111 -136 Q124 -134 152 -106 Q171 -91 177 -91 Q181 -108 207 -121 L217 -109 Q186 -80 185 -31 L229 -47 L229 -28 Q170 -14 150 15 Q139 49 118 67 Q144 80 180 44 Q172 72 139 83 Q150 89 150 127 Q136 87 104 85 Q77 107 38 114 Q10 120 -10 153Z',
-   'M-110 -214 Q-104 -183 -67 -171 Q-41 -160 -40 -125 Q-33 -152 -51 -169 Q-6 -162 17 -194 Q-17 -177 -59 -188 Q-85 -191 -92 -220Z'
-  ])paint(g,d,net);
-  g.restore();
-  let sh=g.createLinearGradient(-94,-131,94,208);
-  sh.addColorStop(0,'rgba(133,78,6,0)');sh.addColorStop(.55,'rgba(123,73,0,.03)');sh.addColorStop(1,'rgba(105,64,0,.34)');
-  g.fillStyle=sh;g.fillRect(-229,-229,458,458);
-  glow(g,-94,-134,78,59,'255,255,231',.8);
-  oval(g,-96,-137,35,13,'rgba(255,255,226,.69)',-.52);
-  if(shade>0){const s=g.createLinearGradient(70,-227,0,-112);s.addColorStop(0,'rgba(55,60,0,'+shade*.68+')');s.addColorStop(1,'rgba(49,48,0,0)');g.fillStyle=s;g.fillRect(-231,-231,462,462)}
-  g.restore();g.lineWidth=13;g.strokeStyle='#252501';g.beginPath();g.arc(0,0,222,0,TAU);g.stroke();g.restore()
+   if(r<2)return;
+   g.save();g.translate(x,y+r*press);g.scale(1+press*.76,1-press);
+   skin(g,0,0,r*.989,angle,1.09,1-ripe,shade);
+   g.restore()
  }
  return {frame,shot,fruit,model,burst};
  function eyes(g,s){
@@ -149,11 +133,12 @@ function MelonStudio(art,Path2D) {
      g.save();g.translate(dx,dy);g.rotate(i*1.79+sin(i*4.7-1)*5*p);g.globalAlpha=1-ramp(p,.65,1);
      if(piece){
        const size=1.09-p*.36;g.scale(size,size);
-       paint(g,'M-122 -5 Q-9 -105 107 -38 Q74 91 -53 96 Q-101 70 -122 -5Z','#e6bf25',12);
+       const rind=path('M-122 -5 Q-9 -105 107 -38 Q74 91 -53 96 Q-101 70 -122 -5Z');
+       g.save();g.clip(rind);skin(g,0,0,167,i*1.3,1.09);g.restore();
+       g.lineWidth=12;g.strokeStyle='#342701';g.stroke(rind);
        paint(g,'M-117 -8 Q-32 -98 107 -38 Q2 77 -117 -8Z','#ff963c',7,'#663507');
        paint(g,'M-116 -8 Q-16 65 107 -38 Q19 98 -116 -8Z','#fff397');
        oval(g,-11,-30,19,8,'#ffe9a3',.14);
-       g.beginPath();g.moveTo(-66,31);g.quadraticCurveTo(-34,58,-29,81);g.lineWidth=9;g.strokeStyle='#fff394';g.stroke()
      }else if(i%3===0){
        paint(g,'M0 -24 Q24 17 1 21 Q-20 19 0 -24Z','#fff1a3',4,'#ab6724')
      }else{
