@@ -12,7 +12,7 @@ async function sheet(name,w,h,cols,n,paint){
     const x=i%cols*w*2,y=Math.floor(i/cols)*h*2
     ctx.drawImage(layer,x,y,w*2,h*2)
     // Keep a transparent gutter between tightly packed palm poses.
-    if(name==='palm'){
+    if(name.startsWith('palm')){
       ctx.clearRect(x,y,2,h*2);ctx.clearRect(x+w*2-2,y,2,h*2)
       ctx.clearRect(x,y,w*2,2);ctx.clearRect(x,y+h*2-2,w*2,2)
     }
@@ -52,17 +52,21 @@ async function main(){
   fs.mkdirSync(dest,{recursive:true})
   const m=require('./rig.cjs')(await loadImage(path.resolve(__dirname,'../../design/coconut/palm.png')),Path2D)
   checkHusk(m)
-  // Trim transparent margins symmetrically to keep the 2x atlas below 4096.
-  // 120 attack frames, 240 idle frames, then 8 wind-ups of 6 frames each.
-  await sheet('palm',106,88,19,408,(g,i)=>{
+  // Keep each Win32 upload below 12 MiB. Only the blink differs on breath two.
+  // Slots 0..119 attack, 120..239 idle, 240..259 alternate blink, 260..307 wind-up.
+  function drawPose(g,i){
     g.translate(-62,-47)
-    if(i>=360){
-      const phase=Math.floor((i-360)/6)*.3,dt=(i-360)%6*.04
+    if(i>=260){
+      const phase=Math.floor((i-260)/6)*.3,dt=(i-260)%6*.04
       return m.plant(g,.56+dt,'roof',null,false,{phase,dt})
     }
-    const idle=i>=120,t=idle?(i-120)*.02:i*.04
+    const idle=i>=120,t=i>=240?(i-240+134)*.02:idle?(i-120)*.02:i*.04
     m.plant(g,t,'roof',i<34?m.travel('roof',t):null,idle)
-  })
+  }
+  for(let page=0;page<4;page++){
+    const start=page*80
+    await sheet(page?'palm-'+page:'palm',106,88,8,Math.min(80,308-start),(g,i)=>drawPose(g,start+i))
+  }
   await sheet('roll',36,36,8,32,(g,i)=>m.nut(g,0,0,i*Math.PI/16))
   // First 30 frames cover water entry. Repeat the last 20 for drift.
   await sheet('float',144,88,5,50,(g,i)=>{
