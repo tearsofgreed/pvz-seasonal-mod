@@ -472,6 +472,13 @@ function Copy-AnthuriumArt {
         Copy-Item -LiteralPath (Join-Path $source $name) -Destination $dest -Force
     }
 }
+function Copy-HoneydewArt {
+    $dest = Join-Path $binDir 'extension/images/honeydew'
+    [IO.Directory]::CreateDirectory($dest) | Out-Null
+    foreach ($name in 'vine.png', 'roll.png', 'burst.png') {
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot "art/honeydew/$name") -Destination $dest -Force
+    }
+}
 function Copy-VenusFlytrapArt {
     $snap = Join-Path $binDir 'extension/images/snap-trap'
     [IO.Directory]::CreateDirectory($snap) | Out-Null
@@ -636,6 +643,7 @@ Copy-BambooFirecrackerArt
 Copy-GoldenBambooArt
 Copy-AnthuriumArt
 Copy-BeeOrchidArt
+Copy-HoneydewArt
 Copy-VenusFlytrapArt
 Copy-CanopyZombieArt
 Copy-LionDanceArt

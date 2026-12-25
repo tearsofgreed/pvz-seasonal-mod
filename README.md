@@ -7,7 +7,7 @@
 | 看当前版本和旧包区别 | 打开[说明文件](说明文件.md)，核对开发版路线、中文打包范围和本机历史包。 |
 | 接着上次的工作 | 查[待验证事项与设计备选](docs/后续开发.md)，对照[已有测试记录](docs/测试与发布.md)选择复测入口。 |
 | 玩正式冒险 | 完成下方「首次构建」，双击根目录的 [Start-Mod.cmd](Start-Mod.cmd)，在主菜单进入「冒险模式」。 |
-| 试玩另一侧的屋顶 | 双击 [Start-DownhillRoof-Test.cmd](current/Start-DownhillRoof-Test.cmd)。用八张原版卡防守右侧下坡，左边三列已有花盆。 |
+| 试玩另一侧的屋顶 | 双击 [Start-DownhillRoof-Test.cmd](current/Start-DownhillRoof-Test.cmd)。选左上角的甜瓜藤（Honeydew Vine），种进左三列的空花盆，观察甜瓜越过第四列后加速。 |
 | 试竹子迫击炮 | 双击 [Start-GoldenBamboo-Test.cmd](current/Start-GoldenBamboo-Test.cmd)。拿第二张爆竹卡点第 3 行第 2 列的黄金间碧竹，每次装一筒，最多三筒。点本体再点目标格，会优先打出一枚爆竹。空筒持续向目标发笋，右键可取消选点。 |
 | 试玩捕兽草 | 打开 [Start-SnapTrap-Test.cmd](current/Start-SnapTrap-Test.cmd)，观察第一行连续夹咬、第二行长时间束缚铁桶僵尸。 |
 | 试玩捕蝇草 | 双击 [Start-VenusFlytrap-Test.cmd](current/Start-VenusFlytrap-Test.cmd)。看第二行两只僵尸一起走过捕蝇草，再对比第四行的捕蝇草和第五行的地刺遇到雪地摩托时的表现。 |
