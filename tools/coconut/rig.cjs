@@ -95,8 +95,13 @@ function Coconut(art,Path2D){
    }
    g.restore()
  }
- function plant(g,t,k,ball,idle=false){
+ function plant(g,t,k,ball,idle=false,windup=null){
    const s=pose(t,idle),y0=feet(k)+bob(k,t)
+   // Ease the joints out of the current breath without cross-fading the artwork.
+   if(windup){
+     const from=pose(windup.phase+windup.dt,true),weight=ease(windup.dt/.24)
+     for(const key of Object.keys(s))s[key]=from[key]+(s[key]-from[key])*weight
+   }
    g.save();g.translate(X,y0);trunk(g,s);canopy(g,s,false)
    const hanging=s.size>.01
    if(hanging||ball&&ball.q<0){
