@@ -1,0 +1,49 @@
+// Render the approved V2 palm and coconut as 2x game sprites.
+const {createCanvas,loadImage,Path2D}=require('@napi-rs/canvas')
+const path=require('node:path'),fs=require('node:fs'),sharp=require('sharp')
+const dest=process.argv[2]||path.resolve(__dirname,'../../current/art/coconut')
+async function sheet(name,w,h,cols,n,paint){
+  const canvas=createCanvas(w*2*cols,h*2*Math.ceil(n/cols)),ctx=canvas.getContext('2d')
+  const layer=createCanvas(w*4,h*4),g=layer.getContext('2d')
+  for(let i=0;i<n;i++){
+    g.clearRect(0,0,w*4,h*4)
+    g.save();g.scale(4,4);g.translate(w/2,h/2);g.lineCap='round';g.lineJoin='round'
+    paint(g,i);g.restore()
+    ctx.drawImage(layer,i%cols*w*2,Math.floor(i/cols)*h*2,w*2,h*2)
+  }
+  await sharp(canvas.toBuffer('image/png')).png({palette:true,colours:256,dither:0}).toFile(path.join(dest,name+'.png'))
+}
+function split(g,i){
+  const t=i/15
+  for(let j=0;j<15;j++){
+    const dir=j%2?1:-1,x=dir*(2+(13+j*1.8)*t),y=26*t-(24+j%5*6)*4*t*(1-t)
+    g.save();g.translate(x,y);g.rotate(j*3.5+t*dir*4)
+    g.globalAlpha=Math.min(1,(1-t)*3)
+    if(j<4){
+      g.fillStyle='#80401c';g.strokeStyle='#3b1b0a';g.lineWidth=1
+      g.beginPath();g.moveTo(-10,-5);g.quadraticCurveTo(-3,11,10,1);g.lineTo(4,-5);g.closePath();g.fill();g.stroke()
+      g.fillStyle='#fff4cc';g.beginPath();g.moveTo(-9,-5);g.quadraticCurveTo(-2,5,9,1);g.lineTo(4,-5);g.fill()
+    }else{
+      g.fillStyle=j%3?'#fff8e1':'#ba642e';g.beginPath();g.ellipse(0,0,1.6,2.6,0,0,Math.PI*2);g.fill()
+    }
+    g.restore()
+  }
+}
+async function main(){
+  fs.mkdirSync(dest,{recursive:true})
+  const m=require('./rig.cjs')(await loadImage(path.resolve(__dirname,'../../design/coconut/palm.png')),Path2D)
+  // Feet at (50,82), leaving space on the right for the cast through frame 33.
+  await sheet('palm',120,96,10,180,(g,i)=>{
+    const idle=i>=120,t=idle?(i-120)*.08:i*.04
+    g.translate(-62,-47)
+    m.plant(g,t,'roof',i<34?m.travel('roof',t):null,idle)
+  })
+  await sheet('roll',36,36,8,32,(g,i)=>m.nut(g,0,0,i*Math.PI/16))
+  // First 30 frames cover water entry. Repeat the last 20 for drift.
+  await sheet('float',144,88,5,50,(g,i)=>{
+    const q=i/25,b=m.travel('pool',1.2+m.contact('pool').t+q)
+    g.translate(-b.x,-106);m.splash(g,q,false);m.floats(g,b);m.splash(g,q,true)
+  })
+  await sheet('split',112,112,5,15,split)
+}
+main().catch(e=>{console.error(e);process.exitCode=1})
