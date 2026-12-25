@@ -1,0 +1,11 @@
+PVZ-ADVENTURE 2
+level	91063	0	0	5000	0	-1	0	8	0	0	0	0	Snap Trap Test
+wave	2	0	0
+wave	3	0	0	2
+wave	3	2	0	0
+wave	4	0	2	0	4
+wave	4	0	0	2	111
+wave	4	0	0	2	4
+wave	5	0	0	2	2	111
+wave	6	1	0	0	0	2	111
+board	0	0

@@ -473,6 +473,9 @@ function Copy-AnthuriumArt {
     }
 }
 function Copy-VenusFlytrapArt {
+    $snap = Join-Path $binDir 'extension/images/snap-trap'
+    [IO.Directory]::CreateDirectory($snap) | Out-Null
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'art/snap-trap/jaws.png') -Destination $snap -Force
     $source = Join-Path $PSScriptRoot 'art/venus-flytrap'
     $dest = Join-Path $binDir 'extension/images/venus-flytrap'
     [IO.Directory]::CreateDirectory($dest) | Out-Null

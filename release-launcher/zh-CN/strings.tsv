@@ -1,4 +1,8 @@
 # 方括号内为资源键，其余为界面中的固定原文。使用 UTF-8，制表符分隔。
+Snap Trap	捕兽草
+Holds and bites one zombie until it dies. Rearms immediately.	夹住一只僵尸，持续啃咬至死，松开后立即复位。
+Holds one ground zombie and bites until it dies. Opens immediately after a kill. Vehicles crush it.	夹住一只地面僵尸，持续啃咬至死。松开就能再夹，车辆会把它压扁。
+Everyone says to chew slowly. He prefers to let go and get straight to the next bite.	大家都劝他细嚼慢咽。他只想着松口再夹下一只。
 Venus Flytrap	捕蝇草
 Bites passing zombies. Vehicles crush it.	群咬走过的僵尸，会被车辆压扁。
 A ground trap that bites every zombie walking over it. The five traps snap together. Vehicles roll right over it without losing a tire.	贴地生长，五只夹子合拢时，会咬到上面走过的所有僵尸。车辆会把它压扁，轮胎安然无恙。
