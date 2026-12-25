@@ -475,14 +475,14 @@ function Copy-AnthuriumArt {
 function Copy-CoconutArt {
     $dest = Join-Path $binDir 'extension/images/coconut'
     [IO.Directory]::CreateDirectory($dest) | Out-Null
-    foreach ($name in 'palm.png', 'palm-1.png', 'palm-2.png', 'palm-3.png', 'roll.png', 'float.png', 'split.png') {
+    foreach ($name in 'palm.png', 'palm-1.png', 'palm-2.png', 'palm-3.png', 'palm-4.png', 'roll.png', 'float.png', 'split.png') {
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot "art/coconut/$name") -Destination $dest -Force
     }
 }
 function Copy-HoneydewArt {
     $dest = Join-Path $binDir 'extension/images/honeydew'
     [IO.Directory]::CreateDirectory($dest) | Out-Null
-    foreach ($name in 'vine.png', 'vine-1.png', 'roll.png', 'burst.png') {
+    foreach ($name in 'vine.png', 'vine-1.png', 'vine-2.png', 'vine-3.png', 'roll.png', 'burst.png') {
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot "art/honeydew/$name") -Destination $dest -Force
     }
 }

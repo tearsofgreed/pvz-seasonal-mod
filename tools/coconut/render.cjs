@@ -1,20 +1,21 @@
-// Render the approved V3 palm and coconut as 2x game sprites.
+// Keep cards, idle and projectiles at 2x. Sample attack pages at 1.5x.
 const {createCanvas,loadImage,Path2D}=require('@napi-rs/canvas')
 const path=require('node:path'),fs=require('node:fs'),sharp=require('sharp')
 const dest=process.argv[2]||path.resolve(__dirname,'../../current/art/coconut')
-async function sheet(name,w,h,cols,n,paint){
-  const canvas=createCanvas(w*2*cols,h*2*Math.ceil(n/cols)),ctx=canvas.getContext('2d')
+async function sheet(name,w,h,cols,n,paint,scale=2){
+  const cw=w*scale,ch=h*scale
+  const canvas=createCanvas(cw*cols,ch*Math.ceil(n/cols)),ctx=canvas.getContext('2d')
   const layer=createCanvas(w*4,h*4),g=layer.getContext('2d')
   for(let i=0;i<n;i++){
     g.clearRect(0,0,w*4,h*4)
     g.save();g.scale(4,4);g.translate(w/2,h/2);g.lineCap='round';g.lineJoin='round'
     paint(g,i);g.restore()
-    const x=i%cols*w*2,y=Math.floor(i/cols)*h*2
-    ctx.drawImage(layer,x,y,w*2,h*2)
+    const x=i%cols*cw,y=Math.floor(i/cols)*ch
+    ctx.drawImage(layer,x,y,cw,ch)
     // Keep a transparent gutter between tightly packed palm poses.
     if(name.startsWith('palm')){
-      ctx.clearRect(x,y,2,h*2);ctx.clearRect(x+w*2-2,y,2,h*2)
-      ctx.clearRect(x,y,w*2,2);ctx.clearRect(x,y+h*2-2,w*2,2)
+      ctx.clearRect(x,y,2,ch);ctx.clearRect(x+cw-2,y,2,ch)
+      ctx.clearRect(x,y,cw,2);ctx.clearRect(x,y+ch-2,cw,2)
     }
   }
   await sharp(canvas.toBuffer('image/png')).png({palette:true,colours:256,dither:0}).toFile(path.join(dest,name+'.png'))
@@ -53,19 +54,27 @@ async function main(){
   const m=require('./rig.cjs')(await loadImage(path.resolve(__dirname,'../../design/coconut/palm.png')),Path2D)
   checkHusk(m)
   // Keep each Win32 upload below 12 MiB. Only the blink differs on breath two.
-  // Slots 0..119 attack, 120..239 idle, 240..259 alternate blink, 260..307 wind-up.
-  function drawPose(g,i){
+  for(let page=0;page<2;page++){
+    const start=page*80
+    await sheet(page?'palm-1':'palm',106,88,8,Math.min(80,140-start),(g,i)=>{
+      g.translate(-62,-47)
+      const frame=start+i
+      m.plant(g,(frame<120?frame:134+frame-120)*.02,'roof',null,true)
+    })
+  }
+  // At 50 Hz frames 0..27 reuse idle. Frames 28..39 blend from eight breath phases.
+  function attack(g,i){
     g.translate(-62,-47)
-    if(i>=260){
-      const phase=Math.floor((i-260)/6)*.3,dt=(i-260)%6*.04
+    if(i>=200){
+      const phase=Math.floor((i-200)/12)*.3,dt=(i-200)%12*.02
       return m.plant(g,.56+dt,'roof',null,false,{phase,dt})
     }
-    const idle=i>=120,t=i>=240?(i-240+134)*.02:idle?(i-120)*.02:i*.04
-    m.plant(g,t,'roof',i<34?m.travel('roof',t):null,idle)
+    const t=(i+40)/50
+    m.plant(g,t,'roof',i+40<68?m.travel('roof',t):null,false)
   }
-  for(let page=0;page<4;page++){
-    const start=page*80
-    await sheet(page?'palm-'+page:'palm',106,88,8,Math.min(80,308-start),(g,i)=>drawPose(g,start+i))
+  for(let page=0;page<3;page++){
+    const start=page*100
+    await sheet('palm-'+(2+page),106,88,10,Math.min(100,296-start),(g,i)=>attack(g,start+i),1.5)
   }
   await sheet('roll',36,36,8,32,(g,i)=>m.nut(g,0,0,i*Math.PI/16))
   // First 30 frames cover water entry. Repeat the last 20 for drift.
