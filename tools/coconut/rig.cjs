@@ -58,34 +58,47 @@ function Coconut(art,Path2D){
  }
 
  // Split the assembled palm at its fork. The painted root stays planted.
- function trunk(g,s){
+ function trunk(g,s,part){
    g.save();g.transform(cos(s.bend),.36*sin(s.bend),-sin(s.bend),cos(s.bend),0,0)
    g.scale(.086*(1+s.breathe*.007),.086*(1-s.breathe*.011));g.translate(-582,-991)
-   // Fill only the section normally hidden behind the moving crown.
-   paint(g,'M505 575L590 341L714 349L632 658Z','#a75018',12,'#4b2308')
-   g.clip(path('M277 1030V842L421 770L499 548L554 528Q575 579 626 612L632 612L648 658L680 714L911 840V1030Z'))
-   g.drawImage(art,0,0)
-   if(s.blink>.02){
+   const body=p=>{
+     p.save()
+     // Fill only the section normally hidden behind the moving crown.
+     paint(p,'M505 575L590 341L714 349L632 658Z','#a75018',12,'#4b2308')
+     p.clip(path('M277 1030V842L421 770L499 548L554 528Q575 579 626 612L632 612L648 658L680 714L911 840V1030Z'))
+     p.drawImage(art,0,0)
+     p.restore()
+   }
+   if(part){
+     part(g,1,'trunk',582,690,.086,body)
+     const blink=Math.round(s.blink*16)
+     if(blink)part(g,2,blink,655,770,.086,p=>eyes(p,blink/16))
+   }else{body(g);eyes(g,s.blink)}
+   g.restore()
+ }
+ function eyes(g,blink){
+   if(blink>.02){
     for(const [x,y,rx,ry] of [[630,775,16,31],[679,769,12,28]]){
      g.save();g.beginPath();g.ellipse(x,y,rx,ry,0,0,T);g.clip()
      g.fillStyle=grad(g.createLinearGradient(x-rx,y+ry,x+rx,y-ry),'#fbad2a','#f29b20','#e58818')
      g.fillRect(x-rx,y-ry,rx*2,ry*2)
-     const h=ry*(1-s.blink)
+     const h=ry*(1-blink)
      if(h>4)g.drawImage(art,x-rx,y-ry,2*rx,2*ry,x-rx,y-h,2*rx,2*h)
      else oval(g,x,y,rx,6,'#1d0a02')
      g.restore()
     }
    }
-   g.restore()
  }
  const back=path('M140 110H1290V613L1020 511L964 437 Q898 368 814 356 L666 346L547 524L494 535L394 663H140Z')
  const fringe=path('M427 419 Q530 340 684 330 L743 398L774 456Q742 513 695 548L680 536L622 612Q570 570 551 525L478 532Z')
  const tip=path('M673 349Q812 337 879 428Q911 476 895 534L849 505L849 459L830 499L784 485L795 433L777 467L734 438Z')
- function canopy(g,s,front){
+ function canopy(g,s,front,part){
    g.save();g.translate(s.cx,s.hy);g.rotate(s.crown+s.bend)
    g.scale(.086,.086*(1+.015*s.breathe))
    const piece=mask=>{
-     g.save();g.translate(-673,-355);g.clip(mask);g.drawImage(art,0,0);g.restore()
+     const draw=p=>{p.save();p.translate(-673,-355);p.clip(mask);p.drawImage(art,0,0);p.restore()}
+     if(part)part(g,front?4:1,mask===back?'back':mask===tip?'tip':'fringe',0,0,.086,draw)
+     else draw(g)
    }
    if(!front)piece(back)
    else{
@@ -95,28 +108,40 @@ function Coconut(art,Path2D){
    }
    g.restore()
  }
- function plant(g,t,k,ball,idle=false,windup=null){
+ function plant(g,t,k,ball,idle=false,windup=null,part=null){
    const s=pose(t,idle),y0=feet(k)+bob(k,t)
    // Ease the joints out of the current breath without cross-fading the artwork.
    if(windup){
      const from=pose(windup.phase+windup.dt,true),weight=ease(windup.dt/.24)
      for(const key of Object.keys(s))s[key]=from[key]+(s[key]-from[key])*weight
    }
-   g.save();g.translate(X,y0);trunk(g,s);canopy(g,s,false)
+   g.save();g.translate(X,y0);trunk(g,s,part);canopy(g,s,false,part)
    const hanging=s.size>.01
    if(hanging||ball&&ball.q<0){
      const x=hanging?s.cx+s.ox:ball.x-X,y=hanging?s.hy+s.oy:ball.y-y0
      const a=hanging?s.tilt:ball.angle,zoom=hanging?s.size:1
-     nut(g,x,y,a,zoom)
-     g.save();g.beginPath();g.arc(x,y,16.55*zoom,0,T);g.clip()
-     g.translate(s.cx,s.hy);g.rotate(s.crown+s.bend)
-     glow(g,8,9,22,15,'31,16,1',.76)
-     glow(g,-2,21,10,17,'37,14,0',.46)
-     g.rotate(s.tip);g.scale(1-.24*s.load,1-.21*s.load)
-     glow(g,11,15,12,6,'27,10,0',.66);glow(g,18.7,22.8,6,7,'30,10,0',.56)
-     g.restore()
+     // Keep the leaf shadow clipped to the nut. Cache a few local shadow
+     // variants during regrowth, plus the eight changing contacts at release.
+     const draw=p=>{
+       nut(p,x,y,a,zoom)
+       p.save();p.beginPath();p.arc(x,y,16.55*zoom,0,T);p.clip()
+       p.translate(s.cx,s.hy);p.rotate(s.crown+s.bend)
+       glow(p,8,9,22,15,'31,16,1',.76)
+       glow(p,-2,21,10,17,'37,14,0',.46)
+       p.rotate(s.tip);p.scale(1-.24*s.load,1-.21*s.load)
+       glow(p,11,15,12,6,'27,10,0',.66);glow(p,18.7,22.8,6,7,'30,10,0',.56)
+       p.restore()
+     }
+     if(part){
+       const key=hanging?'grow'+Math.round(zoom*10):'drop'+Math.round((t-release)*50)
+       g.save();g.translate(x,y);g.rotate(a);g.scale(zoom,zoom)
+       part(g,3,key,0,0,1,p=>{
+         p.scale(1/zoom,1/zoom);p.rotate(-a);p.translate(-x,-y);draw(p)
+       })
+       g.restore()
+     }else draw(g)
    }
-   canopy(g,s,true);g.restore()
+   canopy(g,s,true,part);g.restore()
  }
  function wake(g,x,y,r,p,front){
    if(p<=0||p>=1)return

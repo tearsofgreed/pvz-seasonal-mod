@@ -90,27 +90,45 @@ function MelonStudio(art,Path2D) {
      g.restore()
    }
  }
- function model(g,s,projectile,drawPlant=true){
+ function model(g,s,projectile,drawPlant=true,part=null){
    const {a,branch,bend,growth,leafA,breath}=s;
-   // Right petiole flexes about its base, the pot/root contact stays fixed.
+   const layer=(key,paint)=>part?part(g,1,key,600,627,.066,paint):paint(g)
    if(drawPlant){
      g.save();rotate(g,609,1072,leafA);
-     clipArt(g,leaf);g.restore();
+     layer('leaf',p=>clipArt(p,leaf));g.restore();
      g.save();rotate(g,438,1035,bend);
-     // Green core behind the hinge keeps the upper forks seated through recoil.
-     paint(g,'M349 624 Q359 547 278 478 L340 406 Q424 442 476 550 L566 377 L624 429 L537 629 L436 684Z','#344808');
-     clipArt(g,body);eyes(g,s);g.restore();
+     layer('body',p=>{
+       paint(p,'M349 624 Q359 547 278 478 L340 406 Q424 442 476 550 L566 377 L624 429 L537 629 L436 684Z','#344808');
+       clipArt(p,body)
+     })
+     if(part){
+       const blink=Math.round(s.blink*16)
+       if(blink)part(g,2,blink,541,749,.066,p=>eyes(p,{blink:blink/16}))
+     }else eyes(g,s)
+     g.restore()
      g.save();rotate(g,420,1130,.009*breath);
-     clipArt(g,feet);g.restore();
-     if(s.r>0)fruit(g,s.x,s.y,s.r,-.15*(1-growth)+.28*branch,growth,0,1);
+     layer('feet',p=>clipArt(p,feet));g.restore();
+     if(s.r>=2){
+       const angle=-.15*(1-growth)+.28*branch
+       if(part){
+         const ripe=Math.round(growth*12)
+         g.save();g.translate(s.x,s.y);g.rotate(angle);g.scale(growth,growth)
+         part(g,3,'grow'+ripe,0,0,.066,p=>fruit(p,0,0,radius,0,ripe/12,0,1));g.restore()
+       }else fruit(g,s.x,s.y,s.r,angle,growth,0,1)
+     }
    }
-   if(projectile){const b=projectile;fruit(g,b.x,b.y,b.r,b.rot,1,b.press,1-ramp(a,0,.16))}
+   if(projectile){
+     const b=projectile,shade=1-ramp(a,0,.16)
+     if(part){
+       g.save();g.translate(b.x,b.y)
+       part(g,3,'drop'+Math.round(a*50),0,0,.066,p=>fruit(p,0,0,b.r,b.rot,1,b.press,shade));g.restore()
+     }else fruit(g,b.x,b.y,b.r,b.rot,1,b.press,shade)
+   }
    if(!drawPlant)return;
    g.save();rotate(g,438,1035,bend);rotate(g,470,463,branch);
-   clipArt(g,head);
-   // The blossom sways with a small delay; only petals rotate, not the crown.
+   layer('head',p=>clipArt(p,head))
    g.save();rotate(g,260,388,.045*breath-.18*s.kick);
-   clipArt(g,'M211 354 Q196 309 230 299 Q264 293 281 338 Q314 303 348 329 Q349 364 315 383 Q352 398 328 445 Q307 453 279 431 Q239 491 221 465 L201 434 Q151 436 150 410 Q158 367 211 354Z');
+   layer('flower',p=>clipArt(p,'M211 354 Q196 309 230 299 Q264 293 281 338 Q314 303 348 329 Q349 364 315 383 Q352 398 328 445 Q307 453 279 431 Q239 491 221 465 L201 434 Q151 436 150 410 Q158 367 211 354Z'));
    g.restore();g.restore()
  }
  function burst(g,x,y,time){
