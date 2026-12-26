@@ -114,7 +114,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 ## 最近更新
 
-- **2026-12-27 · 风车棕**　这张普通卡随棉花开放。打开[风车棕试玩](current/Start-WindmillPalm-Test.cmd)，看中路的旋叶随风左右换边。种下三叶草，风车棕会高速旋转，向本行和上下邻行轮射 8 秒。期间风向仍会自然改变。
+- **2026-12-27 · 风车棕**　这张普通卡随棉花开放。打开[风车棕试玩](current/Start-WindmillPalm-Test.cmd)，开场就能看到风车棕顺着大风轮射三行。风往左吹时，种三叶草可以把风转向右边。平时它只打本行，三叶草吹起的阵风也能让它暂时轮射三行。
 
 - **2026-12-26 · 大风中的气味**　在[大风屋顶试玩](current/Start-Scent-Wind-Test.cmd)看第 2 行巨魔芋把两侧的僵尸引到一起，第 5 行大蒜隔空驱赶僵尸。两株的气味只朝风吹去的一侧传播。风往左吹时，种三叶草能把风转回右边。
 

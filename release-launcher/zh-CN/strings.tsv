@@ -1,7 +1,7 @@
 # 方括号内为资源键，其余为界面中的固定原文。使用 UTF-8，制表符分隔。
 Windmill Palm	风车棕
-Fires spinning leaves with the wind. Blover adds two lanes.	顺风发射旋叶。三叶草起风时，改为三行轮射。
-Fires right unless the wind blows left. Each leaf hits three times. Blover makes planted palms fire across three lanes in turn for 8 seconds.	无风时向右发射，有风时顺风发射。飞叶穿过目标时连击三次。三叶草起风时，场上的风车棕会在三行间轮射，持续 8 秒。
+Fires spinning leaves. Strong winds turn on three-lane volleys.	无风时向右发射旋叶，大风中顺着风向轮射三行。
+Fires right in calm weather. During strong winds, fires downwind across three lanes in turn. Each leaf hits up to three times. Blover can start a gust.	无风时向右攻击本行。大风中向下风侧轮射本行和相邻两行，每片旋叶对每个目标最多连击三次。种下三叶草也能吹起大风。
 Blover gave him a trim last fall. The neighbors are still raking.	去年秋天，三叶草帮他修了修头发。邻居们到现在还没扫完落叶。
 Titan Arum	巨魔芋
 Lures one walker from each adjacent lane into its own.	每次开花从上下相邻两行各引来至多一只步行僵尸。
