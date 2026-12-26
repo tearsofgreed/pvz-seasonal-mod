@@ -487,14 +487,13 @@ function Copy-HoneydewArt {
     }
 }
 function Copy-VenusFlytrapArt {
-    $snap = Join-Path $binDir 'extension/images/snap-trap'
-    [IO.Directory]::CreateDirectory($snap) | Out-Null
-    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'art/snap-trap/jaws.png') -Destination $snap -Force
-    $source = Join-Path $PSScriptRoot 'art/venus-flytrap'
-    $dest = Join-Path $binDir 'extension/images/venus-flytrap'
-    [IO.Directory]::CreateDirectory($dest) | Out-Null
-    foreach ($name in 'idle.png', 'bite.png') {
-        Copy-Item -LiteralPath (Join-Path $source $name) -Destination $dest -Force
+    foreach ($plant in 'snap-trap', 'venus-flytrap') {
+        $source = Join-Path $PSScriptRoot "art/$plant"
+        $dest = Join-Path $binDir "extension/images/$plant"
+        [IO.Directory]::CreateDirectory($dest) | Out-Null
+        foreach ($name in 'card.png', 'atlas.png') {
+            Copy-Item -LiteralPath (Join-Path $source $name) -Destination $dest -Force
+        }
     }
 }
 function Copy-BeeOrchidArt {
