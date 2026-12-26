@@ -486,8 +486,8 @@ function Copy-HoneydewArt {
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot "art/honeydew/$name") -Destination $dest -Force
     }
 }
-function Copy-VenusFlytrapArt {
-    foreach ($plant in 'snap-trap', 'venus-flytrap') {
+function Copy-TrapAndArumArt {
+    foreach ($plant in 'snap-trap', 'venus-flytrap', 'titan-arum') {
         $source = Join-Path $PSScriptRoot "art/$plant"
         $dest = Join-Path $binDir "extension/images/$plant"
         [IO.Directory]::CreateDirectory($dest) | Out-Null
@@ -651,7 +651,7 @@ Copy-AnthuriumArt
 Copy-BeeOrchidArt
 Copy-CoconutArt
 Copy-HoneydewArt
-Copy-VenusFlytrapArt
+Copy-TrapAndArumArt
 Copy-CanopyZombieArt
 Copy-LionDanceArt
 Copy-FirecrackerCartArt

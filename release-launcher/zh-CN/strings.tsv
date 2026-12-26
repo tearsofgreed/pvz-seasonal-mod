@@ -1,4 +1,8 @@
 # 方括号内为资源键，其余为界面中的固定原文。使用 UTF-8，制表符分隔。
+Titan Arum	巨魔芋
+Lures one walker from each adjacent lane into its own.	每次开花从上下相邻两行各引来至多一只步行僵尸。
+Blooms when walkers approach in adjacent lanes. Lures at most one from each side, then rests for six seconds. Cannot lure vehicles or Gargantuars.	邻路僵尸走近时开花，把两侧各一只步行僵尸引入本行，间隔六秒。车辆和巨人不受影响。
+He was promised a quiet table for one. Somehow the neighbors always turn up for dinner.	他说想安静地吃顿独食，可一到饭点，左右邻居总会闻着味儿来。
 Snap Trap	捕兽草
 Holds and bites one zombie until it dies. Rearms immediately.	夹住一只僵尸，持续啃咬至死，松开后立即复位。
 Holds one ground zombie and bites until it dies. Opens immediately after a kill. Vehicles crush it.	夹住一只地面僵尸，持续啃咬至死。松开就能再夹，车辆会把它压扁。
