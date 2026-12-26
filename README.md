@@ -114,6 +114,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 ## 最近更新
 
+- **2026-12-26 · 大风中的气味**　在[大风屋顶试玩](current/Start-Scent-Wind-Test.cmd)看第 2 行巨魔芋把两侧的僵尸引到一起，第 5 行大蒜隔空驱赶僵尸。两株的气味只朝风吹去的一侧传播。风往左吹时，种三叶草能把风转回右边。
+
 - **2026-12-26 · 巨魔芋**　在[巨魔芋试玩](current/Start-TitanArum-Test.cmd)看第 2、4 行的僵尸拐进第 3 行，踩中捕蝇草。巨魔芋随大蒜开放，125 阳光。每次开花从上下两侧各引来至多一只步行僵尸，六秒后才能再次开花。
 
 - **2026-12-26 · 捕兽草与捕蝇草**　[捕兽草](current/Start-SnapTrap-Test.cmd)张开时会呼吸、眨眼，咬住后每次用力都会下压再弹起。[捕蝇草](current/Start-VenusFlytrap-Test.cmd)的五个夹子一起起伏，主夹先合，其余四夹在 60 毫秒内跟上。伤害和攻击间隔不变。
