@@ -111,6 +111,8 @@ namespace AdventureEditor
                 tests.Items.Add("屋顶大风试玩", null, delegate { OpenDedicatedTest("wind-test-level.tsv", "屋顶大风试玩"); });
                 tests.Items.Add("红掌自动操控试玩", null, delegate { OpenDedicatedTest("anthurium-radar-test-level.tsv", "红掌自动操控试玩"); });
                 tests.Items.Add("风车棕与三叶草试玩", null, delegate { OpenDedicatedTest("windmill-palm-test-level.tsv", "风车棕与三叶草试玩"); });
+                tests.Items.Add("蓼树逆风试玩", null, delegate { OpenDedicatedTest("triplaris-wind-test-level.tsv", "蓼树逆风试玩"); });
+                tests.Items.Add("蓼树无风试玩", null, delegate { OpenDedicatedTest("triplaris-calm-test-level.tsv", "蓼树无风试玩"); });
                 tests.Items.Add("巨魔芋与大蒜遇风试玩", null, delegate { OpenDedicatedTest("scent-wind-test-level.tsv", "巨魔芋与大蒜遇风试玩"); });
                 tests.Items.Add("巨魔芋诱敌试玩", null, delegate { OpenDedicatedTest("titan-arum-test-level.tsv", "巨魔芋诱敌试玩"); });
                 tests.Items.Add("捕兽草连续夹咬试玩", null, delegate { OpenDedicatedTest("snap-trap-test-level.tsv", "捕兽草连续夹咬试玩"); });

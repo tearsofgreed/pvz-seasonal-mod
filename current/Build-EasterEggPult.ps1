@@ -209,7 +209,7 @@ function Copy-PlantArt {
         'christmas-tree-layer-body.png', 'christmas-tree-layer-ornaments.png', 'christmas-tree-layer-star.png',
         'trellis-front.png', 'trellis-back.png', 'thorn-trellis-front.png', 'thorn-trellis-back.png',
         'christmas-mistletoe-stems.png', 'christmas-mistletoe-leaves-fruitless.png', 'christmas-mistletoe-berries.png',
-        'mistletoe-glow.png',
+        'mistletoe-glow.png', 'triplaris.png',
         'icefield-moss/icefield-moss-body.png', 'icefield-moss/icefield-moss-eyes-open.png',
         'icefield-moss/icefield-moss-eyes-half.png', 'icefield-moss/icefield-moss-eyes-closed.png'
     )
