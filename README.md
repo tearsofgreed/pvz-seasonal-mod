@@ -7,6 +7,7 @@
 | 看当前版本和旧包区别 | 打开[说明文件](说明文件.md)，核对开发版路线、中文打包范围和本机历史包。 |
 | 接着上次的工作 | 查[待验证事项与设计备选](docs/后续开发.md)，对照[已有测试记录](docs/测试与发布.md)选择复测入口。 |
 | 玩正式冒险 | 完成下方「首次构建」，双击根目录的 [Start-Mod.cmd](Start-Mod.cmd)，在主菜单进入「冒险模式」。 |
+| 试玩支架落果 | 双击 [Start-Trellis-Fruit-Test.cmd](current/Start-Trellis-Fruit-Test.cmd)，第 2 行甜瓜藤、第 4 行滚椰树已种在支架上。拿前两张卡点这两株右边空支架的上半部可自己试种。 |
 | 试玩另一侧的屋顶 | 双击 [Start-DownhillRoof-Test.cmd](current/Start-DownhillRoof-Test.cmd)。左上角依次是甜瓜藤（Honeydew Vine）和滚椰树（Coconut Palm）。种进左三列的空花盆，观察果实越过第四列后加速。 |
 | 试玩菱角 | 双击 [Start-Caltrop-Test.cmd](current/Start-Caltrop-Test.cmd)，看上岸、下岸和水中三株菱角分别向下、向上和向右旋射。水中不需要睡莲。 |
 | 试玩水上滚椰树 | [大型泳池](current/Start-LargePool-Test.cmd)第六张卡是滚椰树，第二列已有睡莲。[普通泳池](current/Start-Caltrop-Test.cmd)先种第四张睡莲，再种第九张滚椰树。 |
@@ -114,6 +115,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 | 继续开发、复测或恢复旧版 | [后续开发](docs/后续开发.md) · [测试与发布](docs/测试与发布.md) · [版本管理](docs/版本管理.md) |
 
 ## 最近更新
+
+- **2026-12-28 · [支架落果](current/Start-Trellis-Fruit-Test.cmd)**　甜瓜藤和滚椰树可以种在三种支架上层，攻击本行地面目标。果实从挂点直落，接触地面后才向前滚动。前方支架相连也不会延长落点。[原屋顶试玩](current/Start-DownhillRoof-Test.cmd)保留自选八卡。
 
 - **2026-12-28 · 滚椰树**　白天泳池和雾池都能选滚椰树，[右侧屋顶](current/Start-DownhillRoof-Test.cmd)也保留这张卡。水路上只有潜水僵尸时也会落果。椰子入水后能击中潜在水下的僵尸，撞到第一只目标就会裂开。
 
