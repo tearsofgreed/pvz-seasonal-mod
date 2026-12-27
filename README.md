@@ -8,6 +8,7 @@
 | 接着上次的工作 | 查[待验证事项与设计备选](docs/后续开发.md)，对照[已有测试记录](docs/测试与发布.md)选择复测入口。 |
 | 玩正式冒险 | 完成下方「首次构建」，双击根目录的 [Start-Mod.cmd](Start-Mod.cmd)，在主菜单进入「冒险模式」。 |
 | 试玩另一侧的屋顶 | 双击 [Start-DownhillRoof-Test.cmd](current/Start-DownhillRoof-Test.cmd)。左上角依次是甜瓜藤（Honeydew Vine）和滚椰树（Coconut Palm）。种进左三列的空花盆，观察果实越过第四列后加速。 |
+| 试玩菱角 | 双击 [Start-Caltrop-Test.cmd](current/Start-Caltrop-Test.cmd)，看上岸、下岸和水中三株菱角分别向下、向上和向右旋射。水中不需要睡莲。 |
 | 试玩水上滚椰树 | 双击 [Start-LargePool-Test.cmd](current/Start-LargePool-Test.cmd)。把第六张卡种在第二列的睡莲上，观察椰子落水后浮起、漂行和撞击。 |
 | 查看滚果美术 | [两株的分件与图集](docs/美术与资源.md#滚果表面)使用浅沟断纹蜜瓜和无孔棕壳椰子，挂果、滚动与水面漂行共用各自的果皮。 |
 | 试竹子迫击炮 | 双击 [Start-GoldenBamboo-Test.cmd](current/Start-GoldenBamboo-Test.cmd)。拿第二张爆竹卡点第 3 行第 2 列的黄金间碧竹，每次装一筒，最多三筒。点本体再点目标格，会优先打出一枚爆竹。空筒持续向目标发笋，右键可取消选点。 |
@@ -113,6 +114,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 | 继续开发、复测或恢复旧版 | [后续开发](docs/后续开发.md) · [测试与发布](docs/测试与发布.md) · [版本管理](docs/版本管理.md) |
 
 ## 最近更新
+
+- **2026-12-28 · 菱角**　[普通泳池试玩](current/Start-Caltrop-Test.cmd)第一张卡和[大型泳池试玩](current/Start-LargePool-Test.cmd)第七张卡都是菱角。种在水上向右射，种在紧邻水面的草地上朝水池射。旋转的果实能贯穿沿途目标。
 
 - **2026-12-27 · 风车棕**　这张普通卡随棉花开放。打开[风车棕试玩](current/Start-WindmillPalm-Test.cmd)，开场就能看到风车棕顺着大风轮射三行。风往左吹时，种三叶草可以把风转向右边。平时它只打本行，三叶草吹起的阵风也能让它暂时轮射三行。
 

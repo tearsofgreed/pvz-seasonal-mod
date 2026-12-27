@@ -106,6 +106,7 @@ namespace AdventureEditor
                 tests.Items.Add("祈阳百合试玩", null, delegate { OpenDedicatedTest("sun-lily-test-level.tsv", "祈阳百合试玩"); });
                 tests.Items.Add("鬼火与蜡烛魔芋试玩", null, delegate { OpenDedicatedTest("ghostfire-test-level.tsv", "鬼火与蜡烛魔芋试玩"); });
                 tests.Items.Add("幽魂藻夜间试玩", null, delegate { OpenDedicatedTest("water-ghost-night-test-level.tsv", "幽魂藻夜间试玩"); });
+                tests.Items.Add("菱角普通泳池试玩", null, delegate { OpenDedicatedTest("caltrop-test-level.tsv", "菱角普通泳池试玩"); });
                 tests.Items.Add("王莲试玩", null, delegate { OpenDedicatedTest("royal-water-lily-test-level.tsv", "王莲试玩"); });
                 tests.Items.Add("屋顶大风试玩", null, delegate { OpenDedicatedTest("wind-test-level.tsv", "屋顶大风试玩"); });
                 tests.Items.Add("红掌自动操控试玩", null, delegate { OpenDedicatedTest("anthurium-radar-test-level.tsv", "红掌自动操控试玩"); });
