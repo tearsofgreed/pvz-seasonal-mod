@@ -11250,7 +11250,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
  #include "Board.h"
  #include "Zombie.h"
  #include "Cutscene.h"
-@@ -25,11 +44,24 @@
+@@ -25,11 +44,29 @@
  #include "ToolTipWidget.h"
  #include "../Sexy.TodLib/FilterEffect.h"
  
@@ -11261,6 +11261,11 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
 +
 +float TripAngle(const Plant&);
 +void TripDrop(Plant&);
++namespace Triplaris
++{
++    Plant* SeedCollector(Plant&);
++    void StoreSeed(Plant&, int row, int x, int y, float arc, float sway);
++}
 +#include "Caltrop.h"
 +
 +static constexpr int FLOWER_POT_REFRESH_TIME = 750;
@@ -11276,7 +11281,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
      { SeedType::SEED_POTATOMINE,        nullptr, ReanimationType::REANIM_POTATOMINE,    37, 25,     3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("POTATO_MINE") },
      { SeedType::SEED_SNOWPEA,           nullptr, ReanimationType::REANIM_SNOWPEA,       4,  175,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("SNOW_PEA") },
      { SeedType::SEED_CHOMPER,           nullptr, ReanimationType::REANIM_CHOMPER,       31, 150,    750,    PlantSubClass::SUBCLASS_NORMAL,     0,      _S("CHOMPER") },
-@@ -59,7 +91,7 @@ PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {  //0x69F2B0
+@@ -59,7 +96,7 @@ PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {  //0x69F2B0
      { SeedType::SEED_PUMPKINSHELL,      nullptr, ReanimationType::REANIM_PUMPKIN,       25, 125,    3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("PUMPKIN") },
      { SeedType::SEED_MAGNETSHROOM,      nullptr, ReanimationType::REANIM_MAGNETSHROOM,  35, 100,    750,    PlantSubClass::SUBCLASS_NORMAL,     0,      _S("MAGNET_SHROOM") },
      { SeedType::SEED_CABBAGEPULT,       nullptr, ReanimationType::REANIM_CABBAGEPULT,   13, 100,    750,    PlantSubClass::SUBCLASS_SHOOTER,    300,    _S("CABBAGE_PULT") },
@@ -11285,7 +11290,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
      { SeedType::SEED_KERNELPULT,        nullptr, ReanimationType::REANIM_KERNELPULT,    13, 100,    750,    PlantSubClass::SUBCLASS_SHOOTER,    300,    _S("KERNEL_PULT") },
      { SeedType::SEED_INSTANT_COFFEE,    nullptr, ReanimationType::REANIM_COFFEEBEAN,    33, 75,     750,    PlantSubClass::SUBCLASS_NORMAL,     0,      _S("COFFEE_BEAN") },
      { SeedType::SEED_GARLIC,            nullptr, ReanimationType::REANIM_GARLIC,        8,  50,     750,    PlantSubClass::SUBCLASS_NORMAL,     0,      _S("GARLIC") },
-@@ -88,18 +120,74 @@ PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {  //0x69F2B0
+@@ -88,18 +125,74 @@ PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {  //0x69F2B0
      { SeedType::SEED_EXPLODE_O_NUT,     nullptr, ReanimationType::REANIM_WALLNUT,       2,  50,     3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("EXPLODE_O_NUT") },
      { SeedType::SEED_GIANT_WALLNUT,     nullptr, ReanimationType::REANIM_WALLNUT,       2,  400,    3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("GIANT_WALLNUT") },
      { SeedType::SEED_SPROUT,            nullptr, ReanimationType::REANIM_ZENGARDEN_SPROUT,  33, 0,  3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("SPROUT") },
@@ -11362,7 +11367,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
      if (mBoard)
      {
          mX = mBoard->GridToPixelX(theGridX, theGridY);
-@@ -108,12 +196,29 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
+@@ -108,12 +201,29 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
      mAnimCounter = 0;
      mAnimPing = true;
      mFrame = 0;
@@ -11393,7 +11398,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
      mStartRow = mRow;
      mNumFrames = 5;
      mState = PlantState::STATE_NOTREADY;
-@@ -121,10 +226,14 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
+@@ -121,10 +231,14 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
      mSquished = false;
      mSeedType = theSeedType;
      mImitaterType = theImitaterType;
@@ -11409,7 +11414,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
      mParticleID = ParticleSystemID::PARTICLESYSTEMID_NULL;
      mBodyReanimID = ReanimationID::REANIMATIONID_NULL;
      mHeadReanimID = ReanimationID::REANIMATIONID_NULL;
-@@ -161,7 +270,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
+@@ -161,7 +275,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
      Reanimation* aBodyReanim = nullptr;
      if (aPlantDef.mReanimationType != ReanimationType::REANIM_NONE)
      {
@@ -11418,7 +11423,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
          ReanimationType aReanimType = aPlantDef.mReanimationType;
  #ifdef _DS_MINIGAMES
          if (aReanimType == ReanimationType::REANIM_PEASHOOTER && mSeedType == SeedType::SEED_PEASHOOTER && mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_HEAT_WAVE)
-@@ -171,7 +280,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
+@@ -171,7 +285,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
  #endif
          aBodyReanim = mApp->AddReanimation(0.0f, aOffsetY, mRenderOrder + 1, aReanimType);
          aBodyReanim->mLoopType = ReanimLoopType::REANIM_LOOP;
@@ -11427,7 +11432,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
  
          if (aBodyReanim->TrackExists("anim_idle"))
              aBodyReanim->SetFramesForLayer("anim_idle");
-@@ -227,12 +336,12 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
+@@ -227,12 +341,12 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
  #ifdef _HAS_ROOF_SLOPE_ANGLE
          if (mBoard && mBoard->StageHasRoof())
          {
@@ -11443,7 +11448,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
                  mRad = -atan2(y2 - mY, x2 - mX);
                  float rotatedHeightX = sin(mRad) * aOffsetY;
                  const float offsetX = -cos(mRad) * 15 + rotatedHeightX;
-@@ -246,11 +355,11 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
+@@ -246,11 +360,11 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
  #else
          if (mBoard && mBoard->StageHasRoof() && mSeedType == SeedType::SEED_COBCANNON)
          {
@@ -11458,7 +11463,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
                  mRad = -atan2(y2 - mY, x2 - mX);
                  float rotatedHeightX = sin(mRad) * aOffsetY;
                  const float offsetX = -cos(mRad) * 15 + rotatedHeightX;
-@@ -264,7 +373,26 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
+@@ -264,7 +378,26 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
  #endif
      }
  
@@ -11486,7 +11491,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
          SetSleeping(true);
  
      if (mLaunchRate > 0)
-@@ -386,7 +514,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
+@@ -386,7 +519,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
          break;
      }
      case SeedType::SEED_WALLNUT:
@@ -11495,7 +11500,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
          mBlinkCountdown = 1000 + Sexy::Rand(1000);
          break;
      case SeedType::SEED_EXPLODE_O_NUT:
-@@ -495,6 +623,10 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
+@@ -495,6 +628,10 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
  
          break;
      }
@@ -11506,7 +11511,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
      case SeedType::SEED_SUNSHROOM:
      {
          TOD_ASSERT(aBodyReanim);
-@@ -543,12 +675,47 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
+@@ -543,12 +680,47 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
          aBodyReanim->AssignRenderGroupToTrack("Pumpkin_back", 1);
          break;
      }
@@ -11555,7 +11560,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
  
          if (!IsOnBoard() || mApp->mGameMode != GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN)
          {
-@@ -571,6 +738,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
+@@ -571,6 +743,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
          mState = PlantState::STATE_CACTUS_LOW;
          break;
      case SeedType::SEED_INSTANT_COFFEE:
@@ -11563,7 +11568,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
          mDoSpecialCountdown = 100;
          break;
      case SeedType::SEED_SCAREDYSHROOM:
-@@ -580,7 +748,7 @@
+@@ -580,7 +753,7 @@
          if (IsInPlay())
          {
              mState = PlantState::STATE_COBCANNON_ARMING;
@@ -11572,7 +11577,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
  
              TOD_ASSERT(aBodyReanim);
              aBodyReanim->SetFramesForLayer("anim_unarmed_idle");
-@@ -695,2 +863,7 @@
+@@ -695,2 +868,7 @@
      }
 +    if (mSeedType == SEED_TRIPLARIS)
 +    {
@@ -11580,7 +11585,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
 +        for (int i = 0; i < 6; ++i) mMistletoeTimer[i] = mMistletoeGlow[i] = 0;
 +    }
      mPlantMaxHealth = mPlantHealth;
-@@ -726,7 +899,7 @@ int Plant::CalcRenderOrder()
+@@ -726,7 +904,7 @@ int Plant::CalcRenderOrder()
      {
          aLayer = RenderLayer::RENDER_LAYER_PROJECTILE;
      }
@@ -11589,7 +11594,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
      {
          anOrder = PLANT_ORDER::PLANT_ORDER_PUMPKIN;
      }
-@@ -734,37 +907,269 @@ int Plant::CalcRenderOrder()
+@@ -734,37 +912,269 @@ int Plant::CalcRenderOrder()
      {
          anOrder = PLANT_ORDER::PLANT_ORDER_FLYER;
      }
@@ -11876,7 +11881,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
      }
      else
      {
-@@ -815,13 +1220,36 @@ void Plant::SetSleeping(bool theIsAsleep)
+@@ -815,13 +1225,36 @@ void Plant::SetSleeping(bool theIsAsleep)
      }
  }
  
@@ -11914,7 +11919,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
      case SeedType::SEED_CHERRYBOMB:
      case SeedType::SEED_JALAPENO:
      case SeedType::SEED_COBCANNON:
-@@ -830,7 +1258,8 @@ int Plant::GetDamageRangeFlags(PlantWeapon thePlantWeapon)
+@@ -830,7 +1263,8 @@ int Plant::GetDamageRangeFlags(PlantWeapon thePlantWeapon)
      case SeedType::SEED_CHERRYHOVERBOMB:
      case SeedType::SEED_NUKECUMBER:
  #endif
@@ -11924,7 +11929,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
      case SeedType::SEED_MELONPULT:
  #ifdef _HAS_BLOOM_AND_DOOM_CONTENTS
      case SeedType::SEED_ICEBERGLETTUCE:
-@@ -838,33 +1267,48 @@ int Plant::GetDamageRangeFlags(PlantWeapon thePlantWeapon)
+@@ -838,33 +1272,48 @@ int Plant::GetDamageRangeFlags(PlantWeapon thePlantWeapon)
      case SeedType::SEED_CABBAGEPULT:
      case SeedType::SEED_KERNELPULT:
      case SeedType::SEED_WINTERMELON:
@@ -11982,7 +11987,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
  }
  
  //0x45EBD0
-@@ -903,9 +1347,225 @@ void Plant::SpikeRockTakeDamage()
+@@ -903,9 +1352,225 @@ void Plant::SpikeRockTakeDamage()
  
  bool Plant::IsSpiky()
  {
@@ -12209,7 +12214,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
  //0x45ED00
  void Plant::DoRowAreaDamage(int theDamage, unsigned int theDamageFlags)
  {
-@@ -915,8 +1575,15 @@
+@@ -915,8 +1580,15 @@
      Zombie* aZombie = nullptr;
      while (mBoard->IterateZombies(aZombie))
      {
@@ -12226,7 +12231,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
          {
              if (aDiffY < -1 || aDiffY > 1)
                  continue;
-@@ -924,7 +1591,7 @@ void Plant::DoRowAreaDamage(int theDamage, unsigned int theDamageFlags)
+@@ -924,7 +1596,7 @@ void Plant::DoRowAreaDamage(int theDamage, unsigned int theDamageFlags)
          else if (aDiffY)
              continue;
  
@@ -12235,7 +12240,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
  #ifdef _HAS_BLOOM_AND_DOOM_CONTENTS
                  || aZombie->mZombieType == ZombieType::ZOMBIE_DOG && (mSeedType == SeedType::SEED_YAMPOLINE || IsSpiky()) && aZombie->EffectedByDamage(13)
  #endif
-@@ -937,15 +1604,21 @@ void Plant::DoRowAreaDamage(int theDamage, unsigned int theDamageFlags)
+@@ -937,15 +1609,21 @@ void Plant::DoRowAreaDamage(int theDamage, unsigned int theDamageFlags)
  
              Rect aZombieRect = aZombie->GetZombieRect();
              if (aZombie->mZombiePhase == ZombiePhase::PHASE_POLEVAULTER_POST_VAULT || aZombie->mZombieType == ZombieType::ZOMBIE_POGO && aZombie->mZombiePhase == ZombiePhase::PHASE_ZOMBIE_NORMAL &&
@@ -12261,7 +12266,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
                          aZombie->mZombiePhase = ZombiePhase::PHASE_ZAMBONI_FLAT;
                      }
                      else {
-@@ -967,7 +1640,7 @@ void Plant::DoRowAreaDamage(int theDamage, unsigned int theDamageFlags)
+@@ -967,7 +1645,7 @@ void Plant::DoRowAreaDamage(int theDamage, unsigned int theDamageFlags)
  #ifdef _HAS_BLOOM_AND_DOOM_CONTENTS
                  if (mSeedType == SeedType::SEED_YAMPOLINE && aZombie->mZombieType != ZombieType::ZOMBIE_BOSS && aZombie->mYampolineCounter == 0 && 
                      !aZombie->IsDeadOrDying() && aZombie->mHasHead && aZombie->mZombieType != ZombieType::ZOMBIE_BOSS && 
@@ -12270,7 +12275,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
                  {
                      aZombie->mYampolineCounter = 90;
                      aZombie->UpdateAnimSpeed();
-@@ -1006,9 +1679,12 @@ void Plant::DoRowAreaDamage(int theDamage, unsigned int theDamageFlags)
+@@ -1006,9 +1684,12 @@ void Plant::DoRowAreaDamage(int theDamage, unsigned int theDamageFlags)
                      continue;
                  }
  #endif
@@ -12285,7 +12290,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
              }
          }
      }
-@@ -1125,7 +1801,8 @@ bool Plant::FindTargetAndFire(int theRow, PlantWeapon thePlantWeapon)
+@@ -1125,7 +1806,8 @@ bool Plant::FindTargetAndFire(int theRow, PlantWeapon thePlantWeapon)
  #endif
          case SeedType::SEED_CABBAGEPULT:    mShootingCounter = 32;  break;
          case SeedType::SEED_MELONPULT:
@@ -12295,7 +12300,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
          case SeedType::SEED_KERNELPULT:
          {
  #ifndef _HAS_KERNELPULT_BUTTER_IDLE
-@@ -1159,6 +1836,24 @@ bool Plant::FindTargetAndFire(int theRow, PlantWeapon thePlantWeapon)
+@@ -1159,6 +1841,24 @@ bool Plant::FindTargetAndFire(int theRow, PlantWeapon thePlantWeapon)
  //0x45F2A0
  void Plant::LaunchThreepeater()
  {
@@ -12320,7 +12325,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
      int rowAbove = mRow - 1;
      int rowBelow = mRow + 1;
  
-@@ -1203,11 +1898,14 @@ bool Plant::FindStarFruitTarget()
+@@ -1203,11 +1903,14 @@ bool Plant::FindStarFruitTarget()
  
      int aDamageRangeFlags = GetDamageRangeFlags(PlantWeapon::WEAPON_PRIMARY);
      int aCenterStarX = mX + 40;
@@ -12336,7 +12341,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
          Rect aZombieRect = aZombie->GetZombieRect();
          if (aZombie->EffectedByDamage(aDamageRangeFlags))
          {
-@@ -1268,7 +1966,8 @@ void Plant::StarFruitFire()
+@@ -1268,7 +1971,8 @@ void Plant::StarFruitFire()
      float aShootAngleY = sin(DEG_TO_RAD(30.0f)) * 3.33f;
      for (int i = 0; i < 5; i++)
      {
@@ -12346,7 +12351,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
          {
              Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
              if (aBodyReanim->mFilterEffect != FilterEffect::FILTER_EFFECT_NONE) {
-@@ -1290,7 +1989,75 @@ void Plant::StarFruitFire()
+@@ -1290,7 +1994,75 @@ void Plant::StarFruitFire()
      }
  }
  
@@ -12423,7 +12428,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
  void Plant::UpdateShooter()
  {
      mLaunchCounter--;
-@@ -1380,6 +2147,17 @@ void Plant::UpdateProductionPlant()
+@@ -1380,6 +2152,17 @@ void Plant::UpdateProductionPlant()
      if (mApp->IsLastStand() && mBoard->mChallenge->mChallengeState != ChallengeState::STATECHALLENGE_LAST_STAND_ONSLAUGHT)
          return;
  
@@ -12441,7 +12446,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
      mLaunchCounter--;
      if (mLaunchCounter <= 100)
      {
-@@ -1388,14 +2166,14 @@ void Plant::UpdateProductionPlant()
+@@ -1388,14 +2171,14 @@ void Plant::UpdateProductionPlant()
      }
      if (mLaunchCounter <= 0)
      {
@@ -12458,7 +12463,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
                  Reanimation* aCoinReanim = mApp->ReanimationTryToGet(aCoin->mReanimationID);
                  Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
                  if (aBodyReanim && aCoinReanim && aBodyReanim->mFilterEffect != FilterEffect::FILTER_EFFECT_NONE) {
-@@ -1405,7 +2183,7 @@ void Plant::UpdateProductionPlant()
+@@ -1405,7 +2188,7 @@ void Plant::UpdateProductionPlant()
              }
              else
              {
@@ -12467,7 +12472,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
                  Reanimation* aCoinReanim = mApp->ReanimationTryToGet(aCoin->mReanimationID);
                  Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
                  if (aBodyReanim && aCoinReanim && aBodyReanim->mFilterEffect != FilterEffect::FILTER_EFFECT_NONE) {
-@@ -1415,7 +2193,7 @@ void Plant::UpdateProductionPlant()
+@@ -1415,7 +2198,7 @@ void Plant::UpdateProductionPlant()
          }
          else if (mSeedType == SeedType::SEED_SUNFLOWER)
          {
@@ -12476,7 +12481,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
              Reanimation* aCoinReanim = mApp->ReanimationTryToGet(aCoin->mReanimationID);
              Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
              if (aBodyReanim && aCoinReanim && aBodyReanim->mFilterEffect != FilterEffect::FILTER_EFFECT_NONE) {
-@@ -1424,8 +2202,8 @@ void Plant::UpdateProductionPlant()
+@@ -1424,8 +2207,8 @@ void Plant::UpdateProductionPlant()
          }
          else if (mSeedType == SeedType::SEED_TWINSUNFLOWER)
          {
@@ -12487,7 +12492,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
              Reanimation* aCoinReanim = mApp->ReanimationTryToGet(aCoin->mReanimationID);
              Reanimation* aCoinReanim2 = mApp->ReanimationTryToGet(aCoin2->mReanimationID);
              Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
-@@ -1448,7 +2226,7 @@ void Plant::UpdateProductionPlant()
+@@ -1448,7 +2231,7 @@ void Plant::UpdateProductionPlant()
          {
              if (mSeedType == SeedType::SEED_SUNFLOWER)
              {
@@ -12496,7 +12501,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
                  Reanimation* aCoinReanim = mApp->ReanimationTryToGet(aCoin->mReanimationID);
                  Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
                  if (aBodyReanim && aCoinReanim && aBodyReanim->mFilterEffect != FilterEffect::FILTER_EFFECT_NONE) {
-@@ -1505,7 +2283,7 @@ void Plant::UpdateGraveBuster()
+@@ -1505,7 +2288,7 @@ void Plant::UpdateGraveBuster()
          if (mApp->ReanimationGet(mBodyReanimID)->mLoopCount > 0)
          {
              PlayBodyReanim("anim_idle", ReanimLoopType::REANIM_LOOP, 10, 12.0f);
@@ -12505,7 +12510,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
              mState = PlantState::STATE_GRAVEBUSTER_EATING;
              AddAttachedParticle(mX + 40, mY + 40, mRenderOrder + 4, ParticleEffect::PARTICLE_GRAVE_BUSTER);
          }
-@@ -1517,6 +2295,7 @@ void Plant::UpdateGraveBuster()
+@@ -1517,6 +2300,7 @@ void Plant::UpdateGraveBuster()
          {
              aGraveStone->GridItemDie();
              mBoard->mGravesCleared++;
@@ -12513,7 +12518,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
  #ifdef _HAS_UNUSED_ACHIEVEMENTS
              if (mBoard->mGravesCleared == 10) {
                  ReportAchievement::GiveAchievement(mApp, AchievementId::DisrespectTheDead, true);
-@@ -1646,11 +2425,15 @@ void Plant::UpdateTanglekelp()
+@@ -1646,11 +2430,15 @@ void Plant::UpdateTanglekelp()
          if (mStateCountdown == 50)
          {
              Zombie* aZombie = mBoard->ZombieTryToGet(mTargetZombieID);
@@ -12530,7 +12535,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
          }
  
          if (mStateCountdown == 20)
-@@ -1666,12 +2449,6 @@ void Plant::UpdateTanglekelp()
+@@ -1666,12 +2454,6 @@ void Plant::UpdateTanglekelp()
          if (mStateCountdown == 0)
          {
              Die();
@@ -12543,7 +12548,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
          }
      }
  }
-@@ -1683,7 +2460,8 @@ void Plant::SpikeweedAttack()
+@@ -1683,7 +2465,8 @@ void Plant::SpikeweedAttack()
  
      if (mState != PlantState::STATE_SPIKEWEED_ATTACKING)
      {
@@ -12553,7 +12558,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
          mApp->PlaySample(SOUND_THROW);
          
          mState = PlantState::STATE_SPIKEWEED_ATTACKING;
-@@ -1694,7 +2472,24 @@ void Plant::SpikeweedAttack()
+@@ -1694,7 +2477,24 @@ void Plant::SpikeweedAttack()
  //0x460370
  void Plant::UpdateSpikeweed()
  {
@@ -12579,7 +12584,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
      if (mState == PlantState::STATE_SPIKEWEED_ATTACKING)
      {
          if (mStateCountdown == 0)
-@@ -1710,10 +2505,11 @@ void Plant::UpdateSpikeweed()
+@@ -1710,10 +2510,11 @@ void Plant::UpdateSpikeweed()
          }
          else if (mStateCountdown == 75)
          {
@@ -12593,7 +12598,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
          {
              PlayIdleAnim(RandRangeFloat(12.0f, 15.0f));
          }
-@@ -1835,10 +2631,19 @@ void Plant::UpdateTorchwood()
+@@ -1835,10 +2636,19 @@ void Plant::UpdateTorchwood()
  }
  
  //0x4606F0
@@ -12613,7 +12618,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
  
      Zombie* aZombie = nullptr;
      while (mBoard->IterateZombies(aZombie))
-@@ -2104,6 +2909,18 @@ void Plant::UpdateCoffeeBean()
+@@ -2104,6 +2914,18 @@ void Plant::UpdateCoffeeBean()
  //0x460FA0
  void Plant::UpdateUmbrella()
  {
@@ -12632,7 +12637,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
      if (mState == PlantState::STATE_UMBRELLA_TRIGGERED)
      {
          if (mStateCountdown == 0)
-@@ -2165,6 +2982,113 @@ void Plant::UpdateUmbrella()
+@@ -2165,6 +2987,113 @@ void Plant::UpdateUmbrella()
  }
  
  //0x461020
@@ -12746,7 +12751,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
  void Plant::UpdateCobCannon()
  {
      if (mState == PlantState::STATE_COBCANNON_ARMING)
-@@ -2193,6 +3117,16 @@ void Plant::UpdateCobCannon()
+@@ -2193,6 +3122,16 @@ void Plant::UpdateCobCannon()
          Reanimation* aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
          ReanimatorTrackInstance* aCobTrack = aBodyReanim->GetTrackInstanceByName("CobCannon_cob");
          aCobTrack->mTrackColor = GetFlashingColor(mBoard->mMainCounter, 75);
@@ -12763,7 +12768,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
      }
      else if (mState == PlantState::STATE_COBCANNON_FIRING)
      {
-@@ -2273,8 +3207,8 @@ void Plant::UpdateChomper()
+@@ -2273,8 +3212,8 @@ void Plant::UpdateChomper()
              if (aZombie)
              {
                  if (aZombie->mZombieType == ZombieType::ZOMBIE_GARGANTUAR || aZombie->mZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR || 
@@ -12774,7 +12779,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
                      aZombie->mZombiePhase >= PHASE_BOBSLED_SLIDING && aZombie->mZombiePhase <= PHASE_BOBSLED_CRASHING)
                  {
                      doBite = true;
-@@ -2525,6 +3459,17 @@ void Plant::MagnetShroomAttactItem(Zombie* theZombie)
+@@ -2525,6 +3464,17 @@ void Plant::MagnetShroomAttactItem(Zombie* theZombie)
  }
  
  //0x461CD0
@@ -12792,7 +12797,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
  bool Plant::DrawMagnetItemsOnTop()
  {
      switch (mSeedType)
-@@ -2547,8 +3492,7 @@ bool Plant::DrawMagnetItemsOnTop()
+@@ -2547,8 +3497,7 @@ bool Plant::DrawMagnetItemsOnTop()
                  MagnetItem* aMagnetItem = &mMagnetItems[i];
                  if (aMagnetItem->mItemType != MagnetItemType::MAGNET_ITEM_NONE)
                  {
@@ -12802,7 +12807,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
                      {
                          return true;
                      }
-@@ -2564,16 +3508,22 @@ bool Plant::DrawMagnetItemsOnTop()
+@@ -2564,16 +3513,22 @@ bool Plant::DrawMagnetItemsOnTop()
  //0x461D90
  void Plant::UpdateMagnetShroom()
  {
@@ -12829,7 +12834,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
              }
          }
      }
-@@ -2802,6 +3752,8 @@ bool Plant::IsAGoldMagnetAboutToSuck()
+@@ -2802,6 +3757,8 @@ bool Plant::IsAGoldMagnetAboutToSuck()
  void Plant::UpdateGoldMagnetShroom()
  {
      Reanimation* aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
@@ -12838,7 +12843,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
  
      bool aIsSuckingCoin = false;
      for (int i = 0; i < MAX_MAGNET_ITEMS; i++)
-@@ -2809,9 +3761,9 @@ void Plant::UpdateGoldMagnetShroom()
+@@ -2809,9 +3766,9 @@ void Plant::UpdateGoldMagnetShroom()
          MagnetItem* aMagnetItem = &mMagnetItems[i];
          if (aMagnetItem->mItemType != MagnetItemType::MAGNET_ITEM_NONE)
          {
@@ -12851,7 +12856,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
              {
                  CoinType aCoinType;
                  switch (aMagnetItem->mItemType)
-@@ -2836,6 +3788,8 @@ void Plant::UpdateGoldMagnetShroom()
+@@ -2836,6 +3793,8 @@ void Plant::UpdateGoldMagnetShroom()
              else
              {
                  float aSpeed = TodAnimateCurveFloatTime(30.0f, 0.0f, aDistance, 0.02f, 0.05f, TodCurves::CURVE_LINEAR);
@@ -12860,7 +12865,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
                  aMagnetItem->mPosX += aVectorToPlant.x * aSpeed;
                  aMagnetItem->mPosY += aVectorToPlant.y * aSpeed;
  
-@@ -2891,8 +3845,30 @@ void Plant::RemoveEffects()
+@@ -2891,8 +3850,30 @@ void Plant::RemoveEffects()
  //0x462B80
  void Plant::Squish()
  {
@@ -12892,7 +12897,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
  
      if (mSeedType == SeedType::SEED_IMITATER)
      {
-@@ -3108,44 +4084,669 @@ void Plant::UpdateBowling()
+@@ -3108,44 +4089,684 @@ void Plant::UpdateBowling()
      }
  }
  
@@ -12925,7 +12930,16 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
 +            return;
 +
 +        Board& aBoard = *thePlant.mBoard;
-+        if (aBoard.mProjectiles.mMaxSize - aBoard.mProjectiles.mSize < SeedCount)
++        // In calm weather the vortex can take one whole puff directly.
++        // Use the tree's direction only for this plant, never as board wind.
++        Plant* collector = nullptr;
++        if (!theDirection)
++        {
++            collector = Triplaris::SeedCollector(thePlant);
++            if (!collector) return;
++            theDirection = collector->mPlantCol < thePlant.mPlantCol ? -1 : 1;
++        }
++        else if (aBoard.mProjectiles.mMaxSize - aBoard.mProjectiles.mSize < SeedCount)
 +            return; // Leave the puff intact and retry if wind is still active next tick.
 +
 +        struct Cell { int mColumn, mRow; };
@@ -12971,6 +12985,12 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
 +
 +            const int aStartX = thePlant.mX + 34 + RandRangeInt(-14, 14);
 +            const int aStartY = thePlant.mY + static_cast<int>(aBodyOffset) + 5 + RandRangeInt(-11, 10);
++            if (collector)
++            {
++                const float arc = RandRangeFloat(25.0f, 46.0f);
++                Triplaris::StoreSeed(*collector, aTarget.mRow, aStartX, aStartY, arc, RandRangeFloat(0.0f, 2.0f * PI));
++                continue;
++            }
 +            auto* aSeed = aBoard.AddProjectile(aStartX, aStartY,
 +                Board::MakeRenderOrder(RENDER_LAYER_PROJECTILE, aTarget.mRow, 1),
 +                aTarget.mRow, PROJECTILE_DANDELION_SEED);
@@ -13537,9 +13557,9 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
 +            if (mStateCountdown == 0)
 +                Die();
 +        }
-+        else if (const int aDirection = mBoard->GetPlantWindDirection())
++        else
 +        {
-+            Dandelion::TryRelease(*this, aDirection);
++            Dandelion::TryRelease(*this, mBoard->GetPlantWindDirection());
 +        }
 +        return;
 +    }
@@ -13589,7 +13609,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
  
      if (mStateCountdown > 0)
          mStateCountdown--;
-@@ -3164,8 +4765,8 @@ void Plant::UpdateAbilities()
+@@ -3164,8 +4785,8 @@ void Plant::UpdateAbilities()
      else if (mSeedType == SeedType::SEED_FLOWERPOT)                                             UpdateFlowerPot();
      else if (mSeedType == SeedType::SEED_LILYPAD)                                               UpdateLilypad();
      else if (mSeedType == SeedType::SEED_IMITATER)                                              UpdateImitater();
@@ -13600,7 +13620,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
      else if (mSeedType == SeedType::SEED_COBCANNON)                                             UpdateCobCannon();
      else if (mSeedType == SeedType::SEED_CACTUS)                                                UpdateCactus();
      else if (mSeedType == SeedType::SEED_MAGNETSHROOM)                                          UpdateMagnetShroom();
-@@ -3175,7 +4776,16 @@ void Plant::UpdateAbilities()
+@@ -3175,7 +4796,16 @@ void Plant::UpdateAbilities()
      else if (mSeedType == SeedType::SEED_GRAVEBUSTER)                                           UpdateGraveBuster();
      else if (mSeedType == SeedType::SEED_TORCHWOOD)                                             UpdateTorchwood();
      else if (mSeedType == SeedType::SEED_POTATOMINE)                                            UpdatePotato();
@@ -13618,7 +13638,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
      else if (mSeedType == SeedType::SEED_TANGLEKELP)                                            UpdateTanglekelp();
      else if (mSeedType == SeedType::SEED_SCAREDYSHROOM)                                         UpdateScaredyShroom();
  #ifdef _HAS_BLOOM_AND_DOOM_CONTENTS
-@@ -3222,11 +4832,31 @@ bool Plant::IsPartOfUpgradableTo(SeedType theUpgradedType)
+@@ -3222,11 +4852,31 @@ bool Plant::IsPartOfUpgradableTo(SeedType theUpgradedType)
  //0x463470
  bool Plant::IsUpgradableTo(SeedType theUpgradedType)
  {
@@ -13651,7 +13671,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
      {
          return true;
      }
-@@ -3259,6 +4889,32 @@ bool Plant::IsUpgradableTo(SeedType theUpgradedType)
+@@ -3259,6 +4909,32 @@ bool Plant::IsUpgradableTo(SeedType theUpgradedType)
  }
  
  //0x4635C0
@@ -13684,7 +13704,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
  void Plant::UpdateReanimColor()
  {
      if (!IsOnBoard())
-@@ -3334,8 +4990,7 @@ void Plant::UpdateReanimColor()
+@@ -3334,8 +5010,7 @@ void Plant::UpdateReanimColor()
      }
      else if (mEatenFlashCountdown > 0)
      {
@@ -13694,7 +13714,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
          aBodyReanim->mEnableExtraAdditiveDraw = true;
      }
      else
-@@ -3379,14 +5034,47 @@ bool Plant::IsInPlay()
+@@ -3379,14 +5054,47 @@ bool Plant::IsInPlay()
  //0x463920
  void Plant::UpdateReanim()
  {
@@ -13743,7 +13763,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
      float aScaleX = 1.0f, aScaleY = 1.0f;
      if (
  #ifdef DO_FIX_BUGS
-@@ -3407,7 +5095,7 @@ void Plant::UpdateReanim()
+@@ -3407,7 +5115,7 @@ void Plant::UpdateReanim()
          aOffsetX -= 42.7f + (mApp->IsWallnutBowlingLevel() ? 33.3f : 0.0f);
          aOffsetY -= 64.0f;
      }
@@ -13752,7 +13772,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
      {
          aScaleX = 0.8f;
          aScaleY = 0.8f;
-@@ -3449,7 +5137,7 @@ void Plant::UpdateReanim()
+@@ -3449,7 +5157,7 @@ void Plant::UpdateReanim()
                  for (TodListNode<ParticleID>* aNode = aEmitter->mParticleList.mHead; aNode != nullptr; aNode = aNode->mNext)
                  {
                      TodParticle* aParti = aEmitter->mParticleSystem->mParticleHolder->mParticles.DataArrayGet((unsigned int)aNode->mValue);
@@ -13761,7 +13781,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
                      aParti->mPosition.y += aSlopeHeightChange;
                      aParti->mVelocity.y = -aSlopeHeightChange;
                  }
-@@ -3522,1302 +5210,3861 @@ void Plant::UpdateReanim()
+@@ -3522,1302 +5230,3861 @@ void Plant::UpdateReanim()
      aBodyReanim->OverrideScale(aScaleX, aScaleY);
  }
  
@@ -18584,7 +18604,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
      if (Plant::IsFlying(mSeedType) && mSquished)
      {
          aOffsetY += 30.0f;
-@@ -4867,7 +9114,7 @@ void Plant::Draw(Graphics* g)
+@@ -4867,7 +9134,7 @@ void Plant::Draw(Graphics* g)
          {
              aOffsetY -= 9.0f;
          }
@@ -18593,7 +18613,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
          {
              aOffsetY -= 20.0f;
          }
-@@ -4877,9 +9124,9 @@ void Plant::Draw(Graphics* g)
+@@ -4877,9 +9144,9 @@ void Plant::Draw(Graphics* g)
          }*/
          else  if (mSeedType == SeedType::SEED_SUNSHROOM)
          {
@@ -18605,7 +18625,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
          }
  
          bool aDrawPumpkinBack = false;
-@@ -4889,6 +9136,10 @@ void Plant::Draw(Graphics* g)
+@@ -4889,6 +9156,10 @@ void Plant::Draw(Graphics* g)
              Plant* aPlant = nullptr;
              while (mBoard->IteratePlants(aPlant))
              {
@@ -18616,7 +18636,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
                  if (aPlant->mSeedType == SeedType::SEED_SQUASH &&
                      (aPlant->mState == PlantState::STATE_SQUASH_RISING || aPlant->mState == PlantState::STATE_SQUASH_FALLING || aPlant->mState == PlantState::STATE_SQUASH_DONE_FALLING))
                  {
-@@ -4926,6 +9177,7 @@ void Plant::Draw(Graphics* g)
+@@ -4926,6 +9197,7 @@ void Plant::Draw(Graphics* g)
                  Plant* aPlant = nullptr;
                  while (mBoard->IteratePlants(aPlant))
                  {
@@ -18624,7 +18644,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
                      if (Plant::IsFlying(aPlant->mSeedType)) continue;
                      if (aPlant->mSeedType == SeedType::SEED_SQUASH &&
                          (aPlant->mState == PlantState::STATE_SQUASH_RISING || aPlant->mState == PlantState::STATE_SQUASH_FALLING || aPlant->mState == PlantState::STATE_SQUASH_DONE_FALLING))
-@@ -4965,7 +9217,7 @@ void Plant::Draw(Graphics* g)
+@@ -4965,7 +9237,7 @@ void Plant::Draw(Graphics* g)
              if (mPlantHealth < mPlantMaxHealth / 3) drawVar = DrawVariation::VARIATION_NORMAL_DEGRADE2;
              else if (mPlantHealth < mPlantMaxHealth * 2 / 3) drawVar = DrawVariation::VARIATION_NORMAL_DEGRADE1;
          }
@@ -18633,7 +18653,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
          if (mSeedType == SeedType::SEED_PUMPKINSHELL && aPlantInPumpkin)
          {
              if (mPlantHealth < mPlantMaxHealth / 3) drawVar = DrawVariation::VARIATION_PUMPKINSHELL_FRONT_DEGRADE2;
-@@ -4987,46 +9239,11 @@ void Plant::Draw(Graphics* g)
+@@ -4987,46 +9259,11 @@ void Plant::Draw(Graphics* g)
      }
      else
      {
@@ -18682,7 +18702,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
          if (Plant::IsFlying(mSeedType))
          {
              int aCounter;
-@@ -5044,16 +9261,6 @@ void Plant::Draw(Graphics* g)
+@@ -5044,16 +9281,6 @@ void Plant::Draw(Graphics* g)
              aOffsetY += aWave;
          }
  
@@ -18699,7 +18719,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
  
          aOffsetX += mShakeOffsetX;
          aOffsetY += mShakeOffsetY;
-@@ -5066,6 +9273,13 @@ void Plant::Draw(Graphics* g)
+@@ -5066,6 +9293,13 @@ void Plant::Draw(Graphics* g)
              Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
              if (aBodyReanim)
              {
@@ -18713,7 +18733,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
                  if (!mApp->Is3DAccelerated() && mSeedType == SeedType::SEED_FLOWERPOT && IsOnBoard() && 
                      aBodyReanim->mAnimRate == 0.0f && aBodyReanim->IsAnimPlaying("anim_idle"))
                  {
-@@ -5074,6 +9288,15 @@ void Plant::Draw(Graphics* g)
+@@ -5074,6 +9308,15 @@ void Plant::Draw(Graphics* g)
                          SetBit(drawbitVar, DrawBitVariation::BITVARIATION_IZOMBIE, true);
                      mApp->mReanimatorCache->DrawCachedPlant(g, aOffsetX, aOffsetY, mSeedType, DrawVariation::VARIATION_NORMAL, (DrawFilterVariation)aBodyReanim->mFilterEffect, drawbitVar);
                  }
@@ -18729,7 +18749,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
                  else
                  {
                      aBodyReanim->Draw(g);
-@@ -5178,31 +9401,232 @@ void Plant::Draw(Graphics* g)
+@@ -5178,31 +9421,232 @@ void Plant::Draw(Graphics* g)
              }
          }
  
@@ -18980,7 +19000,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
      g->PushState();
      int aCelRow = 0;
      int aCelCol = 2;
-@@ -5309,8 +9733,7 @@ void Plant::DrawSeedType(Graphics* g, SeedType theSeedType, SeedType theImitater
+@@ -5309,8 +9753,7 @@ void Plant::DrawSeedType(Graphics* g, SeedType theSeedType, SeedType theImitater
              aZombieType = ZombieType::ZOMBIE_CACHED_POLEVAULTER_WITH_POLE;
          }
  
@@ -18990,7 +19010,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
  
          g->mScaleX /= scale;
          g->mScaleY /= scale;
-@@ -5323,16 +9746,13 @@ void Plant::DrawSeedType(Graphics* g, SeedType theSeedType, SeedType theImitater
+@@ -5323,16 +9766,13 @@ void Plant::DrawSeedType(Graphics* g, SeedType theSeedType, SeedType theImitater
  
          if (aSeedType == SeedType::SEED_GIANT_WALLNUT)
          {
@@ -19008,7 +19028,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
              g->mScaleX /= scale;
              g->mScaleY /= scale;
  
-@@ -5379,7 +9799,15 @@ void Plant::MouseDown(int x, int y, int theClickCount)
+@@ -5379,7 +9819,15 @@ void Plant::MouseDown(int x, int y, int theClickCount)
      if (theClickCount < 0 || mBurnedCounter != -1)
          return;
  
@@ -19025,7 +19045,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
      {
          mBoard->ClearCursor();
          mBoard->mCursorObject->mType = SeedType::SEED_NONE;
-@@ -5482,9 +9910,15 @@ void Plant::IceZombies()
+@@ -5482,9 +9930,15 @@ void Plant::IceZombies()
  }
  
  //0x4664B0
@@ -19042,7 +19062,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
  
      Zombie* aZombie = nullptr;
      while (mBoard->IterateZombies(aZombie))
-@@ -5533,31 +9967,101 @@ void Plant::BlowAwayFliers(int theX, int theRow)
+@@ -5533,31 +9987,101 @@ void Plant::BlowAwayFliers(int theX, int theRow)
      }
  
      mApp->PlaySample(SOUND_BLOVER);
@@ -19157,7 +19177,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
      case SeedType::SEED_BLOVER:
      {
          if (mState != PlantState::STATE_DOINGSPECIAL)
-@@ -5567,43 +10071,37 @@ void Plant::DoSpecial()
+@@ -5567,43 +10091,37 @@ void Plant::DoSpecial()
          }
          break;
      }
@@ -19216,7 +19236,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
          break;
      }
      case SeedType::SEED_JALAPENO:
-@@ -5623,13 +10121,32 @@ void Plant::DoSpecial()
+@@ -5623,13 +10141,32 @@ void Plant::DoSpecial()
          mBoard->ShakeBoard(3, -4);
  
          BurnRow(mRow);
@@ -19250,7 +19270,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
          if (mState != PlantState::STATE_UMBRELLA_TRIGGERED && mState != PlantState::STATE_UMBRELLA_REFLECTING)
          {
              mState = PlantState::STATE_UMBRELLA_TRIGGERED;
-@@ -5688,7 +10205,8 @@ void Plant::DoSpecial()
+@@ -5688,7 +10225,8 @@ void Plant::DoSpecial()
              aParticle->OverrideFilterEffect(nullptr, aBodyReanim->mFilterEffect);
          }
  
@@ -19260,7 +19280,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
          break;
      }
      case SeedType::SEED_POTATOMINE:
-@@ -5714,11 +10232,25 @@ void Plant::DoSpecial()
+@@ -5714,11 +10252,25 @@ void Plant::DoSpecial()
          break;
      }
      case SeedType::SEED_INSTANT_COFFEE:
@@ -19289,7 +19309,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
          }
  
          mState = PlantState::STATE_DOINGSPECIAL;
-@@ -5774,7 +10306,12 @@ void Plant::DoSpecial()
+@@ -5774,7 +10326,12 @@ void Plant::DoSpecial()
          mApp->PlaySample(SOUND_DOOMSHROOM);
  
          mBoard->NukeBoard();
@@ -19303,7 +19323,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
  
          mBoard->AddACrater(mPlantCol, mRow)->mGridItemCounter = 18000;
          mBoard->ShakeBoard(3, -4);
-@@ -5805,13 +10342,25 @@ void Plant::DoSpecial()
+@@ -5805,13 +10362,25 @@ void Plant::DoSpecial()
  //0x466B80
  void Plant::ImitaterMorph()
  {
@@ -19331,7 +19351,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
          if (aTopPlant->mSeedType != SeedType::SEED_FLOWERPOT)
          {
              Plant* aFlowerPot = mBoard->GetFlowerPotAt(mPlantCol, mRow);
-@@ -5961,6 +10510,9 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
+@@ -5961,6 +10530,9 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
      case SeedType::SEED_MELONPULT:
          aProjectileType = ProjectileType::PROJECTILE_MELON;
          break;
@@ -19341,7 +19361,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
      case SeedType::SEED_WINTERMELON:
          aProjectileType = ProjectileType::PROJECTILE_WINTERMELON;
          break;
-@@ -5985,7 +10537,7 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
+@@ -5985,7 +10557,7 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
      }
  
      mApp->PlayFoley(FoleyType::FOLEY_THROW);
@@ -19350,7 +19370,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
      {
          mApp->PlayFoley(FoleyType::FOLEY_SNOW_PEA_SPARKLES);
      }
-@@ -6010,7 +10562,7 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
+@@ -6010,7 +10582,7 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
          aOriginX = mX + 5;
          aOriginY = mY - 12;
      }
@@ -19359,7 +19379,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
      {
          aOriginX = mX + 25;
          aOriginY = mY - 46;
-@@ -6129,6 +10681,10 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
+@@ -6129,6 +10701,10 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
      {
          aOriginY -= 5;
      }
@@ -19370,7 +19390,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
      
      if (mSeedType == SeedType::SEED_SNOWPEA)
      {
-@@ -6163,6 +10719,7 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
+@@ -6163,6 +10739,7 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
  
      Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, mRenderOrder - 1, theRow, aProjectileType);
      aProjectile->mDamageRangeFlags = GetDamageRangeFlags(thePlantWeapon);
@@ -19378,7 +19398,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
  
      if (aProjectileType == ProjectileType::PROJECTILE_COBBIG && !FloatApproxEqual(mRad, 0.0f))
      {
-@@ -6177,13 +10734,18 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
+@@ -6177,13 +10754,18 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
          }
      }
  
@@ -19403,7 +19423,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
          float aRangeX, aRangeY;
          if (theTargetZombie)
          {
-@@ -6218,11 +10780,12 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
+@@ -6218,11 +10800,12 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
              aRangeX = 40.0f;
          }
  
@@ -19417,7 +19437,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
      }
      else if (mSeedType == SeedType::SEED_THREEPEATER)
      {
-@@ -6285,13 +10848,25 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
+@@ -6285,13 +10868,25 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
          aProjectile->mTargetZombieID = mBoard->ZombieGetID(theTargetZombie);
      }
  #endif
@@ -19443,7 +19463,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
      int aHighestWeight = 0;
      Zombie* aBestZombie = nullptr;
  
-@@ -6321,7 +10896,14 @@ Zombie* Plant::FindTargetZombie(int theRow, PlantWeapon thePlantWeapon)
+@@ -6321,7 +10916,14 @@ Zombie* Plant::FindTargetZombie(int theRow, PlantWeapon thePlantWeapon)
              }
          }
  
@@ -19459,7 +19479,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
  #ifdef _HAS_BLOOM_AND_DOOM_CONTENTS
              && mSeedType != SeedType::SEED_BEEHIVE
  #endif
-@@ -6347,12 +10929,21 @@ Zombie* Plant::FindTargetZombie(int theRow, PlantWeapon thePlantWeapon)
+@@ -6347,12 +10949,21 @@ Zombie* Plant::FindTargetZombie(int theRow, PlantWeapon thePlantWeapon)
              }
          }
  
@@ -19482,7 +19502,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
  #ifdef _HAS_BLOOM_AND_DOOM_CONTENTS
              || aZombie->mZombieType == ZombieType::ZOMBIE_DOG  && (mSeedType == SeedType::SEED_YAMPOLINE || IsSpiky()) && aZombie->EffectedByDamage(13) ||
              aZombie->mZombiePhase == ZombiePhase::PHASE_PROPELLER_FLYING && mSeedType == SeedType::SEED_CACTUS && thePlantWeapon == PlantWeapon::WEAPON_PRIMARY
-@@ -6420,14 +11011,14 @@ Zombie* Plant::FindTargetZombie(int theRow, PlantWeapon thePlantWeapon)
+@@ -6420,14 +11031,14 @@ Zombie* Plant::FindTargetZombie(int theRow, PlantWeapon thePlantWeapon)
  
  #ifdef _HAS_BLOOMANDDOOM_CONTENTS
              if (mSeedType == SeedType::SEED_YAMPOLINE && (aZombie->mYampolineCounter > 0 || aZombie->IsDeadOrDying() || !aZombie->mHasHead || 
@@ -19500,7 +19520,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
                  aZombieRect.mWidth += 50;
              if (!needPortalCheck && GetRectOverlap(aAttackRect, aZombieRect) < -aExtraRange)
              {
-@@ -6458,6 +11049,9 @@ Zombie* Plant::FindTargetZombie(int theRow, PlantWeapon thePlantWeapon)
+@@ -6458,6 +11069,9 @@ Zombie* Plant::FindTargetZombie(int theRow, PlantWeapon thePlantWeapon)
          }
      }
  
@@ -19510,7 +19530,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
      return aBestZombie;
  }
  
-@@ -6471,10 +11065,17 @@ int Plant::DistanceToClosestZombie()
+@@ -6471,10 +11085,17 @@ int Plant::DistanceToClosestZombie()
      Zombie* aZombie = nullptr;
      while (mBoard->IterateZombies(aZombie))
      {
@@ -19528,7 +19548,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
              if (aDistance < aClosestDistance)
              {
                  aClosestDistance = max(aDistance, 0);
-@@ -6486,8 +11087,38 @@ int Plant::DistanceToClosestZombie()
+@@ -6486,8 +11107,38 @@ int Plant::DistanceToClosestZombie()
  }
  
  //0x4679B0
@@ -19568,7 +19588,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
      if (IsOnBoard() && !mApp->GetDialog(DIALOG_ALMANAC) && mApp->ChallengeHasScores(mApp->mGameMode) && mApp->IsIZombieLevel()) {
          mBoard->mChallenge->mChallengePoints += GetCost(mSeedType, mImitaterType);
      }
-@@ -6495,7 +11126,8 @@ void Plant::Die()
+@@ -6495,7 +11146,8 @@ void Plant::Die()
      if (IsOnBoard() && mSeedType == SeedType::SEED_TANGLEKELP)
      {
          Zombie* aZombie = mBoard->ZombieTryToGet(mTargetZombieID);
@@ -19578,7 +19598,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
          {
              aZombie->DieWithLoot();
          }
-@@ -6504,6 +11136,13 @@ void Plant::Die()
+@@ -6504,6 +11156,13 @@ void Plant::Die()
      mDead = true;
      RemoveEffects();
  
@@ -19592,7 +19612,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
      if (!Plant::IsFlying(mSeedType) && IsOnBoard())
      {
          GridItem* aLadder = mBoard->GetLadderAt(mPlantCol, mRow);
-@@ -6516,7 +11155,7 @@ void Plant::Die()
+@@ -6516,7 +11175,7 @@ void Plant::Die()
      if (IsOnBoard())
      {
          {
@@ -19601,7 +19621,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
              Plant* aFlowerPot = mBoard->GetFlowerPotAt(mPlantCol, mRow);
              if (aFlowerPot && aTopPlant == aFlowerPot)
              {
-@@ -6527,7 +11166,7 @@ void Plant::Die()
+@@ -6527,7 +11186,7 @@ void Plant::Die()
  
          if (mSeedType == SEED_COBCANNON)
          {
@@ -19610,7 +19630,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
              Plant* aFlowerPot = mBoard->GetFlowerPotAt(mPlantCol + 1, mRow);
              if (aFlowerPot && aTopPlant == aFlowerPot)
              {
-@@ -6617,15 +11256,88 @@ int Plant::GetCost(SeedType theSeedType, SeedType theImitaterType)
+@@ -6617,15 +11276,88 @@ int Plant::GetCost(SeedType theSeedType, SeedType theImitaterType)
  // GOTY @Patoke: 0x46B6C0
  SexyString Plant::GetNameString(SeedType theSeedType, SeedType theImitaterType)
  {
@@ -19702,14 +19722,14 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
          return StrFormat(_S("%s %s"), aTranslatedName.c_str(), aTranslatedImitaterName.c_str());
      }
  
-@@ -6635,6 +11347,81 @@ SexyString Plant::GetNameString(SeedType theSeedType, SeedType theImitaterType)
+@@ -6635,6 +11367,81 @@ SexyString Plant::GetNameString(SeedType theSeedType, SeedType theImitaterType)
  //0x467DB0
  SexyString Plant::GetToolTip(SeedType theSeedType)
  {
 +    if (theSeedType == SEED_FLYING_UMBRELLA)
 +        return TodStringTranslate(_S("Upgrade an Umbrella Leaf. Click the base, then a tile to guard the area."));
 +    if (theSeedType == SEED_DANDELION)
-+        return TodStringTranslate(_S("Wind scatters explosive seeds. The plant disappears after releasing them."));
++        return TodStringTranslate(_S("Wind scatters 8 explosive seeds. A nearby Triplaris can gather them in calm weather."));
 +    if (theSeedType == SEED_BEE_ORCHID)
 +        return TodStringTranslate(_S("Click to aim. Each kill picks a random target in the nearby 3x3."));
 +    if (theSeedType == SEED_ANTHURIUM_RADAR)
@@ -19784,7 +19804,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
      const PlantDefinition& aPlantDef = GetPlantDefinition(theSeedType);
      SexyString aToolTip = StrFormat(_S("[%s_TOOLTIP]"), aPlantDef.mPlantName);
      return TodStringTranslate(aToolTip);
-@@ -6643,6 +11430,10 @@ SexyString Plant::GetToolTip(SeedType theSeedType)
+@@ -6643,6 +11450,10 @@ SexyString Plant::GetToolTip(SeedType theSeedType)
  //0x467E30
  int Plant::GetRefreshTime(SeedType theSeedType, SeedType theImitaterType)
  {
@@ -19795,7 +19815,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
      if (Challenge::IsZombieSeedType(theSeedType))
      {
          return 0;
-@@ -6664,6 +11455,7 @@ int Plant::GetRefreshTime(SeedType theSeedType, SeedType theImitaterType)
+@@ -6664,6 +11475,7 @@ int Plant::GetRefreshTime(SeedType theSeedType, SeedType theImitaterType)
  bool Plant::IsNocturnal(SeedType theSeedtype)
  {
      return
@@ -19803,7 +19823,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
          theSeedtype == SeedType::SEED_PUFFSHROOM ||
          theSeedtype == SeedType::SEED_SEASHROOM ||
          theSeedtype == SeedType::SEED_SUNSHROOM ||
-@@ -6680,6 +11472,7 @@ bool Plant::IsNocturnal(SeedType theSeedtype)
+@@ -6680,6 +11492,7 @@ bool Plant::IsNocturnal(SeedType theSeedtype)
  bool Plant::IsFungus(SeedType theSeedtype)
  {
      return
@@ -19811,7 +19831,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
          theSeedtype == SeedType::SEED_PUFFSHROOM ||
          theSeedtype == SeedType::SEED_SUNSHROOM ||
          theSeedtype == SeedType::SEED_FUMESHROOM ||
-@@ -6698,14 +11491,21 @@ bool Plant::IsAquatic(SeedType theSeedType)
+@@ -6698,14 +11511,21 @@ bool Plant::IsAquatic(SeedType theSeedType)
  {
      return
          theSeedType == SeedType::SEED_LILYPAD ||
@@ -19834,7 +19854,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
  #ifdef _HAS_BLOOM_AND_DOOM_CONTENTS
          || theSeedtype == SeedType::SEED_CHERRYHOVERBOMB || theSeedtype == SeedType::SEED_STINGER
  #endif
-@@ -6718,6 +11518,14 @@ bool Plant::IsUpgrade(SeedType theSeedtype)
+@@ -6718,6 +11538,14 @@ bool Plant::IsUpgrade(SeedType theSeedtype)
      return
          theSeedtype == SeedType::SEED_GATLINGPEA ||
          theSeedtype == SeedType::SEED_WINTERMELON ||
@@ -19849,7 +19869,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
          theSeedtype == SeedType::SEED_TWINSUNFLOWER ||
          theSeedtype == SeedType::SEED_SPIKEROCK ||
          theSeedtype == SeedType::SEED_COBCANNON ||
-@@ -6726,6 +11534,20 @@ bool Plant::IsUpgrade(SeedType theSeedtype)
+@@ -6726,6 +11554,20 @@ bool Plant::IsUpgrade(SeedType theSeedtype)
          theSeedtype == SeedType::SEED_CATTAIL;
  }
  
@@ -19870,7 +19890,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
  //0x467EF0
  Rect Plant::GetPlantRect()
  {
-@@ -6734,10 +11556,22 @@ Rect Plant::GetPlantRect()
+@@ -6734,10 +11576,22 @@ Rect Plant::GetPlantRect()
      {
          aRect = Rect(mX + 10, mY, mWidth, mHeight);
      }
@@ -19893,7 +19913,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
      else if (mSeedType == SeedType::SEED_COBCANNON)
      {
          aRect = Rect(mX, mY, 140, 80);
-@@ -6747,6 +11581,9 @@ Rect Plant::GetPlantRect()
+@@ -6747,6 +11601,9 @@ Rect Plant::GetPlantRect()
          aRect = Rect(mX + 10, mY, mWidth - 20, mHeight);
      }
  
@@ -19903,7 +19923,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
      return aRect;
  }
  
-@@ -6767,7 +11604,10 @@ Rect Plant::GetPlantAttackRect(PlantWeapon thePlantWeapon)
+@@ -6767,7 +11624,10 @@ Rect Plant::GetPlantAttackRect(PlantWeapon thePlantWeapon)
      case SeedType::SEED_LEFTPEATER:     aRect = Rect(0,             mY,             mX,                 mHeight);               break;
      case SeedType::SEED_SQUASH:         aRect = Rect(mX + 20,       mY,             mWidth - 35,        mHeight);               break;
      case SeedType::SEED_CHOMPER:        aRect = Rect(mX + 80,       mY,             40,                 mHeight);               break;
@@ -19914,7 +19934,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
      case SeedType::SEED_SPIKEROCK:      aRect = Rect(mX + 20,       mY,             mWidth - 50,        mHeight);               break;
  #ifdef _HAS_BLOOM_AND_DOOM_CONTENTS
      case SeedType::SEED_YAMPOLINE:      aRect = Rect(mX + 40,       mY,             mWidth - 79,        mHeight);               break;
-@@ -6787,6 +11627,9 @@ Rect Plant::GetPlantAttackRect(PlantWeapon thePlantWeapon)
+@@ -6787,6 +11647,9 @@ Rect Plant::GetPlantAttackRect(PlantWeapon thePlantWeapon)
      default:                            aRect = Rect(mX + 60,       mY,             BOARD_WIDTH,        mHeight);               break;
      }
  
@@ -19924,7 +19944,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
      return aRect;
  }
  
-@@ -6922,7 +11765,7 @@ void Plant::DrawPumkin(Graphics* g, DrawVariation theDrawVariation, unsigned int
+@@ -6922,7 +11785,7 @@ void Plant::DrawPumkin(Graphics* g, DrawVariation theDrawVariation, unsigned int
  
  void Plant::ApplyBurn()
  {
@@ -19933,7 +19953,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
  
      if (IsOnBoard() && mBoard->mGridSquareType[mPlantCol][mRow] == GridSquareType::GRIDSQUARE_POOL)
      {
-@@ -6936,4 +11779,112 @@ void Plant::ApplyBurn()
+@@ -6936,4 +11799,112 @@ void Plant::ApplyBurn()
      mApp->RemoveReanimation(mSleepingReanimID);
  
      UpdateReanimColor();
@@ -26253,7 +26273,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
 +			return { _S("Blooms when walkers approach in adjacent lanes. Lures at most one from each side, then rests for six seconds. Cannot lure vehicles or Gargantuars."),
 +				_S("He was promised a quiet table for one. Somehow the neighbors always turn up for dinner.") };
 +		case SEED_TRIPLARIS:
-+			return { _S("Stores up to 1200 seeds, cotton puffs and leaves. Charges in 6s over 3x3, or 3s over 5x5 in a headwind. Click when the blades form a whirlwind for 6s of tailwind. Limit one."),
++			return { _S("Stores 1200 shots. Gathers nearby Dandelion seeds even in calm air. Charges in 6s over 3x3 or 3s over 5x5 in headwinds. Click the whirlwind for 6s of tailwind. Limit one."),
 +				_S("He saves every gust for a rainy day. His friends prefer a windy one.") };
 +		case SEED_CALTROP:
 +			return { _S("Plant on water to fire right, or on the bank to fire across the pool. Nuts turn back at the lawn's edge and can hit each zombie once each way."),
@@ -26340,7 +26360,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
 +			return { _S("Burns for 20 seconds. While it burns, it lights the haze and makes wisps faster and stronger. Extra flames do not multiply the bonus."),
 +				_S("Four different colors turned up at his birthday party. Nobody wanted to blow out the candle.") };
 +		case SEED_DANDELION:
-+			return { _S("A gust carries the seeds downwind. They explode where they land. Dandelion disappears after scattering them."),
++			return { _S("Wind carries 8 seeds that explode on landing. In calm weather, a Triplaris vortex can collect all 8 directly. Dandelion then disappears."),
 +				_S("When the forecast says calm, she goes to have a word with Blover.") };
 +		case SEED_WISP_SAPLING:
 +			return { _S("Builds up green wisps on its branches and releases them in a volley. The wisps light the fog and can hit flying zombies."),
@@ -41159,7 +41179,7 @@ new file mode 100644
 index 0000000..4f0156f
 --- /dev/null
 +++ b/Lawn/Triplaris.h
-@@ -0,0 +1,435 @@
+@@ -0,0 +1,469 @@
 +#pragma once
 +
 +// Included once from Projectile.cpp. Stored shots live on the board and are
@@ -41213,7 +41233,7 @@ index 0000000..4f0156f
 +    // mTriplarisAmmo belongs to this board. At most one tree can be in play.
 +    // Keep row, boost, pierce target, source elevation and the native flight
 +    // parameters. A stored shot costs no projectile updates or render-list slots.
-+    inline void Store(Plant& tree, Projectile& p, int tick)
++    inline void Enqueue(Plant& tree, TripAmmo shot)
 +    {
 +        Board& b = *tree.mBoard;
 +        auto& ammo = b.mTriplarisAmmo;
@@ -41222,15 +41242,49 @@ index 0000000..4f0156f
 +            b.mTriplarisOwner = b.mPlants.DataArrayGetID(&tree);
 +            ammo.reserve(TripAmmo::Capacity);
 +        }
-+        const int index = tree.mMistletoeGlow[SeedTotal + Type(p.mProjectileType)]++;
++        shot.index = tree.mMistletoeGlow[SeedTotal + Type(shot.type)]++;
++        ammo.push_back(shot);
++        tree.mMistletoeTimer[Gathered] = int(ammo.size());
++    }
++
++    // A stationary puff is inside the vortex by its planted cell, even at
++    // a sloping corner where its individual seeds could start outside it.
++    Plant* SeedCollector(Plant& puff)
++    {
++        Board& b = *puff.mBoard;
++        if (b.mPaused || b.mApp->mGameScene != SCENE_PLAYING || !puff.IsInPlay() ||
++            !WindmillPalm::Ready(puff) || b.mTriplarisAmmo.size() + Dandelion::SeedCount > TripAmmo::Capacity)
++            return nullptr;
++        Plant* tree = Tree(b);
++        if (!tree || !WindmillPalm::Ready(*tree)) return nullptr;
++        const int radius = tree->mMistletoeTimer[Radius];
++        if (!radius || abs(puff.mPlantCol - tree->mPlantCol) > radius ||
++            abs(puff.mRow - tree->mRow) > radius) return nullptr;
++        return tree;
++    }
++
++    void StoreSeed(Plant& tree, int row, int x, int y, float arc, float sway)
++    {
++        TripAmmo shot{};
++        shot.type = PROJECTILE_DANDELION_SEED;
++        shot.row = row;
++        shot.x = x;
++        shot.y = y;
++        shot.tick = tree.mMistletoeTimer[Clock];
++        shot.velZ = arc;
++        shot.rotationSpeed = sway;
++        Enqueue(tree, shot);
++    }
++
++    inline void Store(Plant& tree, Projectile& p, int tick)
++    {
 +        // Cotton uses a single sprite with an optional imitater filter. Its
 +        // frame slot stores that variant, just as a leaf stores its boost.
 +        const int variant = p.mProjectileType == PROJECTILE_COTTON ?
 +            int(p.mFilterEffect == FILTER_EFFECT_WASHED_OUT) : p.mFrame;
-+        ammo.push_back({int(p.mProjectileType), p.mRow, p.mX, p.mY, tick, index,
++        Enqueue(tree, {int(p.mProjectileType), p.mRow, p.mX, p.mY, tick, 0,
 +            variant, p.mDamageRangeFlags, p.mElevatedSourceRow, p.mDamageOverride,
 +            static_cast<unsigned int>(p.mTargetZombieID), p.mVelZ, p.mRotationSpeed});
-+        tree.mMistletoeTimer[Gathered] = int(ammo.size());
 +        p.Die();
 +    }
 +

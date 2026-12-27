@@ -5,7 +5,7 @@ Coconuts roll on land and float on water. Once afloat, they can hit submerged Sn
 Every coconut is packed for a long voyage. Most only make it across the pool.	每颗椰子都为远航备足了行李。大多数只漂到了泳池对岸。
 Triplaris	蓼树
 Click the tree when a small whirlwind gathers around the blades.	叶片旁卷起小气旋时，点击蓼树放风。
-Stores up to 1200 seeds, cotton puffs and leaves. Charges in 6s over 3x3, or 3s over 5x5 in a headwind. Click when the blades form a whirlwind for 6s of tailwind. Limit one.	卷起经过的蒲公英种子、棉絮和旋叶，合计最多 1200 发。平时范围 3×3，6 秒蓄满。逆风时范围 5×5，3 秒蓄满。叶片旁卷起小气旋时，点击蓼树放出弹药，开启 6 秒顺风。限种一株。
+Stores 1200 shots. Gathers nearby Dandelion seeds even in calm air. Charges in 6s over 3x3 or 3s over 5x5 in headwinds. Click the whirlwind for 6s of tailwind. Limit one.	卷入蒲公英种子、棉絮和旋叶，合计最多 1200 发。无风时也能直接收取范围内的蒲公英种子。平时 3×3，6 秒蓄满。逆风 5×5，3 秒蓄满。叶片旁卷起小气旋后，点树吹起 6 秒顺风。限种一株。
 He saves every gust for a rainy day. His friends prefer a windy one.	他把每一阵风都攒起来，以备不时之需。朋友们倒盼着天天刮风。
 Water Caltrop	菱角
 Fires spinning nuts that pierce enemies and return at the lawn's edge.	菱角旋转穿透僵尸，飞到场地边缘后折返。
@@ -485,7 +485,7 @@ Madam Catrina	卡特里娜夫人
 Santa Zombie	圣诞老人僵尸
 Christmas Imp	圣诞地精僵尸
 Upgrade an Umbrella Leaf. Click the base, then a tile to guard the area.	种在叶子保护伞上。点底座，再选格子派它去保护。
-Wind scatters explosive seeds. The plant disappears after releasing them.	遇风撒出会爆炸的种子，撒完后母株消失。
+Wind scatters 8 explosive seeds. A nearby Triplaris can gather them in calm weather.	遇风撒出 8 颗爆炸种子。无风时，蓼树的气旋也能直接卷走种子。
 Upgrade a Melon-pult to launch surprise eggs. Some can damage your own plants.	种在西瓜投手上，投出效果随机的彩蛋。小心，有的会伤到自己人。
 Combine a Plantern and its Pumpkin to follow zombies with a moving light. Limit one.	用同格的灯笼草和南瓜罩合成，追踪僵尸并照明。全场限一盏。
 Grow two layers. Click high for the platform or low for the ground. Removing it drops the top plants.	同格种两层。点上半格操作台面，下半格操作地面。铲掉支架会失去上层植物。
@@ -655,7 +655,7 @@ Aim a row of pea shooters through its flame. The bloom lights the haze and sends
 Burns for 20 seconds. While it burns, it lights the haze and makes wisps faster and stronger. Extra flames do not multiply the bonus.	种下后燃烧 20 秒，照亮周围的雾区，让鬼火飞得更快、打得更疼。同时点燃多株也不会叠加强化效果。
 Sends explosive cotton puffs down its lane with the wind.	放出顺风沿本行飘动的棉絮，碰到僵尸就会爆炸。
 Cotton puffs drift with the wind along their lane and burst on contact with zombies. Check the wind direction before planting.	棉絮会顺着风沿本行飘动，碰到僵尸就会爆炸。种下前先看看风向，别让棉絮飘错了方向。
-A gust carries the seeds downwind. They explode where they land. Dandelion disappears after scattering them.	起风时，种子会顺风飘走，落地后爆炸。每株蒲公英只能撒一次种子，撒完就会消失。
+Wind carries 8 seeds that explode on landing. In calm weather, a Triplaris vortex can collect all 8 directly. Dandelion then disappears.	遇风撒出 8 颗种子，落地后爆炸。无风时，位于蓼树气旋内的蒲公英会直接交出 8 颗种子。每株只能撒种一次，撒完消失。
 Arrange four empty Lily Pads in a square. Plant on one to join all four into a platform big enough for a Cob Cannon.	把四株睡莲种成田字形，保持上方空置。任选一株升级，四株就会连成一座能承托玉米加农炮的大平台。
 Hey, neighbor! Miss me?	嘿，邻居！想我了吗？
 How'd I get away from that Bungee Zombie?	你问我是怎么从蹦极僵尸手里逃出来的？
