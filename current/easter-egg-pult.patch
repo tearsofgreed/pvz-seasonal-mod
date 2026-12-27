@@ -17652,7 +17652,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
 +        const bool placed = !aPreview && mBoard && IsInPlay();
 +        const int dir = placed ? Caltrop::Direction(*mBoard, mPlantCol, mRow) : Caltrop::Down;
 +        const float y = placed ? PlantDrawHeightOffset(mBoard, this, mSeedType, mPlantCol, mRow) + GetLayerDrawOffsetY() : 0.f;
-+        if (placed && dir != Caltrop::Right) DrawShadow(g, mShakeOffsetX, y + mShakeOffsetY);
++        if (placed && dir != Caltrop::Right) DrawShadow(g, mShakeOffsetX, y + mShakeOffsetY - 8.f);
 +        DrawPlantWithFeedback(g, *this, [&] {
 +            CaltropArt::Draw(g, *mApp, mShakeOffsetX, y + mShakeOffsetY,
 +                aVisualTick + (placed ? 17 * mPlantCol + 29 * mRow : 0),
@@ -19343,7 +19343,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
 +    if (theSeedType == SEED_WINDMILL_PALM)
 +        return TodStringTranslate(_S("Fires spinning leaves. Strong winds turn on three-lane volleys."));
 +    if (theSeedType == SEED_CALTROP)
-+        return TodStringTranslate(_S("Fires piercing nuts to the right on water, or toward the pool from its banks."));
++        return TodStringTranslate(_S("Fires spinning nuts that pierce enemies and return at the lawn's edge."));
 +    if (theSeedType == SEED_COCONUT)
 +        return _S("Rolls coconuts downhill and floats them across water. Plant on a Lily Pad in the pool.");
 +    if (theSeedType == SEED_HONEYDEW)
@@ -21761,7 +21761,7 @@ diff --git a/Lawn/Projectile.cpp b/Lawn/Projectile.cpp
  //0x46EBC0
  Rect Projectile::GetProjectileRect()
  {
-+	if (mProjectileType == PROJECTILE_CALTROP) return Rect(mX - 9, mY - 9, 18, 18);
++	if (mProjectileType == PROJECTILE_CALTROP) return Rect(mX - 13, mY - 13, 26, 26);
 +	if (mProjectileType == PROJECTILE_WINDMILL_LEAF) return Rect(mX - 12, mY - 10, 24, 20);
 +	if (mProjectileType == PROJECTILE_COCONUT) return Rect(mX - 17, mY - 17, 34, 34);
 +	if (mProjectileType == PROJECTILE_HONEYDEW) return Rect(mX - 15, mY - 15, 30, 30);
@@ -25783,7 +25783,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
 +			return { _S("Blooms when walkers approach in adjacent lanes. Lures at most one from each side, then rests for six seconds. Cannot lure vehicles or Gargantuars."),
 +				_S("He was promised a quiet table for one. Somehow the neighbors always turn up for dinner.") };
 +		case SEED_CALTROP:
-+			return { _S("Plant directly on water to fire right. On land, plant beside water to fire across the pool. Each spinning nut hits every zombie in its path once."),
++			return { _S("Plant on water to fire right, or on the bank to fire across the pool. Nuts turn back at the lawn's edge and can hit each zombie once each way."),
 +				_S("Asked which way the beach is, she points to both shores.") };
 +		case SEED_WINDMILL_PALM:
 +			return { _S("Fires right in calm weather. During strong winds, fires downwind across three lanes in turn. Each leaf hits up to three times. Blover can start a gust."),
@@ -40135,8 +40135,7 @@ new file mode 100644
 +#include "TrapAnimation.h"
 +#include "CaltropTiles.h"
 +
-+// One plant centre for all three aim directions. The leaf assemblage points
-+// down in local space. The face counter-rotates to stay upright on screen.
++// The eyes and mouth live in the pointed leaf's local space, even in recoil.
 +namespace CaltropArt
 +{
 +    using namespace Sexy;
@@ -40146,6 +40145,7 @@ new file mode 100644
 +
 +    constexpr float Scale = .101f, Tau = 6.28318530718f;
 +    constexpr float CentreX = 40.f, CentreY = 44.f;
++    constexpr float BankDrop = 4.f, FruitScale = 1.4f;
 +
 +    inline bool Ready(Image* image)
 +    {
@@ -40248,17 +40248,17 @@ new file mode 100644
 +        }
 +    }
 +
-+    inline void Expression(Painter& out, const Joint& face, const Pose& q, int dir)
++    inline void Expression(Painter& out, const Joint& face, const Pose& q)
 +    {
 +        const float open = (1.f - q.blink) * (1.f - q.squeeze) * (1.f - .18f * q.press);
 +        for (int d : {-1, 1})
 +        {
-+            const Joint eye = face.Child((dir == 0 ? 43.f : 52.f) * d, 3.f * q.press, 0, -float(d), 1);
++            const Joint eye = face.Child(52.f * d, 3.f * q.press, 0, -float(d), 1);
 +            if (open > .065f)
 +            {
-+                const float aim = 1.6f * sinf(q.p - .65f) * q.free + (dir == 0 ? 4.f : 0.f);
++                const float aim = 1.6f * sinf(q.p - .65f) * q.free;
 +                Piece(out, d < 0 ? LeftEye : RightEye, eye.Child(-d * aim,
-+                    (dir < 0 ? -3.f : 1.f) + 3.f * q.press, -.137f, 1, open));
++                    1.f + 3.f * q.press, -.137f, 1, open));
 +            }
 +            else if (q.squeeze < .5f) Piece(out, Lid, eye);
 +            const float y = -33.f + 5.f * q.press - 2.f * q.settle + 15.f * q.blink + 12.f * q.squeeze;
@@ -40278,10 +40278,9 @@ new file mode 100644
 +        const float width = 1.f + .014f * sinf(q.b - 1.3f) + .041f * q.press - .023f * q.lift;
 +        const Joint shield = root.Child(0, py, 0, width, cosf(pitch));
 +        Piece(out, Shield, shield);
-+        Joint face = shield.Child(0, dir == 0 ? 172.f : dir < 0 ? 174.f : 185.f, -Rotation(dir));
-+        if (dir == 0) face = face.Child(-8, -13, 0, .93f, 1.12f);
-+        if (dir < 0) face = face.Child(0, 0, 0, .91f, .95f);
-+        Expression(out, face, q, dir);
++        // Undo only the water perspective, never the leaf's rotation.
++        const Joint face = shield.Child(0, 185.f, 0, dir == 0 ? 1.12f : 1.f, dir == 0 ? .93f : 1.f);
++        Expression(out, face, q);
 +
 +        const float delay = Envelope(q.a, .49f, .935f, .965f, 1.121f);
 +        const float r = Spring(q.a - 1.02f, 6.f, 23.f);
@@ -40312,7 +40311,7 @@ new file mode 100644
 +    {
 +        // Cancel the original trap painter's local offset.
 +        x += 4.f * g->mScaleX;
-+        y -= 31.f * g->mScaleY;
++        y -= (31.f - (idleTicks >= 0 && dir != 0 ? BankDrop : 0.f)) * g->mScaleY;
 +        Image* atlas = app.mCaltropParts;
 +        Image* card = app.mCaltropCard;
 +        if (idleTicks < 0 || !Ready(atlas))
@@ -40347,7 +40346,7 @@ new file mode 100644
 +        if (attackTicks >= 43 && attackTicks < 70)
 +        {
 +            const float u = .01f * (attackTicks - 43), v = u / .28f;
-+            const float r = .915f + .085f * v;
++            const float r = (.915f + .085f * v) * (1.f + (FruitScale - 1.f) * Ease(.03f, .24f, u));
 +            float d = 74.f + 215.f * v * v;
 +            if (dir == 0) d += .15f * (d < 255.f ? d : 255.f);
 +            const Joint launch = center.Child(0, rise * (1.f - Ease(1.f, 1.1f, q.a)), Rotation(dir));
@@ -40357,11 +40356,12 @@ new file mode 100644
 +        Front(out, root, q, dir);
 +    }
 +
-+    inline void DrawNut(Graphics* g, LawnApp& app, float centerX, float centerY, float age, int dir)
++    inline void DrawNut(Graphics* g, LawnApp& app, float centerX, float centerY, float age, int dir, float catchScale = 1.f)
 +    {
 +        const float x = centerX + 4.f * g->mScaleX, y = centerY - 31.f * g->mScaleY;
 +        const float u = .27f + .01f * age;
-+        const Joint root = Joint{}.Child(0, 0, Rotation(dir), Scale, Scale);
++        const float size = Scale * FruitScale * catchScale;
++        const Joint root = Joint{}.Child(0, 0, Rotation(dir), size, size);
 +        Image* atlas = app.mCaltropParts;
 +        Image* card = app.mCaltropCard;
 +        if (Ready(atlas))
@@ -40380,7 +40380,7 @@ diff --git a/Lawn/Caltrop.h b/Lawn/Caltrop.h
 new file mode 100644
 --- /dev/null
 +++ b/Lawn/Caltrop.h
-@@ -0,0 +1,133 @@
+@@ -0,0 +1,164 @@
 +#pragma once
 +
 +#include "CaltropSite.h"
@@ -40394,7 +40394,7 @@ new file mode 100644
 +namespace Caltrop
 +{
 +    constexpr int Interval = 160, Release = 70, Recover = 120;
-+    constexpr float Speed = 3.2f, Radius = 9.f;
++    constexpr float Speed = 3.2f, Radius = 13.f;
 +
 +    inline bool Eligible(Zombie& z, int flags)
 +    {
@@ -40416,7 +40416,7 @@ new file mode 100644
 +            if (dir == Right ? z->mRow != p.mRow : (z->mRow - p.mRow) * dir <= 0) continue;
 +            if (!Eligible(*z, flags)) continue;
 +            const auto rect = z->GetZombieRect();
-+            if (dir == Right ? rect.mX + rect.mWidth >= x && rect.mX < 820 : Across(x, rect)) return true;
++            if (dir == Right ? rect.mX + rect.mWidth >= x && rect.mX < BOARD_WIDTH : Across(x, rect)) return true;
 +        }
 +        return false;
 +    }
@@ -40426,7 +40426,7 @@ new file mode 100644
 +        Board& b = *p.mBoard;
 +        // Match the last occluded position in the leaf rig, in board coordinates.
 +        const float x = p.mX + p.mShakeOffsetX + 40.f + (dir == Right ? 31.53f : 0.f);
-+        const float y = p.mY + p.mShakeOffsetY + 44.f + dir * 27.67f +
++        const float y = p.mY + p.mShakeOffsetY + 44.f + dir * 27.67f + (dir == Right ? 0.f : CaltropArt::BankDrop) +
 +            PlantDrawHeightOffset(&b, &p, p.mSeedType, p.mPlantCol, p.mRow) + p.GetLayerDrawOffsetY();
 +        Projectile* s = b.AddProjectile(int(x), int(y), Board::MakeRenderOrder(RENDER_LAYER_PROJECTILE, p.mRow, 1),
 +            p.mRow, PROJECTILE_CALTROP);
@@ -40441,6 +40441,9 @@ new file mode 100644
 +        s->mDamageRangeFlags = p.GetDamageRangeFlags(WEAPON_PRIMARY);
 +        s->mCobTargetRow = p.mRow;
 +        s->mFrame = p.mPlantCol;
++        // The launch axis, return point and current leg survive a save or a shovel.
++        s->mCobTargetX = dir == Right ? x - 31.53f : y - dir * 27.67f;
++        s->mAnimOffset = 0;
 +        p.mApp->PlayFoley(FOLEY_THROW);
 +    }
 +
@@ -40460,9 +40463,13 @@ new file mode 100644
 +        if (p.mShootingCounter == Release + 1) Shoot(p, dir);
 +    }
 +
++    inline bool Returning(const Projectile& s) { return s.mAnimOffset == 1; }
++
 +    inline int FlightDirection(const Projectile& s)
 +    {
-+        return s.mVelY < 0.f ? Up : s.mVelY > 0.f ? Down : Right;
++        // Keep the spin basis and the eligible side of the field on both legs.
++        const float vy = Returning(s) ? -s.mVelY : s.mVelY;
++        return vy < 0.f ? Up : vy > 0.f ? Down : Right;
 +    }
 +
 +    inline void Fly(Projectile& s)
@@ -40471,20 +40478,32 @@ new file mode 100644
 +        if (s.mApp->mGameScene != SCENE_PLAYING || b.mPaused || s.mDead) return;
 +        const int dir = FlightDirection(s);
 +        const int col = s.mFrame;
-+        if (col < 0 || col >= MAX_GRID_SIZE_X) return s.Die();
++        if (col < 0 || col >= MAX_GRID_SIZE_X || s.mCobTargetRow < 0 || s.mCobTargetRow >= MAX_GRID_SIZE_Y) return s.Die();
++        const bool back = Returning(s);
++        const int travel = (dir == Up ? -1 : 1) * (back ? -1 : 1);
++        float& pos = dir == Right ? s.mPosX : s.mPosY;
++        // A pre-return save has a zero target. Rebuild it from the launch tile.
++        if (s.mCobTargetX <= 0.f)
++            s.mCobTargetX = dir == Right ? b.GridToPixelX(col, s.mCobTargetRow) + CaltropArt::CentreX
++                : b.GridToPixelY(col, s.mCobTargetRow) + CaltropArt::CentreY + CaltropArt::BankDrop;
++        const float rim = dir == Right ? BOARD_WIDTH - Radius : dir == Up ? LAWN_YMIN + Radius
++            : LAWN_YMIN + MAX_GRID_SIZE_Y * 85.f - Radius;
++        const float goal = back ? s.mCobTargetX : rim;
++        // Ease through the last fruit radius, without ever overshooting the rim.
++        const float gap = fabsf(pos - rim);
++        const float step = gap >= Radius ? Speed : Speed * (.18f + .82f * sqrtf(gap / Radius));
++        const bool arrived = travel * (goal - pos) <= step;
++        pos = arrived ? goal : pos + travel * step;
 +        ++s.mProjectileAge;
-+        s.mPosX += s.mVelX;
-+        s.mPosY += s.mVelY;
 +        s.mX = int(s.mPosX + .5f);
 +        s.mY = int(s.mPosY + .5f);
-+        if (s.mPosX > 838.f || s.mPosY > 620.f || s.mPosY < 60.f) return s.Die();
 +
 +        // A vertical shot changes drawing rows, but keeps its launch row.
 +        if (dir != Right)
 +        {
-+            const int next = s.mRow + dir;
++            const int next = s.mRow + travel;
 +            if (next >= 0 && next < MAX_GRID_SIZE_Y &&
-+                dir * (s.mPosY - b.GridToPixelY(col, next) - (dir == Up ? 85.f : 0.f)) >= 0)
++                travel * (s.mPosY - b.GridToPixelY(col, next) - (travel < 0 ? 85.f : 0.f)) >= 0)
 +            {
 +                s.mRow = next;
 +                s.mRenderOrder = Board::MakeRenderOrder(RENDER_LAYER_PROJECTILE, next, 1);
@@ -40492,6 +40511,7 @@ new file mode 100644
 +        }
 +        Zombie* z = nullptr;
 +        bool played = false;
++        const auto id = b.mProjectiles.DataArrayGetID(&s);
 +        while (b.IterateZombies(z))
 +        {
 +            const int row = z->mRow;
@@ -40499,18 +40519,29 @@ new file mode 100644
 +            if (dir == Right ? row != s.mCobTargetRow : (row - s.mCobTargetRow) * dir <= 0) continue;
 +            if (dir != Right && fabsf(s.mPosY - (b.GridToPixelY(col, row) + 44.f)) > 30.f) continue;
 +            if (!Eligible(*z, s.mDamageRangeFlags) || !s.AllowsTrellisTarget(z)) continue;
-+            if (!Across(s.mPosX, z->GetZombieRect())) continue;
-+            const auto id = b.mProjectiles.DataArrayGetID(&s);
++            const auto rect = z->GetZombieRect();
++            if (dir == Right && rect.mX + rect.mWidth < s.mCobTargetX) continue;
++            if (!Across(s.mPosX, rect)) continue;
 +            if (!b.mPiercingProjectileHits[id].insert(b.mZombies.DataArrayGetID(z)).second) continue;
 +            z->TakeDamage(s.GetProjectileDef().mDamage, s.GetDamageFlags(z));
 +            if (!played) s.mApp->PlayFoley(FOLEY_SPLAT);
 +            played = true;
 +        }
++        if (!arrived) return;
++        if (back) return s.Die();
++        s.mVelX = -s.mVelX;
++        s.mVelY = -s.mVelY;
++        s.mAnimOffset = 1;
++        b.mPiercingProjectileHits.erase(id);
 +    }
 +
 +    inline void DrawNut(Sexy::Graphics* g, Projectile& s)
 +    {
 +        // The projectile is drawn relative to the game object's integer origin.
-+        CaltropArt::DrawNut(g, *s.mApp, s.mPosX - s.mX, s.mPosY - s.mY, float(s.mProjectileAge), FlightDirection(s));
++        const int dir = FlightDirection(s);
++        const float pos = dir == Right ? s.mPosX : s.mPosY;
++        const float scale = Returning(s) ? TrapAnimation::Ease(2.f, 28.f, fabsf(pos - s.mCobTargetX)) : 1.f;
++        if (scale > .025f)
++            CaltropArt::DrawNut(g, *s.mApp, s.mPosX - s.mX, s.mPosY - s.mY, float(s.mProjectileAge), dir, scale);
 +    }
 +}

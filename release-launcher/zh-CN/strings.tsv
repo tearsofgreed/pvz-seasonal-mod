@@ -1,7 +1,7 @@
 # 方括号内为资源键，其余为界面中的固定原文。使用 UTF-8，制表符分隔。
 Water Caltrop	菱角
-Fires piercing nuts to the right on water, or toward the pool from its banks.	水上向右发射，岸边朝水面发射。旋转的菱角能穿透僵尸。
-Plant directly on water to fire right. On land, plant beside water to fire across the pool. Each spinning nut hits every zombie in its path once.	可直接种在水上，向右攻击。陆地上只能种在紧邻水面的格子，朝水面攻击。菱角旋转飞出，对沿途每只僵尸造成一次伤害。
+Fires spinning nuts that pierce enemies and return at the lawn's edge.	菱角旋转穿透僵尸，飞到场地边缘后折返。
+Plant on water to fire right, or on the bank to fire across the pool. Nuts turn back at the lawn's edge and can hit each zombie once each way.	水上直接种，向右射。陆地仅能种在岸边，朝水面射。菱角到场地边缘后沿原路旋回，去程和回程各能击中同一只僵尸一次。
 Asked which way the beach is, she points to both shores.	有人问她沙滩在哪边。她伸出两只角，分别指向了两岸。
 Windmill Palm	风车棕
 Fires spinning leaves. Strong winds turn on three-lane volleys.	无风时向右发射旋叶，大风中顺着风向轮射三行。

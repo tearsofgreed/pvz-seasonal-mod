@@ -115,7 +115,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 ## 最近更新
 
-- **2026-12-28 · 菱角**　[普通泳池试玩](current/Start-Caltrop-Test.cmd)第一张卡和[大型泳池试玩](current/Start-LargePool-Test.cmd)第七张卡都是菱角。种在水上向右射，种在紧邻水面的草地上朝水池射。旋转的果实能贯穿沿途目标。
+- **2026-12-28 · 菱角**　[普通泳池试玩](current/Start-Caltrop-Test.cmd)第一张卡和[大型泳池试玩](current/Start-LargePool-Test.cmd)第七张卡都是菱角。种在水上向右射，种在紧邻水面的草地上朝水池射。菱角的脸随叶尖转向。旋转的果实到场地边缘时折返，去回各能穿透一次。
 
 - **2026-12-27 · 风车棕**　这张普通卡随棉花开放。打开[风车棕试玩](current/Start-WindmillPalm-Test.cmd)，开场就能看到风车棕顺着大风轮射三行。风往左吹时，种三叶草可以把风转向右边。平时它只打本行，三叶草吹起的阵风也能让它暂时轮射三行。
 

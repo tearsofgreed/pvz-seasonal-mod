@@ -100,12 +100,11 @@ function portrait(g,x,y,k,dir) {
   }
   g.save();g.translate(0,208);g.scale(1,.963)
   draw('Shield',0,0)
-  g.translate(0,side?172:dir<0?174:185);g.rotate(-angle)
-  if (side){g.translate(-8,-13);g.scale(.93,1.12)}
-  else if(dir<0)g.scale(.91,.95)
+  g.translate(0,185)
+  if(side)g.scale(1.12,.93)
   for(const d of [-1,1]){
-    g.save();g.translate(d*(side?43:52),0);g.scale(-d,1)
-    draw(d<0?'LeftEye':'RightEye',side?-4*d:0,dir<0?-3:1,-.137)
+    g.save();g.translate(d*52,0);g.scale(-d,1)
+    draw(d<0?'LeftEye':'RightEye',0,1,-.137)
     draw('Brow',0,-33);g.restore()
   }
   draw('Smile',0,37);g.restore()
