@@ -539,7 +539,7 @@ index 68acb41..d0477d3 100644
      if (theSeedType == SEED_CALTROP)
          return TodStringTranslate(_S("Water Caltrop"));
      if (theSeedType == SEED_COCONUT)
-         return _S("Coconut Palm");
+         return TodStringTranslate(_S("Coconut Palm"));
      if (theSeedType == SEED_HONEYDEW)
          return _S("Honeydew Vine");
      if (theSeedType == SEED_SNAP_TRAP)

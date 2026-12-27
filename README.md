@@ -9,7 +9,7 @@
 | 玩正式冒险 | 完成下方「首次构建」，双击根目录的 [Start-Mod.cmd](Start-Mod.cmd)，在主菜单进入「冒险模式」。 |
 | 试玩另一侧的屋顶 | 双击 [Start-DownhillRoof-Test.cmd](current/Start-DownhillRoof-Test.cmd)。左上角依次是甜瓜藤（Honeydew Vine）和滚椰树（Coconut Palm）。种进左三列的空花盆，观察果实越过第四列后加速。 |
 | 试玩菱角 | 双击 [Start-Caltrop-Test.cmd](current/Start-Caltrop-Test.cmd)，看上岸、下岸和水中三株菱角分别向下、向上和向右旋射。水中不需要睡莲。 |
-| 试玩水上滚椰树 | 双击 [Start-LargePool-Test.cmd](current/Start-LargePool-Test.cmd)。把第六张卡种在第二列的睡莲上，观察椰子落水后浮起、漂行和撞击。 |
+| 试玩水上滚椰树 | [大型泳池](current/Start-LargePool-Test.cmd)第六张卡是滚椰树，第二列已有睡莲。[普通泳池](current/Start-Caltrop-Test.cmd)先种第四张睡莲，再种第九张滚椰树。 |
 | 查看滚果美术 | [两株的分件与图集](docs/美术与资源.md#滚果表面)使用浅沟断纹蜜瓜和无孔棕壳椰子，挂果、滚动与水面漂行共用各自的果皮。 |
 | 试竹子迫击炮 | 双击 [Start-GoldenBamboo-Test.cmd](current/Start-GoldenBamboo-Test.cmd)。拿第二张爆竹卡点第 3 行第 2 列的黄金间碧竹，每次装一筒，最多三筒。点本体再点目标格，会优先打出一枚爆竹。空筒持续向目标发笋，右键可取消选点。 |
 | 试玩捕兽草 | 打开 [Start-SnapTrap-Test.cmd](current/Start-SnapTrap-Test.cmd)，观察第一行连续夹咬、第二行长时间束缚铁桶僵尸。 |
@@ -114,6 +114,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 | 继续开发、复测或恢复旧版 | [后续开发](docs/后续开发.md) · [测试与发布](docs/测试与发布.md) · [版本管理](docs/版本管理.md) |
 
 ## 最近更新
+
+- **2026-12-28 · 滚椰树**　白天泳池和雾池都能选滚椰树，[右侧屋顶](current/Start-DownhillRoof-Test.cmd)也保留这张卡。水路上只有潜水僵尸时也会落果。椰子入水后能击中潜在水下的僵尸，撞到第一只目标就会裂开。
 
 - **2026-12-28 · 菱角**　[普通泳池试玩](current/Start-Caltrop-Test.cmd)第一张卡和[大型泳池试玩](current/Start-LargePool-Test.cmd)第七张卡都是菱角。种在水上向右射，种在紧邻水面的草地上朝水池射。菱角的脸随叶尖转向。旋转的果实到场地边缘时折返，去回各能穿透一次。
 
