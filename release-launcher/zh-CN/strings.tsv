@@ -504,7 +504,7 @@ Pick a target before the fuse burns out.	引线点燃后，点击目标格。
 Plant in open water to slow zombies passing through its tile.	直接种在空水格里，减速经过这一格的水中僵尸。
 Click floating notes to collect seven different pitches. Then it attacks in time with the music. Limit one.	点击飘出的音符，集齐七种后随音乐攻击。全场限一株。
 Puts an awake mushroom to sleep, day or night.	无论白天黑夜，都能让清醒的蘑菇入睡。
-Use Sleep Bean, then plant an instant attack in the bubble. Click it or let a zombie bite it to trigger it.	用瞌睡豆催眠，再往泡里装一株爆发植物。点击或被啃咬时触发。
+Starts asleep. Load an instant attack into the bubble. Click or bite to burst. Use Sleep Bean to refill.	种下即入睡，可直接装填爆发植物。破泡后用瞌睡豆再次入睡。点击或被啃咬时触发。
 Fires piercing spores. Tap the cap three times quickly to free its spirit. Each tap costs health.	发射穿透孢子。快速连点三次伞盖释放灵魂，每次点击都会损失耐久。
 Awake, it blocks zombies. Asleep, it fires piercing spores.	醒着时阻挡僵尸，睡着时发射穿透孢子。
 Grow five Sun-Praying Lilies. Upgrade one and consume the rest to double sun made by plants. Limit one.	至少种五株祈阳百合。升级其中一株会消耗其余全部，植物产出的阳光面值翻倍。限一株。
@@ -641,7 +641,7 @@ Plant on a Trellis. Plants already on its platform stay put. Each berry produces
 Upgrade a Trellis without disturbing its tenants. The frame has Wall-nut toughness. Zombies hurt themselves when they bite it.	由普通支架升级，保留台面植物。支架拥有坚果的耐久，僵尸直接啃咬支架时会被刺伤。
 Fires through zombies and hides when they get close. Tap the cap three times quickly to free its spirit. Each tap hurts it and can be fatal. It sleeps when the spirit returns.	发射穿透孢子，僵尸靠近时会躲起来。快速连点三次伞盖可释放灵魂。每次点击都扣耐久，残血时可能把它敲死。灵魂归来后本体会入睡。
 Plant on an awake mushroom to put it to sleep. Coffee Bean wakes it again.	种在清醒的蘑菇身上，让它重新入睡。白天和夜里都能用。想叫醒它，就给它一颗咖啡豆。
-Use Sleep Bean to make a bubble. Load one Cherry Bomb, Jalapeno, Ice-shroom or Doom-shroom. Click the bubble or let a zombie bite it to trigger the plant.	用瞌睡豆让它入睡。泡里能装一株樱桃炸弹、火爆辣椒、寒冰菇或毁灭菇。点击气泡，或等僵尸咬破它，就会触发装进去的植物。
+Starts asleep day or night. Use Sleep Bean for another bubble. Load one Cherry Bomb, Jalapeno, Ice-shroom or Doom-shroom. Click the bubble or let a zombie bite it to trigger the plant.	昼夜种下都在睡觉，破泡后用瞌睡豆再次入睡。泡里能装一株樱桃炸弹、火爆辣椒、寒冰菇或毁灭菇。点击气泡，或等僵尸咬破它，就会触发装进去的植物。
 Plant directly. Click floating notes to fill the seven pitches. Once complete, it fires piercing notes to the lawn music. Limit one.	可直接种植。点击草坪上飘出的音符，收集七种不同的音。集齐后，节庆万寿菊会跟随背景音乐的主旋律发射穿透音符。全场限一株。
 Waits for sun to land, then collects it from its own tile and the eight around it. Each sun keeps its full value.	阳光落稳后，自动收取自身和周围八格内的阳光。每颗阳光按原面值入账。
 Each lily makes sun fall more often and adds value to every new sun from the sky. The first five lilies count.	每株祈阳百合都能让天空更频繁地掉落阳光，还能提高新落下的每颗阳光的面值。最多叠加五株。

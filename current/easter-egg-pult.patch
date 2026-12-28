@@ -11534,7 +11534,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
 +    }
 +    else if (mSeedType == SEED_DREAM_LANTERN)
 +    {
-+        mIsAsleep = false;
++        mIsAsleep = true;
 +        mTargetX = SEED_NONE; // Persisted payload; this seed never uses a lob target.
 +        mTargetY = 0;
 +    }
@@ -19842,7 +19842,7 @@ diff --git a/Lawn/Plant.cpp b/Lawn/Plant.cpp
 +    if (theSeedType == SEED_SLEEP_BEAN)
 +        return TodStringTranslate(_S("Puts an awake mushroom to sleep, day or night."));
 +    if (theSeedType == SEED_DREAM_LANTERN)
-+        return TodStringTranslate(_S("Use Sleep Bean, then plant an instant attack in the bubble. Click it or let a zombie bite it to trigger it."));
++        return TodStringTranslate(_S("Starts asleep. Load an instant attack into the bubble. Click or bite to burst. Use Sleep Bean to refill."));
 +    if (theSeedType == SEED_SCARLET_WAXCAP)
 +        return TodStringTranslate(_S("Fires piercing spores. Tap the cap three times quickly to free its spirit. Each tap costs health."));
 +    if (theSeedType == SEED_DREAMSONG)
@@ -26393,7 +26393,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
 +			return { _S("Fires through zombies and hides when they get close. Tap the cap three times quickly to free its spirit. Each tap hurts it and can be fatal. It sleeps when the spirit returns."),
 +				_S("One knock is polite. Three knocks wake the whole cemetery.") };
 +		case SEED_DREAM_LANTERN:
-+			return { _S("Use Sleep Bean to make a bubble. Load one Cherry Bomb, Jalapeno, Ice-shroom or Doom-shroom. Click the bubble or let a zombie bite it to trigger the plant."),
++			return { _S("Starts asleep day or night. Use Sleep Bean for another bubble. Load one Cherry Bomb, Jalapeno, Ice-shroom or Doom-shroom. Click the bubble or let a zombie bite it to trigger the plant."),
 +				_S("She asked for a quiet wake-up call. Nobody told the Cherry Bomb.") };
 +		case SEED_FESTIVAL_MARIGOLD:
 +			return { _S("Plant directly. Click floating notes to fill the seven pitches. Once complete, it fires piercing notes to the lawn music. Limit one."),

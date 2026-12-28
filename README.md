@@ -7,6 +7,7 @@
 | 看当前版本和旧包区别 | 打开[说明文件](说明文件.md)，核对开发版路线、中文打包范围和本机历史包。 |
 | 接着上次的工作 | 查[待验证事项与设计备选](docs/后续开发.md)，对照[已有测试记录](docs/测试与发布.md)选择复测入口。 |
 | 玩正式冒险 | 完成下方「首次构建」，双击根目录的 [Start-Mod.cmd](Start-Mod.cmd)，在主菜单进入「冒险模式」。 |
+| 试玩梦灯芽 | 打开[梦灯芽试玩](current/Start-DreamLantern-Test.cmd)。白天和夜晚种下时都带空梦泡，可以直接装填。破泡后用瞌睡豆让它再次入睡。 |
 | 试玩蓼树 | 打开[逆风试玩](current/Start-Triplaris-Wind-Test.cmd)或[无风试玩](current/Start-Triplaris-Calm-Test.cmd)，无风时也能看到蓼树直接卷走相邻蒲公英的 8 颗种子。红叶附近卷起一股明显的小气旋时，用空手左键点风轮或树干，即可向右放风。 |
 | 试玩支架落果 | 双击 [Start-Trellis-Fruit-Test.cmd](current/Start-Trellis-Fruit-Test.cmd)，第 2 行甜瓜藤、第 4 行滚椰树已种在支架上。拿前两张卡点这两株右边空支架的上半部可自己试种。 |
 | 试玩另一侧的屋顶 | 双击 [Start-DownhillRoof-Test.cmd](current/Start-DownhillRoof-Test.cmd)。左上角依次是甜瓜藤（Honeydew Vine）和滚椰树（Coconut Palm）。种进左三列的空花盆，观察果实越过第四列后加速。 |
