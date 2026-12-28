@@ -218,14 +218,12 @@ namespace AdventureEditor
         {
             int reward = row.PlantReward;
             if (reward >= 0 && !sources.ContainsKey(reward)) sources.Add(reward, row.Code);
-            if (reward == 125 && !sources.ContainsKey(132)) sources.Add(132, row.Code + " 随棉花开放");
-            if (reward == 123 && !sources.ContainsKey(134)) sources.Add(134, row.Code + " 随蒲公英开放");
 
         }
 
         public Dictionary<int, string> GetEarlierPlantUnlocks(Level target)
         {
-            var sources = new Dictionary<int, string> { { 0, "开局" }, { 128, "6-1 戴夫赠送" }, { 129, "随地刺开放" }, { 130, "随地刺开放" }, { 131, "随大蒜开放" } };
+            var sources = new Dictionary<int, string> { { 0, "开局" }, { 128, "6-1 戴夫赠送" }, { 129, "随地刺开放" }, { 130, "随地刺开放" } };
             foreach (var row in GetRoute())
             {
                 if (row.Custom == target) break;
@@ -237,7 +235,7 @@ namespace AdventureEditor
         public Dictionary<Level, string> GetRewardConflicts()
         {
             var conflicts = new Dictionary<Level, string>();
-            var sources = new Dictionary<int, string> { { 0, "开局" }, { 128, "6-1 戴夫赠送" }, { 129, "随地刺开放" }, { 130, "随地刺开放" }, { 131, "随大蒜开放" } };
+            var sources = new Dictionary<int, string> { { 0, "开局" }, { 128, "6-1 戴夫赠送" }, { 129, "随地刺开放" }, { 130, "随地刺开放" } };
             foreach (var row in GetRoute())
             {
                 string source;

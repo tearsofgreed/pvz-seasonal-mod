@@ -311,7 +311,7 @@ new file mode 100644
 index 0000000..c9cc5f5
 --- /dev/null
 +++ b/Lawn/AdventureEditor.cpp
-@@ -0,0 +1,514 @@
+@@ -0,0 +1,512 @@
 +#include "AdventureEditor.h"
 +#include "ChickZombie.h"
 +#include "CatrinaZombie.h"
@@ -674,8 +674,6 @@ index 0000000..c9cc5f5
 +            for (const auto* level : route)
 +            {
 +                append(level->mUnlock);
-+                if (level->mUnlock == SEED_DANDELION) append(SEED_TRIPLARIS);
-+                if (level->mUnlock == SEED_COTTON) append(SEED_WINDMILL_PALM);
 +                if (level->mUnlock == SEED_MISTLETOE_TRELLIS) append(SEED_THORN_TRELLIS);
 +            }
 +            // Standalone trials have no campaign table. Keep their catalogue in campaign order.
@@ -685,7 +683,7 @@ index 0000000..c9cc5f5
 +                SEED_SLEEP_BEAN, SEED_DREAMSONG, SEED_DREAM_LANTERN, SEED_FESTIVAL_MARIGOLD,
 +                SEED_SUN_PITCHER, SEED_SUN_LILY, SEED_SUN_CORONA, SEED_EASTER_EGG_PULT, SEED_SUN_BOUQUET,
 +                SEED_HALLOWEEN_LANTERN, SEED_WISP_SAPLING, SEED_WATER_GHOST, SEED_GHOSTFIRE,
-+                SEED_CANDLE_KONJAC, SEED_COTTON, SEED_WINDMILL_PALM, SEED_DANDELION, SEED_TRIPLARIS, SEED_ROYAL_WATER_LILY })
++                SEED_CANDLE_KONJAC, SEED_COTTON, SEED_WINDMILL_PALM, SEED_TITAN_ARUM, SEED_DANDELION, SEED_TRIPLARIS, SEED_ROYAL_WATER_LILY })
 +                append(seed);
 +            for (int i = SEED_EASTER_EGG_PULT; i < NUM_SEED_TYPES; ++i) append(static_cast<SeedType>(i));
 +        }
@@ -33237,7 +33235,7 @@ diff --git a/LawnApp.cpp b/LawnApp.cpp
  		return maxPlants;
  	}
  
-@@ -3597,6 +4389,163 @@ int LawnApp::GetSeedsAvailable()
+@@ -3597,6 +4389,158 @@ int LawnApp::GetSeedsAvailable()
  //0x453B20
  bool LawnApp::HasSeedType(SeedType theSeedType)
  {
@@ -33270,13 +33268,10 @@ diff --git a/LawnApp.cpp b/LawnApp.cpp
 +		(theSeedType == SEED_TRIPLARIS || theSeedType == SEED_DANDELION ||
 +		theSeedType == SEED_COTTON || theSeedType == SEED_WINDMILL_PALM))
 +		return true;
-+	if (theSeedType == SEED_TRIPLARIS && HasSeedType(SEED_DANDELION))
++	if (aPreview == WINDMILL_PALM_PREVIEW && (theSeedType == SEED_WINDMILL_PALM || theSeedType == SEED_TITAN_ARUM))
 +		return true;
-+	if (theSeedType == SEED_WINDMILL_PALM && (aPreview == WINDMILL_PALM_PREVIEW || HasSeedType(SEED_COTTON)))
++	if (theSeedType == SEED_TITAN_ARUM && (aPreview == SCENT_WIND_PREVIEW || aPreview == TITAN_ARUM_PREVIEW))
 +		return true;
-+	if (theSeedType == SEED_TITAN_ARUM)
-+		return aPreview == SCENT_WIND_PREVIEW || aPreview == TITAN_ARUM_PREVIEW || HasSeedType(SEED_GARLIC) ||
-+			(mPlayerInfo && mPlayerInfo->HasAdventureGrantedCard(theSeedType));
 +	if (theSeedType == SEED_VENUS_FLYTRAP || theSeedType == SEED_SNAP_TRAP)
 +		return aPreview == SCENT_WIND_PREVIEW || aPreview == TITAN_ARUM_PREVIEW || aPreview == SNAP_TRAP_PREVIEW || aPreview == VENUS_FLYTRAP_PREVIEW || HasSeedType(SEED_SPIKEWEED) ||
 +			(mPlayerInfo && mPlayerInfo->HasAdventureGrantedCard(theSeedType));
@@ -33336,8 +33331,6 @@ diff --git a/LawnApp.cpp b/LawnApp.cpp
 +		return true;
 +	if (aModPlant && UsesModAdventureProfile())
 +		return mPlayerInfo && HasCompletedAdventureReward(*mPlayerInfo, theSeedType);
-+	if (theSeedType == SEED_DANDELION)
-+		return HasSeedType(SEED_CHERRYBOMB);
 +	if (theSeedType == SEED_BEE_ORCHID || theSeedType == SEED_GOLDEN_BAMBOO || theSeedType == SEED_ANTHURIUM_RADAR)
 +		return false;
 +	if (theSeedType == SEED_COTTON)
@@ -33401,7 +33394,7 @@ diff --git a/LawnApp.cpp b/LawnApp.cpp
  	if (IsTrialStageLocked() && theSeedType >= SeedType::SEED_JALAPENO)
  		return false;
  
-@@ -3651,6 +4600,151 @@ bool LawnApp::SeedTypeAvailable(SeedType theSeedType)
+@@ -3651,6 +4595,151 @@ bool LawnApp::SeedTypeAvailable(SeedType theSeedType)
  	return HasSeedType(theSeedType);
  }
  
@@ -33553,7 +33546,7 @@ diff --git a/LawnApp.cpp b/LawnApp.cpp
  //0x453C30
  Reanimation* LawnApp::AddReanimation(float theX, float theY, int theRenderOrder, ReanimationType theReanimationType)
  {
-@@ -3716,6 +4810,13 @@ void LawnApp::RemoveParticle(ParticleSystemID theParticleID)
+@@ -3716,6 +4805,13 @@ void LawnApp::RemoveParticle(ParticleSystemID theParticleID)
  //0x453D20
  bool LawnApp::AdvanceCrazyDaveText()
  {
@@ -33567,7 +33560,7 @@ diff --git a/LawnApp.cpp b/LawnApp.cpp
  	std::string aMessageName = StrFormat("[CRAZY_DAVE_%d]", mCrazyDaveMessageIndex + 1).c_str();
  	if (!TodStringListExists(aMessageName))
  	{
-@@ -3729,6 +4830,9 @@ bool LawnApp::AdvanceCrazyDaveText()
+@@ -3729,6 +4825,9 @@ bool LawnApp::AdvanceCrazyDaveText()
  //0x453DC0
  SexyString LawnApp::GetCrazyDaveText(int theMessageIndex)
  {
@@ -33577,7 +33570,7 @@ diff --git a/LawnApp.cpp b/LawnApp.cpp
  	SexyString aMessage = StrFormat(_S("[CRAZY_DAVE_%d]"), theMessageIndex);
  	aMessage = TodReplaceString(aMessage, _S("{PLAYER_NAME}"), mPlayerInfo->mName);
  	aMessage = TodReplaceString(aMessage, _S("{MONEY}"), GetMoneyString(mPlayerInfo->mCoins));
-@@ -3815,7 +4919,7 @@ bool LawnApp::HasFinishedAdventure()
+@@ -3815,7 +4914,7 @@ bool LawnApp::HasFinishedAdventure()
  //0x454190
  bool LawnApp::IsFirstTimeAdventureMode()
  {
@@ -33586,7 +33579,7 @@ diff --git a/LawnApp.cpp b/LawnApp.cpp
  }
  
  //0x4541B0
-@@ -4312,7 +5416,7 @@ void LawnApp::DrawCrazyDave(Graphics* g)
+@@ -4312,7 +5411,7 @@ void LawnApp::DrawCrazyDave(Graphics* g)
  		TodDrawStringWrapped(g, aBubbleText, aRect, FONT_BRIANNETOD16, Color::Black, DrawStringJustification::DS_ALIGN_CENTER_VERTICAL_MIDDLE);
  		if (clickToContinue)
  		{
@@ -33595,7 +33588,7 @@ diff --git a/LawnApp.cpp b/LawnApp.cpp
  		}
  	}
  
-@@ -4503,7 +5607,6 @@ void LawnApp::EnforceCursor()
+@@ -4503,7 +5602,6 @@ void LawnApp::EnforceCursor()
  	{
  		switch (mCursorNum)
  		{
@@ -33603,7 +33596,7 @@ diff --git a/LawnApp.cpp b/LawnApp.cpp
  			case CURSOR_HAND: newCursor = mSDLHandCursor; break;
  			case CURSOR_DRAGGING: newCursor = mSDLDraggingCursor; break;
  			case CURSOR_TEXT: newCursor = mSDLTextCursor; break;
-@@ -4651,7 +5754,7 @@ SexyString LawnGetCurrentLevelName()
+@@ -4651,7 +5749,7 @@ SexyString LawnGetCurrentLevelName()
  		return _S("Not Playing");
  	}
  
@@ -33612,7 +33605,7 @@ diff --git a/LawnApp.cpp b/LawnApp.cpp
  	{
  		return gLawnApp->GetStageString(gLawnApp->mBoard->mLevel);
  	}
-@@ -4888,4 +5991,4 @@ void LawnApp::DoMoreSettingsDialog()
+@@ -4888,4 +5986,4 @@ void LawnApp::DoMoreSettingsDialog()
  {
  	MoreSettingsDialog* aDialog = new MoreSettingsDialog(this);
  	AddDialog(Dialogs::DIALOG_MORESETTINGS, aDialog);

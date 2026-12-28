@@ -736,7 +736,7 @@ wave	16	0	0	0	0	2	2	2	4	4	4	4	4	16	16	16	23
 wave	20	0	0	0	0	2	2	2	2	4	4	4	4	6	6	2	2	4	16	16	16
 wave	28	1	0	0	0	0	0	2	2	2	2	4	4	4	6	6	0	2	2	4	4	16	16	16	16	16	103	103	32
 board	3	0
-level	10001	55	4	175	4	123	0	10	10	0	1	0	Windswept Rooftop
+level	10001	55	4	175	4	132	0	10	10	0	1	0	Windswept Rooftop
 wave	1	0
 wave	2	0	0
 wave	2	0	2
@@ -748,13 +748,13 @@ wave	5	0	2	2	4	4
 wave	6	0	0	2	2	4	4
 wave	10	1	0	0	0	2	2	2	4	4	4
 board	5	0
-level	10002	55	4	175	0	-1	0	1	0	0	1	0	Roof Wind 11-2 (Placeholder)
+level	10002	55	4	175	4	131	0	1	0	0	1	0	Roof Wind 11-2 (Placeholder)
 wave	1	0
 board	5	0
-level	10003	55	4	175	0	-1	0	1	0	0	1	0	Roof Wind 11-3 (Placeholder)
+level	10003	55	4	175	4	123	0	1	0	0	1	0	Roof Wind 11-3 (Placeholder)
 wave	1	0
 board	5	0
-level	10004	55	4	175	0	-1	0	1	0	0	1	0	Roof Wind 11-4 (Placeholder)
+level	10004	55	4	175	4	134	0	1	0	0	1	0	Roof Wind 11-4 (Placeholder)
 wave	1	0
 board	5	0
 level	10005	55	4	175	0	-1	0	1	0	0	1	0	Roof Wind 11-5 (Placeholder)
