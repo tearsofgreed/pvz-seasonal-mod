@@ -117,7 +117,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 ## 最近更新
 
-- **2026-12-28 · 蓼树**　通关 11-1 后随蒲公英开放，绿底金卡，225 阳光，限一株。逆风时范围 5×5，3 秒蓄满。平时范围 3×3，6 秒蓄满。无风时，气旋内的蒲公英直接脱籽，8 颗一起卷进气旋。叶片旁卷起小气旋后，点击蓼树放出弹药，带来 6 秒顺风。待命时三种弹药合计可存 1200 发，分批向右发射。打开[逆风试玩](current/Start-Triplaris-Wind-Test.cmd)或[无风试玩](current/Start-Triplaris-Calm-Test.cmd)可以直接看完整一轮。
+- **2026-12-28 · 蓼树**　通关 11-1 后随蒲公英开放，绿底金卡，225 阳光，限一株。逆风时范围 5×5，3 秒蓄满。平时范围 3×3，6 秒蓄满。无风时，气旋内的蒲公英直接脱籽，8 颗一起卷进气旋。叶片旁卷起小气旋后，点击蓼树放出弹药，带来 6 秒顺风。期间全场仍挂着气球的僵尸都会被吹走，包括刚进场的。大风天气的关卡不会出现气球僵尸。待命时三种弹药合计可存 1200 发，分批向右发射。打开[逆风试玩](current/Start-Triplaris-Wind-Test.cmd)或[无风试玩](current/Start-Triplaris-Calm-Test.cmd)可以直接看完整一轮。
 
 - **2026-12-28 · [支架落果](current/Start-Trellis-Fruit-Test.cmd)**　甜瓜藤和滚椰树可以种在三种支架上层，攻击本行地面目标。果实从挂点直落，接触地面后才向前滚动。前方支架相连也不会延长落点。[原屋顶试玩](current/Start-DownhillRoof-Test.cmd)保留自选八卡。
 
