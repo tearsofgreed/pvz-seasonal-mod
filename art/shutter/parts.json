@@ -1,0 +1,218 @@
+{
+  "sled": {
+    "file": "beam",
+    "x0": 5,
+    "y0": 68,
+    "x1": 601,
+    "y1": 569,
+    "width": 266,
+    "height": 224
+  },
+  "skull": {
+    "file": "beam",
+    "x0": 648,
+    "y0": 14,
+    "x1": 1240,
+    "y1": 593,
+    "width": 300,
+    "height": 293
+  },
+  "pulley": {
+    "file": "beam",
+    "x0": 664,
+    "y0": 651,
+    "x1": 1212,
+    "y1": 1218,
+    "width": 132,
+    "height": 137
+  },
+  "slat": {
+    "file": "shutter",
+    "x0": 228,
+    "y0": 20,
+    "x1": 401,
+    "y1": 597,
+    "width": 113,
+    "height": 369
+  },
+  "drum": {
+    "file": "shutter",
+    "x0": 802,
+    "y0": 12,
+    "x1": 1080,
+    "y1": 607,
+    "width": 147,
+    "height": 312
+  },
+  "gear": {
+    "file": "shutter",
+    "x0": 39,
+    "y0": 657,
+    "x1": 585,
+    "y1": 1227,
+    "width": 104,
+    "height": 109
+  },
+  "lock": {
+    "file": "shutter",
+    "x0": 635,
+    "y0": 760,
+    "x1": 1235,
+    "y1": 1125,
+    "width": 135,
+    "height": 83
+  },
+  "plantshadow": {
+    "file": "plantshadow",
+    "x0": 17,
+    "y0": 6,
+    "x1": 70,
+    "y1": 29,
+    "width": 58,
+    "height": 28
+  },
+  "steam": {
+    "file": "steam",
+    "x0": 3,
+    "y0": 4,
+    "x1": 654,
+    "y1": 206,
+    "width": 172,
+    "height": 54
+  },
+  "cab": {
+    "file": "pilot",
+    "x0": 19,
+    "y0": 39,
+    "x1": 641,
+    "y1": 572,
+    "width": 385,
+    "height": 330
+  },
+  "coat": {
+    "file": "pilot",
+    "x0": 36,
+    "y0": 672,
+    "x1": 625,
+    "y1": 1213,
+    "width": 128,
+    "height": 118
+  },
+  "inventor": {
+    "file": "inventor",
+    "x0": 44,
+    "y0": 38,
+    "x1": 614,
+    "y1": 599,
+    "width": 212,
+    "height": 209
+  },
+  "rolled": {
+    "file": "inventor",
+    "x0": 770,
+    "y0": 121,
+    "x1": 1107,
+    "y1": 544,
+    "width": 76,
+    "height": 95
+  },
+  "wrist": {
+    "file": "inventor",
+    "x0": 214,
+    "y0": 678,
+    "x1": 412,
+    "y1": 1211,
+    "width": 57,
+    "height": 151
+  },
+  "mitt": {
+    "file": "inventor",
+    "x0": 736,
+    "y0": 702,
+    "x1": 1124,
+    "y1": 1183,
+    "width": 64,
+    "height": 79
+  },
+  "valve": {
+    "file": "valve",
+    "x0": 0,
+    "y0": 0,
+    "x1": 85,
+    "y1": 88,
+    "width": 86,
+    "height": 89
+  },
+  "throttle": {
+    "file": "throttle",
+    "x0": 0,
+    "y0": 0,
+    "x1": 39,
+    "y1": 68,
+    "width": 40,
+    "height": 69
+  },
+  "dial": {
+    "file": "dial",
+    "x0": 0,
+    "y0": 0,
+    "x1": 102,
+    "y1": 104,
+    "width": 103,
+    "height": 105
+  },
+  "needle": {
+    "file": "needle",
+    "x0": 0,
+    "y0": 0,
+    "x1": 19,
+    "y1": 78,
+    "width": 20,
+    "height": 79
+  },
+  "sock": {
+    "file": "sock",
+    "x0": 0,
+    "y0": 0,
+    "x1": 171,
+    "y1": 90,
+    "width": 172,
+    "height": 91
+  },
+  "sail": {
+    "file": "windmill",
+    "x0": 118,
+    "y0": 10,
+    "x1": 534,
+    "y1": 571,
+    "width": 82,
+    "height": 110
+  },
+  "bossCap": {
+    "file": "windmill",
+    "x0": 713,
+    "y0": 62,
+    "x1": 1166,
+    "y1": 525,
+    "width": 83,
+    "height": 85
+  },
+  "race": {
+    "file": "windmill",
+    "x0": 45,
+    "y0": 655,
+    "x1": 577,
+    "y1": 1196,
+    "width": 150,
+    "height": 153
+  },
+  "lightSail": {
+    "file": "windmill",
+    "x0": 745,
+    "y0": 640,
+    "x1": 1163,
+    "y1": 1205,
+    "width": 82,
+    "height": 110
+  }
+}

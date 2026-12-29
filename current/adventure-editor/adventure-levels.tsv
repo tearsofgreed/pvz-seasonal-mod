@@ -766,6 +766,10 @@ board	5	0
 level	10004	55	4	175	4	134	0	1	0	0	1	0	Roof Wind 11-4 (Placeholder)
 wave	1	0
 board	5	0
-level	10005	55	4	175	0	-1	0	1	0	0	1	0	Roof Wind 11-5 (Placeholder)
+level	10005	55	4	350	0	-1	0	5	5	0	1	0	Windmill Siege
 wave	1	0
+wave	2	0	0
+wave	3	0	2	0
+wave	4	0	2	115	0
+wave	1	119
 board	5	0
