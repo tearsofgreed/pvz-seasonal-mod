@@ -43278,7 +43278,7 @@ diff --git a/Lawn/UmbrellaZombie.h b/Lawn/UmbrellaZombie.h
 new file mode 100644
 --- /dev/null
 +++ b/Lawn/UmbrellaZombie.h
-@@ -0,0 +1,204 @@
+@@ -0,0 +1,233 @@
 +#pragma once
 +
 +// The normal zombie owns the walk, bite, lost arm and death tracks. Only the
@@ -43446,20 +43446,33 @@ new file mode 100644
 +
 +        // Keep the native back-to-front order and render only visible tracks.
 +        // Temporary groups belong to this instance for this draw call only.
-+        enum { Grip = 51, Legs, Chest, FreeArm };
++        enum { Grip = 51, BasePose, Chest, Jaw, FaceDetails, FreeArm };
 +        const int farHand = body.FindTrackIndex("Zombie_flaghand");
 +        const int farSleeve = body.FindTrackIndex("Zombie_innerarm_screendoor");
 +        const int firstLeg = body.FindTrackIndex("Zombie_innerleg_upper");
++        const int lastLeg = body.FindTrackIndex("Zombie_outerleg_lower");
++        const int head = body.FindTrackIndex("anim_head1");
 +        const int coat = body.FindTrackIndex("Zombie_body");
++        const int jaw = body.FindTrackIndex("anim_head2");
++        const int hair = body.FindTrackIndex("anim_hair");
++        const int whiskers = body.FindTrackIndex("Zombie_mustache");
++        const int tongue = body.FindTrackIndex("anim_tongue");
 +        const int arm = body.FindTrackIndex("Zombie_outerarm_hand");
 +        const int cuff = body.FindTrackIndex("Zombie_outerarm_lower");
++        const bool steadyJaw = z.mHasHead && !z.mIsEating &&
++            body.mTrackInstances[jaw].mRenderGroup == RENDER_GROUP_NORMAL &&
++            (body.IsAnimPlaying("anim_walk") || body.IsAnimPlaying("anim_walk2"));
 +        const int count = body.mDefinition->mTracks.count;
 +        for (int i = 0; i < count; ++i)
 +        {
 +            auto& group = body.mTrackInstances[i].mRenderGroup;
 +            if (group != RENDER_GROUP_NORMAL) continue;
 +            if (i == farHand || i == farSleeve) group = Grip;
-+            else if (i >= firstLeg && i < coat) group = Legs;
++            // The compiled track order can differ from the source reanim.
++            // The entire face uses the original pose, independent of wind.
++            else if (i == head || (i >= firstLeg && i <= lastLeg)) group = BasePose;
++            else if (i == jaw) group = Jaw;
++            else if (i == hair || i == whiskers || i == tongue) group = FaceDetails;
 +            else if (i >= arm && i <= cuff) group = FreeArm;
 +            else if (i >= coat) group = Chest;
 +        }
@@ -43470,9 +43483,25 @@ new file mode 100644
 +        body.mOverlayMatrix = original * upper;
 +        body.DrawRenderGroup(&g, RENDER_GROUP_NORMAL);
 +        body.mOverlayMatrix = original;
-+        body.DrawRenderGroup(&g, Legs);
++        body.DrawRenderGroup(&g, BasePose);
 +        body.mOverlayMatrix = original * upper;
 +        body.DrawRenderGroup(&g, Chest);
++        body.mOverlayMatrix = original;
++        if (steadyJaw)
++        {
++            // Both stock walk cycles start with the jaw at (8.5, 39.75)
++            // in head space. Cancel only its walk bob, keeping the head pose.
++            const Matrix current = track("anim_head2");
++            if (std::abs(current.m00 * current.m11 - current.m01 * current.m10) > .0001f)
++            {
++                Matrix inverse;
++                SexyMatrix3Inverse(current, inverse);
++                body.mOverlayMatrix = original * track("anim_head1") * Pose(8.5f, 39.75f) * inverse;
++            }
++        }
++        body.DrawRenderGroup(&g, Jaw);
++        body.mOverlayMatrix = original;
++        body.DrawRenderGroup(&g, FaceDetails);
 +        body.mOverlayMatrix = original * upper * balance;
 +        body.DrawRenderGroup(&g, FreeArm);
 +        body.mOverlayMatrix = original;
