@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>一代僵尸 · 原版分件参考库</title>
+<style>
+body{margin:0 auto;padding:24px;max-width:1350px;background:#f5f3ea;color:#233b33;font:15px/1.6 system-ui}
+h1{font-size:26px;margin:0}small{overflow-wrap:anywhere}nav{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
+select,input,button{font:inherit;border:1px solid #bdc8bb;background:white;padding:6px 10px;border-radius:7px}
+button{cursor:pointer;background:#225b4a;color:white}
+main{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:14px}
+a{background:white;border-radius:10px;padding:12px;text-decoration:none;color:inherit;overflow-wrap:anywhere}
+a:hover{outline:2px solid #328564}div{display:grid;place-items:center;height:160px;background:#dae3d9;border-radius:6px;margin-bottom:8px}
+body.dark div{background:#313737}img{max-height:154px;max-width:100%}b{font-size:14px}span{color:#53685f;font-size:13px}
+</style>
+<h1>一代僵尸 · 原版分件参考库</h1>
+先看普通僵尸的头、下颌、躯干、手和鞋，再选同体型、同动作的原型。点击图片查看原图。尺寸为源像素，大图在卡片内缩小。
+<nav>
+<select id="role" aria-label="角色"><option value="">全部角色</option></select>
+<select id="group" aria-label="部位"><option value="">全部部位</option></select>
+<select id="tag" aria-label="材质"><option value="">材质示例</option></select>
+<input type="search" placeholder="搜索角色、部位或文件名" aria-label="搜索">
+<button id="reset">重置筛选</button><button id="dark">明暗切换</button>
+</nav>
+<p aria-live="polite"></p><main></main><small></small>
+<script>
+const {items, sha256} = /*INDEX*/null
+const get = id => document.querySelector(id)
+const role = get('#role'), group = get('#group'), tag = get('#tag'), query = get('input')
+for (const [field, values] of [[role,items.map(x=>x.role)], [group,items.map(x=>x.group)], [tag,items.flatMap(x=>x.tags)]]) {
+  for (const value of new Set(values.sort())) field.add(new Option(value,value))
+}
+const first = ['head','jaw','body','outerarm_hand','outerleg_foot','outerarm_upper','outerleg_upper','flaghand','digger_pickaxe','bucket1']
+const rank = x => first.includes(x.key) ? first.indexOf(x.key) : 100
+items.sort((a,b)=>rank(a)-rank(b))
+function render() {
+  const hits = items.filter(x=>(!role.value || x.role===role.value) && (!group.value || x.group===group.value) &&
+    (!tag.value || x.tags.includes(tag.value)) &&
+    [x.name,x.role,x.group,...x.tags].join(' ').toLowerCase().includes(query.value.trim().toLowerCase()))
+  get('p').textContent = hits.length + ' / ' + items.length + ' 件 · 分类按文件名辅助检索，材质为精选示例，请以原图为准。'
+  get('main').innerHTML = hits.map(x=>{
+    const url = 'png/'+x.key+'.png'
+    return '<a target="_blank" rel="noopener" href="'+url+'"><div><img loading="lazy" src="'+url+'" alt="'+x.key+'"></div><b>'+
+      x.role+' · '+x.group+'</b><br><span>'+x.w+' × '+x.h+'　'+x.tags.join(' / ')+'</span><br><small>'+x.name+'</small></a>'
+  }).join('')
+}
+get('nav').oninput = render
+get('#reset').onclick = ()=>{role.value=group.value=tag.value=query.value='';render()}
+get('#dark').onclick = ()=>document.body.classList.toggle('dark')
+get('small').textContent = '本机 GOTY · main.pak · SHA-256 '+sha256
+render()
+</script>
+</html>
