@@ -30495,7 +30495,11 @@ index 7a332d1..75c0e09 100644
              aZombieImp->mZombiePhase = ZombiePhase::PHASE_IMP_GETTING_THROWN;
  
              aZombieImp->mScaleZombie = mScaleZombie;
-@@ -2559,6 +3419,21 @@ void Zombie::UpdateZombieImp()
+@@ -2549,2 +3409,3 @@
+ {
++    if (Shutter::InTransit(*this)) { Shutter::UpdatePassenger(*this); return; }
+     if (mZombiePhase == ZombiePhase::PHASE_IMP_GETTING_THROWN)
+@@ -2559,6 +3420,21 @@ void Zombie::UpdateZombieImp()
          mAltitude += aDiffY;
          if (mAltitude <= 0.0f)
          {
@@ -30517,7 +30521,7 @@ index 7a332d1..75c0e09 100644
              mAltitude = 0.0f;
              mZombiePhase = ZombiePhase::PHASE_IMP_LANDING;
              PlayZombieReanim("anim_land", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 0, 24.0f);
-@@ -3025,8 +3900,10 @@ void Zombie::UpdateZombieBobsled()
+@@ -3025,8 +3901,10 @@ void Zombie::UpdateZombieBobsled()
          }
      }
  
@@ -30530,7 +30534,7 @@ index 7a332d1..75c0e09 100644
      {
          TakeDamage(6, 8U);
      }
-@@ -3850,9 +4727,12 @@ void Zombie::DropPole()
+@@ -3850,9 +4728,12 @@ void Zombie::DropPole()
  bool Zombie::CanLoseBodyParts()
  {
      return 
@@ -30544,7 +30548,7 @@ index 7a332d1..75c0e09 100644
          mZombieType != ZombieType::ZOMBIE_GARGANTUAR && 
          mZombieType != ZombieType::ZOMBIE_REDEYE_GARGANTUAR && 
          mZombieType != ZombieType::ZOMBIE_BOSS && 
-@@ -3885,6 +4765,14 @@ void Zombie::DropHead(unsigned int theDamageFlags)
+@@ -3885,6 +4766,14 @@ void Zombie::DropHead(unsigned int theDamageFlags)
          UpdateAnimSpeed();
      }
  
@@ -30559,7 +30563,7 @@ index 7a332d1..75c0e09 100644
      mHasHead = false;
      SetupReanimForLostHead();
      if (TestBit(theDamageFlags, DamageFlags::DAMAGE_DOESNT_LEAVE_BODY))
-@@ -4012,7 +4900,7 @@ void Zombie::DropHead(unsigned int theDamageFlags)
+@@ -4012,7 +4901,7 @@ void Zombie::DropHead(unsigned int theDamageFlags)
          {
              aParticle->OverrideImage(nullptr, IMAGE_ZOMBIELADDERHEAD);
          }
@@ -30568,7 +30572,7 @@ index 7a332d1..75c0e09 100644
          {
              aParticle->OverrideImage(nullptr, IMAGE_ZOMBIEIMPHEAD);
          }
-@@ -4122,6 +5010,9 @@ void Zombie::SetupReanimForLostArm(unsigned int theDamageFlags)
+@@ -4122,6 +5011,9 @@ void Zombie::SetupReanimForLostArm(unsigned int theDamageFlags)
  {
      switch (mZombieType)
      {
@@ -30578,7 +30582,7 @@ index 7a332d1..75c0e09 100644
      case ZombieType::ZOMBIE_FOOTBALL:
  #ifdef _HAS_NEW_GIGA_ZOMBIES
      case ZombieType::ZOMBIE_BLACK_FOOTBALL:
-@@ -4174,6 +5065,9 @@ void Zombie::SetupReanimForLostArm(unsigned int theDamageFlags)
+@@ -4174,6 +5066,9 @@ void Zombie::SetupReanimForLostArm(unsigned int theDamageFlags)
              GetTrackPosition("Zombie_football_leftarm_hand", aPosX, aPosY);
              aBodyReanim->SetImageOverride("Zombie_football_leftarm_upper", IMAGE_REANIM_ZOMBIE_FOOTBALL_LEFTARM_UPPER2);
              break;
@@ -30588,7 +30592,7 @@ index 7a332d1..75c0e09 100644
          case ZombieType::ZOMBIE_NEWSPAPER:
              GetTrackPosition("Zombie_paper_leftarm_lower", aPosX, aPosY);
              aBodyReanim->SetImageOverride("Zombie_paper_leftarm_upper", IMAGE_REANIM_ZOMBIE_PAPER_LEFTARM_UPPER2);
-@@ -4187,6 +5081,7 @@ void Zombie::SetupReanimForLostArm(unsigned int theDamageFlags)
+@@ -4187,6 +5082,7 @@ void Zombie::SetupReanimForLostArm(unsigned int theDamageFlags)
              aBodyReanim->SetImageOverride("Zombie_outerarm_upper", IMAGE_REANIM_ZOMBIE_BALLOON_OUTERARM_UPPER2);
              break;
          case ZombieType::ZOMBIE_IMP:
@@ -30596,7 +30600,7 @@ index 7a332d1..75c0e09 100644
              GetTrackPosition("Zombie_outerarm_lower", aPosX, aPosY);
              aBodyReanim->SetImageOverride("Zombie_imp_outerarm_upper", IMAGE_REANIM_ZOMBIE_IMP_ARM1_BONE);
              break;
-@@ -4307,6 +5202,13 @@ void Zombie::SetupReanimForLostArm(unsigned int theDamageFlags)
+@@ -4307,6 +5203,13 @@ void Zombie::SetupReanimForLostArm(unsigned int theDamageFlags)
              case ZombieType::ZOMBIE_SNORKEL:
                  aParticle->OverrideImage(nullptr, IMAGE_ZOMBIESNORKLEARM);
                  break;
@@ -30610,7 +30614,7 @@ index 7a332d1..75c0e09 100644
              case ZombieType::ZOMBIE_FOOTBALL:
                  aParticle->OverrideImage(nullptr, IMAGE_REANIM_ZOMBIE_FOOTBALL_LEFTARM_HAND);
                  break;
-@@ -4337,6 +5239,7 @@ void Zombie::SetupReanimForLostArm(unsigned int theDamageFlags)
+@@ -4337,6 +5240,7 @@ void Zombie::SetupReanimForLostArm(unsigned int theDamageFlags)
                  aParticle->OverrideImage(nullptr, IMAGE_REANIM_ZOMBIE_BOBSLED_OUTERARM_HAND);
                  break;
              case ZombieType::ZOMBIE_IMP:
@@ -30618,7 +30622,7 @@ index 7a332d1..75c0e09 100644
                  aParticle->OverrideImage(nullptr, IMAGE_REANIM_ZOMBIE_IMP_ARM2);
                  break;
              case ZombieType::ZOMBIE_YETI:
-@@ -4384,6 +5287,13 @@ void Zombie::DropArm(unsigned int theDamageFlags)
+@@ -4384,6 +5288,13 @@ void Zombie::DropArm(unsigned int theDamageFlags)
      }
  
      mHasArm = false;
@@ -30632,7 +30636,7 @@ index 7a332d1..75c0e09 100644
      SetupReanimForLostArm(theDamageFlags);
      mApp->PlayFoley(FoleyType::FOLEY_LIMBS_POP);
  }
-@@ -4399,6 +5309,7 @@ void Zombie::UpdateDamageStates(unsigned int theDamageFlags)
+@@ -4399,6 +5310,7 @@ void Zombie::UpdateDamageStates(unsigned int theDamageFlags)
          DropArm(theDamageFlags);
      }
  
@@ -30640,7 +30644,7 @@ index 7a332d1..75c0e09 100644
      if (mHasHead && mBodyHealth < mBodyMaxHealth / 3)
      {
          DropHead(theDamageFlags);
-@@ -4421,10 +5332,10 @@ void Zombie::UpdateDamageStates(unsigned int theDamageFlags)
+@@ -4421,10 +5333,10 @@ void Zombie::UpdateDamageStates(unsigned int theDamageFlags)
  float Zombie::ZombieTargetLeadX(float theTime)
  {
      float aSpeed = mVelX;
@@ -30655,7 +30659,7 @@ index 7a332d1..75c0e09 100644
      if (IsWalkingBackwards())
      {
          aSpeed = -aSpeed;
-@@ -4443,10 +5354,21 @@ float Zombie::ZombieTargetLeadX(float theTime)
+@@ -4443,10 +5355,21 @@ float Zombie::ZombieTargetLeadX(float theTime)
  //0x52A610
  bool Zombie::ZombieNotWalking()
  {
@@ -30678,7 +30682,7 @@ index 7a332d1..75c0e09 100644
  
      if (mZombiePhase == ZombiePhase::PHASE_JACK_IN_THE_BOX_POPPING || 
          mZombiePhase == ZombiePhase::PHASE_NEWSPAPER_MADDENING ||
-@@ -4550,7 +5472,7 @@ void Zombie::UpdateZamboni()
+@@ -4550,7 +5473,7 @@ void Zombie::UpdateZamboni()
  {
      if (mPosX > 400.0f && !mFlatTires)
      {
@@ -30687,7 +30691,7 @@ index 7a332d1..75c0e09 100644
      }
      else if (mFlatTires && mVelX > 0.0005f)
      {
-@@ -4572,6 +5494,8 @@ void Zombie::UpdateZamboni()
+@@ -4572,6 +5495,8 @@ void Zombie::UpdateZamboni()
      }
      if (anIceX < 800)
      {
@@ -30696,7 +30700,7 @@ index 7a332d1..75c0e09 100644
          mBoard->mIceTimer[mRow] = 3000;
          if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_BOBSLED_BONANZA)
          {
-@@ -4635,7 +5559,7 @@ void Zombie::UpdateLadder()
+@@ -4635,7 +5560,7 @@ void Zombie::UpdateLadder()
  //0x52AA40
  void Zombie::UpdateZombieWalking()
  {
@@ -30705,7 +30709,7 @@ index 7a332d1..75c0e09 100644
          return;
  
      Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
-@@ -4653,7 +5577,7 @@ void Zombie::UpdateZombieWalking()
+@@ -4653,7 +5578,7 @@ void Zombie::UpdateZombieWalking()
          {
              aPosOffsetX += 35.0f;
          }
@@ -30714,7 +30718,7 @@ index 7a332d1..75c0e09 100644
          {
              aDestY += 15.0f;
          }
-@@ -4682,34 +5606,35 @@ void Zombie::UpdateZombieWalking()
+@@ -4682,34 +5607,35 @@ void Zombie::UpdateZombieWalking()
          if (mBoard->mCutScene->mCutsceneTime < 1500) return;
      }
  
@@ -30763,7 +30767,7 @@ index 7a332d1..75c0e09 100644
          }
  
          if (mZombieType == ZombieType::ZOMBIE_DANCER || mZombieType == ZombieType::ZOMBIE_BACKUP_DANCER)
-@@ -4811,11 +5736,7 @@ void Zombie::UpdateZombieWalking()
+@@ -4811,11 +5737,7 @@ void Zombie::UpdateZombieWalking()
  
          if (doWalk)
          {
@@ -30776,7 +30780,7 @@ index 7a332d1..75c0e09 100644
  
              if (IsWalkingBackwards())
              {
-@@ -4832,7 +5753,7 @@ void Zombie::UpdateZombieWalking()
+@@ -4832,7 +5754,7 @@ void Zombie::UpdateZombieWalking()
  
  Plant* Zombie::IsStandingOnSpikeweed()
  {
@@ -30785,7 +30789,7 @@ index 7a332d1..75c0e09 100644
          return nullptr;
  
      Rect aZombieRect = GetZombieRect();
-@@ -4855,7 +5776,7 @@ Plant* Zombie::IsStandingOnSpikeweed()
+@@ -4855,7 +5777,7 @@ Plant* Zombie::IsStandingOnSpikeweed()
  
  void Zombie::CheckForZombieStep()
  {
@@ -30794,7 +30798,7 @@ index 7a332d1..75c0e09 100644
      {
          CheckSquish(ZombieAttackType::ATTACKTYPE_DRIVE_OVER);
      }
-@@ -4868,6 +5789,12 @@ void Zombie::UpdateZombiePosition()
+@@ -4868,6 +5790,12 @@ void Zombie::UpdateZombiePosition()
          mZombiePhase == ZombiePhase::PHASE_RISING_FROM_GRAVE || mZombieHeight == ZombieHeight::HEIGHT_ZOMBIQUARIUM)
          return;
  
@@ -30808,7 +30812,7 @@ index 7a332d1..75c0e09 100644
 -    UpdateZombieWalking();
      CheckForZombieStep();
  
-@@ -4919,7 +5846,25 @@ void Zombie::UpdateBurn()
+@@ -4919,7 +5847,25 @@ void Zombie::UpdateBurn()
  //0x52AE60
  void Zombie::Update()
  {
@@ -30834,7 +30838,7 @@ index 7a332d1..75c0e09 100644
 +    EggBoat::Tick(*this);
 +    UmbrellaZombie::Tick(*this);
      bool doUpdate = false;
-@@ -4936,6 +5881,11 @@ void Zombie::Update()
+@@ -4936,6 +5882,11 @@ void Zombie::Update()
          doUpdate = true;
      }
  
@@ -30846,7 +30850,7 @@ index 7a332d1..75c0e09 100644
      if (doUpdate)
      {
          if (mZombiePhase == ZombiePhase::PHASE_ZOMBIE_BURNED)
-@@ -4949,7 +5899,8 @@ void Zombie::Update()
+@@ -4949,7 +5900,8 @@ void Zombie::Update()
          else if (mZombiePhase == ZombiePhase::PHASE_ZOMBIE_DYING)
          {
              UpdateDeath();
@@ -30856,7 +30860,7 @@ index 7a332d1..75c0e09 100644
          }
          else
          {
-@@ -4972,6 +5923,8 @@ void Zombie::Update()
+@@ -4972,6 +5924,8 @@ void Zombie::Update()
                 // if (mBoard->mCutScene->ShowZombieWalking())
                  {
                      UpdateZombieChimney();
@@ -30865,7 +30869,7 @@ index 7a332d1..75c0e09 100644
                      UpdateZombieWalking();
                      
                  }
-@@ -5062,6 +6015,17 @@ void Zombie::UpdateClimbingLadder()
+@@ -5062,6 +6016,17 @@ void Zombie::UpdateClimbingLadder()
  //0x52B110
  void Zombie::UpdateActions()
  {
@@ -30883,7 +30887,7 @@ index 7a332d1..75c0e09 100644
      if (mZombieHeight == ZombieHeight::HEIGHT_UP_LADDER)
      {
          UpdateClimbingLadder();
-@@ -5091,7 +6055,7 @@ void Zombie::UpdateActions()
+@@ -5091,7 +6056,7 @@ void Zombie::UpdateActions()
      {
          UpdateZombiePolevaulter();
      }
@@ -30892,7 +30896,7 @@ index 7a332d1..75c0e09 100644
      {
          UpdateZombieCatapult();
      }
-@@ -5107,6 +6071,30 @@ void Zombie::UpdateActions()
+@@ -5107,6 +6072,30 @@ void Zombie::UpdateActions()
      {
          UpdateZombieFlyer();
      }
@@ -30923,7 +30927,7 @@ index 7a332d1..75c0e09 100644
      if (mZombieType == ZombieType::ZOMBIE_NEWSPAPER)
      {
          UpdateZombieNewspaper();
-@@ -5238,7 +6226,7 @@ void Zombie::CheckForBoardEdge()
+@@ -5238,7 +6227,7 @@ void Zombie::CheckForBoardEdge()
      {
          aEdgeX = -150;
      }
@@ -30932,7 +30936,7 @@ index 7a332d1..75c0e09 100644
  #ifdef _HAS_NEW_GIGA_ZOMBIES
          || mZombieType == ZombieType::ZOMBIE_BLACK_FOOTBALL
  #endif
-@@ -5340,7 +6328,7 @@ void Zombie::UpdatePlaying()
+@@ -5340,7 +6329,7 @@ void Zombie::UpdatePlaying()
          if (mYampolineCounter >= 30  && mYampolineCounter <= 40 && !IsWalkingBackwards())
          {
              Plant* aPlant = FindPlantTarget(ZombieAttackType::ATTACKTYPE_VAULT);
@@ -30941,7 +30945,7 @@ index 7a332d1..75c0e09 100644
              {
                  mApp->PlayFoley(FoleyType::FOLEY_BONK);
                  mYampolineCounter = 0;
-@@ -5365,18 +6353,28 @@ void Zombie::UpdatePlaying()
+@@ -5365,18 +6354,28 @@ void Zombie::UpdatePlaying()
          return;
      }
  
@@ -30962,7 +30966,8 @@ index 7a332d1..75c0e09 100644
 +        if (mZombieType == ZOMBIE_REINDEER)
 +            UpdateReindeerAction();
 +        float beforeWalk = mPosX;
-         UpdateZombiePosition();
++        if (!Shutter::InTransit(*this)) UpdateZombiePosition();
+-        UpdateZombiePosition();
 +        if (mBoard->mLevel == PeaTrip::Level) mBoard->mTrip.SlowWalk(*this,beforeWalk);
          CheckIfPreyCaught();
          CheckForPool();
@@ -30972,7 +30977,7 @@ index 7a332d1..75c0e09 100644
          CheckForBoardEdge();
      }
  
-@@ -5388,7 +6386,7 @@ void Zombie::UpdatePlaying()
+@@ -5388,7 +6387,7 @@ void Zombie::UpdatePlaying()
      if (!IsDeadOrDying() && mFromWave != Zombie::ZOMBIE_WAVE_WINNER)
      {
          bool isDying = !mHasHead;
@@ -30981,7 +30986,7 @@ index 7a332d1..75c0e09 100644
          {
              if (mBodyHealth < 200)
              {
-@@ -5468,6 +6466,15 @@ void Zombie::ShowYuckyFace(bool theShow)
+@@ -5468,6 +6467,15 @@ void Zombie::ShowYuckyFace(bool theShow)
  }
  
  //0x52B6A0
@@ -30997,7 +31002,7 @@ index 7a332d1..75c0e09 100644
  void Zombie::UpdateYuckyFace()
  {
      mYuckyFaceCounter++;
-@@ -5568,30 +6575,25 @@ void Zombie::AnimateChewSound()
+@@ -5568,30 +6576,25 @@ void Zombie::AnimateChewSound()
      {
          if (aPlant->mSeedType == SeedType::SEED_HYPNOSHROOM && !aPlant->mIsAsleep)
          {
@@ -31038,7 +31043,7 @@ index 7a332d1..75c0e09 100644
                  aPlant->mSeedType == SeedType::SEED_EXPLODE_O_NUT || aPlant->mSeedType == SeedType::SEED_GIANT_WALLNUT)
              {
                  mApp->PlayFoley(FoleyType::FOLEY_CHOMP_SOFT);
-@@ -5634,7 +6636,7 @@ void Zombie::AnimateChewEffect()
+@@ -5634,7 +6637,7 @@ void Zombie::AnimateChewEffect()
      Plant* aPlant = FindPlantTarget(ZombieAttackType::ATTACKTYPE_CHEW);
      if (aPlant)
      {
@@ -31047,7 +31052,7 @@ index 7a332d1..75c0e09 100644
          {
              if (mIsAllergicToNuts)
              {
-@@ -5666,7 +6668,7 @@ void Zombie::AnimateChewEffect()
+@@ -5666,7 +6669,7 @@ void Zombie::AnimateChewEffect()
              {
                  aPosY += 47.0f;
              }
@@ -31056,7 +31061,7 @@ index 7a332d1..75c0e09 100644
              {
                  aPosX += 24.0f;
                  aPosY += 40.0f;
-@@ -5701,7 +6703,7 @@ void Zombie::AnimateChewEffect()
+@@ -5701,7 +6704,7 @@ void Zombie::AnimateChewEffect()
              {
                  aPosY += 47.0f;
              }
@@ -31065,7 +31070,7 @@ index 7a332d1..75c0e09 100644
              {
                  aPosX += 24.0f;
                  aPosY += 40.0f;
-@@ -5752,6 +6754,55 @@ void Zombie::AnimateChewEffect()
+@@ -5752,6 +6755,55 @@ void Zombie::AnimateChewEffect()
  //0x52BCA0
  void Zombie::Animate()
  {
@@ -31121,7 +31126,7 @@ index 7a332d1..75c0e09 100644
      mPrevFrame = mFrame;
      if (mZombiePhase == ZombiePhase::PHASE_JACK_IN_THE_BOX_POPPING || 
          mZombiePhase == ZombiePhase::PHASE_NEWSPAPER_MADDENING || 
-@@ -5806,7 +6857,7 @@ void Zombie::Animate()
+@@ -5806,7 +6858,7 @@ void Zombie::Animate()
                  aLeftHandTime = 0.33f;
                  aRightHandTime = 0.83f;
              }
@@ -31130,7 +31135,7 @@ index 7a332d1..75c0e09 100644
              {
                  aLeftHandTime = 0.33f;
                  aRightHandTime = 0.79f;
-@@ -5931,7 +6982,15 @@ bool Zombie::IsWalkingBackwards()
+@@ -5931,7 +6983,15 @@ bool Zombie::IsWalkingBackwards()
          return false;
      }
  
@@ -31147,7 +31152,7 @@ index 7a332d1..75c0e09 100644
  }
  
  //0x52BF60
-@@ -5963,12 +7022,12 @@ void Zombie::DrawZombiePart(Graphics* g, Image* theImage, int theFrame, int theR
+@@ -5963,12 +7023,12 @@ void Zombie::DrawZombiePart(Graphics* g, Image* theImage, int theFrame, int theR
          aDrawHeight = ClampFloat(aCelHeight - theDrawPos.mClipHeight, 0.0f, aCelHeight);
      }
  
@@ -31164,7 +31169,7 @@ index 7a332d1..75c0e09 100644
      }
  
      bool aMirror = false;
-@@ -5997,7 +7056,7 @@ void Zombie::DrawZombiePart(Graphics* g, Image* theImage, int theFrame, int theR
+@@ -5997,7 +7057,7 @@ void Zombie::DrawZombiePart(Graphics* g, Image* theImage, int theFrame, int theR
          }
  
          g->SetColorizeImages(true);
@@ -31173,7 +31178,7 @@ index 7a332d1..75c0e09 100644
          g->DrawImageMirror(theImage, aDestRect, aSrcRect, aMirror);
      }
      else if (mMindControlled)
-@@ -6006,7 +7065,7 @@ void Zombie::DrawZombiePart(Graphics* g, Image* theImage, int theFrame, int theR
+@@ -6006,7 +7066,7 @@ void Zombie::DrawZombiePart(Graphics* g, Image* theImage, int theFrame, int theR
          g->SetColorizeImages(true);
          Color aMincontrolledColor = ZOMBIE_MINDCONTROLLED_COLOR;
          aMincontrolledColor.mAlpha = anAlpha;
@@ -31182,7 +31187,7 @@ index 7a332d1..75c0e09 100644
          g->DrawImageMirror(theImage, aDestRect, aSrcRect, aMirror);
  
          g->SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
-@@ -6016,7 +7075,7 @@ void Zombie::DrawZombiePart(Graphics* g, Image* theImage, int theFrame, int theR
+@@ -6016,7 +7076,7 @@ void Zombie::DrawZombiePart(Graphics* g, Image* theImage, int theFrame, int theR
      else if (mChilledCounter > 0 || mIceTrapCounter > 0)
      {
          g->SetColorizeImages(true);
@@ -31191,7 +31196,7 @@ index 7a332d1..75c0e09 100644
          g->DrawImageMirror(theImage, aDestRect, aSrcRect, aMirror);
  
          g->SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
-@@ -6033,7 +7092,7 @@ void Zombie::DrawZombiePart(Graphics* g, Image* theImage, int theFrame, int theR
+@@ -6033,7 +7093,7 @@ void Zombie::DrawZombiePart(Graphics* g, Image* theImage, int theFrame, int theR
          g->SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
          g->SetColorizeImages(true);
          int aGrayness = mJustGotShotCounter * 10;
@@ -31200,7 +31205,7 @@ index 7a332d1..75c0e09 100644
          g->DrawImageMirror(theImage, aDestRect, aSrcRect, aMirror);
          g->SetDrawMode(Graphics::DRAWMODE_NORMAL);
      }
-@@ -6117,7 +7176,7 @@ void Zombie::UpdateReanim()
+@@ -6117,7 +7177,7 @@ void Zombie::UpdateReanim()
      if (aBodyReanim == nullptr || aBodyReanim->mDead)
          return;
  
@@ -31209,7 +31214,7 @@ index 7a332d1..75c0e09 100644
      {
          if (GetBodyDamageIndex() == 2 || mZombiePhase == ZombiePhase::PHASE_ZOMBIE_DYING)
          {
-@@ -6142,7 +7201,7 @@ void Zombie::UpdateReanim()
+@@ -6142,7 +7202,7 @@ void Zombie::UpdateReanim()
      GetDrawPos(aDrawPos);
      float anOffsetX = aDrawPos.mImageOffsetX + 15.0f;
      float anOffsetY = aDrawPos.mImageOffsetY + aDrawPos.mBodyY - 28.0f + 20.0f;
@@ -31218,7 +31223,7 @@ index 7a332d1..75c0e09 100644
      {
          if (mZombiePhase == ZombiePhase::PHASE_ZOMBIE_DYING || mZombiePhase == ZombiePhase::PHASE_ZAMBONI_FLAT)
          {
-@@ -6230,7 +7289,13 @@ void Zombie::UpdateReanim()
+@@ -6230,7 +7290,13 @@ void Zombie::UpdateReanim()
          aBodyReanim->mOverlayMatrix = aOverlayMatrix;
      }
  
@@ -31232,7 +31237,7 @@ index 7a332d1..75c0e09 100644
      aBodyReanim->PropogateColorToAttachments();
  }
  
-@@ -6314,24 +7379,26 @@ void Zombie::DrawBobsledReanim(Graphics* g, const ZombieDrawPosition& theDrawPos
+@@ -6314,24 +7380,26 @@ void Zombie::DrawBobsledReanim(Graphics* g, const ZombieDrawPosition& theDrawPos
  
      float aOffsetX = aZombieLeader->mPosX + theDrawPos.mImageOffsetX - mPosX - 76.0f;
      float aOffsetY = 15.0f;
@@ -31265,7 +31270,7 @@ index 7a332d1..75c0e09 100644
     
      Image* aImage;
      if (aBobsledDamageStatus == 0)
-@@ -6354,7 +7421,7 @@ void Zombie::DrawBobsledReanim(Graphics* g, const ZombieDrawPosition& theDrawPos
+@@ -6354,7 +7422,7 @@ void Zombie::DrawBobsledReanim(Graphics* g, const ZombieDrawPosition& theDrawPos
      if (mZombiePhase == ZombiePhase::PHASE_ZOMBIE_BURNED)
      {
          g->SetColorizeImages(true);
@@ -31274,7 +31279,7 @@ index 7a332d1..75c0e09 100644
      }
  
      if (aDrawBack && aBobsledDamageStatus != 3)
-@@ -6371,7 +7438,7 @@ void Zombie::DrawBobsledReanim(Graphics* g, const ZombieDrawPosition& theDrawPos
+@@ -6371,7 +7439,7 @@ void Zombie::DrawBobsledReanim(Graphics* g, const ZombieDrawPosition& theDrawPos
          g->SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
          g->SetColorizeImages(true);
          int aGrayness = aZombieLeader->mHelmetJustGotShotCounter * 10;
@@ -31283,7 +31288,7 @@ index 7a332d1..75c0e09 100644
  
          if (aDrawBack && aBobsledDamageStatus != 3)
          {
-@@ -6417,7 +7484,7 @@ void Zombie::DrawBungeeReanim(Graphics* g, const ZombieDrawPosition& theDrawPos)
+@@ -6417,7 +7485,7 @@ void Zombie::DrawBungeeReanim(Graphics* g, const ZombieDrawPosition& theDrawPos)
              g->mTransY += 30.0f - mAltitude;
              if (mZombiePhase == ZombiePhase::PHASE_BUNGEE_RISING)
              {
@@ -31292,7 +31297,7 @@ index 7a332d1..75c0e09 100644
                  {
                      g->mTransY -= 34.0f;
                  }
-@@ -6587,6 +7654,12 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
+@@ -6587,6 +7655,12 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
          aEnableExtraAdditiveDraw = true;
      }*/
  
@@ -31305,7 +31310,7 @@ index 7a332d1..75c0e09 100644
      if (mJustGotShotCounter > 0 && !IsBobsledTeamWithSled())
      {
          int aGrayness = mJustGotShotCounter * 10;
-@@ -6596,10 +7669,53 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
+@@ -6596,10 +7670,53 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
          aEnableExtraAdditiveDraw = true;
      }
  
@@ -31359,7 +31364,7 @@ index 7a332d1..75c0e09 100644
      if (mZombieType == ZombieType::ZOMBIE_BOBSLED)
      {
          DrawBobsledReanim(g, theDrawPos, true);
-@@ -6614,11 +7730,37 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
+@@ -6614,11 +7731,37 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
      {
          DrawDancerReanim(g);
      }
@@ -31397,7 +31402,7 @@ index 7a332d1..75c0e09 100644
      if (mHelmType != HelmType::HELMTYPE_NONE && mHelmType != HelmType::HELMTYPE_WALLNUT && mHelmType != HelmType::HELMTYPE_TALLNUT)
      {
          if (mMindControlled)
-@@ -6660,6 +7802,7 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
+@@ -6660,6 +7803,7 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
              aHelmetHitOffset = TodAnimateCurveFloat(12, 0, mHelmetRecoilCounter, 3.0f, 0.0f, TodCurves::CURVE_LINEAR);
          }
          g->mTransX += aHelmetHitOffset;
@@ -31405,7 +31410,7 @@ index 7a332d1..75c0e09 100644
          aBodyReanim->DrawRenderGroup(g, RENDER_GROUP_HELMET);
          g->PopState();
      }
-@@ -6715,6 +7858,7 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
+@@ -6715,6 +7859,7 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
  
          g->PushState();
          g->mTransX += aShieldHitOffset;
@@ -31413,7 +31418,7 @@ index 7a332d1..75c0e09 100644
          aBodyReanim->DrawRenderGroup(g, RENDER_GROUP_SHIELD);
          g->PopState();
      }
-@@ -6851,6 +7995,7 @@ void Zombie::DrawBungeeCord(Graphics* g, int theOffsetX, int theOffsetY)
+@@ -6851,6 +7996,7 @@ void Zombie::DrawBungeeCord(Graphics* g, int theOffsetX, int theOffsetY)
          g->mColor = ColorAdd(aHighlightColor, g->mColor);
      }
  
@@ -31421,7 +31426,7 @@ index 7a332d1..75c0e09 100644
      for (float y = aPosY - aCordCelHeight; y > -aCordCelHeight - mApp->mDDInterface->mWideScreenOffsetY; y -= aCordCelHeight)
      {
          TodDrawImageScaledF(g, IMAGE_BUNGEECORD, theOffsetX + 61.0f - 4.0f / mScaleZombie, y - mPosY + 1, mScaleZombie, mScaleZombie);
-@@ -6952,6 +8097,7 @@ void Zombie::GetDrawPos(ZombieDrawPosition& theDrawPos)
+@@ -6952,6 +8098,7 @@ void Zombie::GetDrawPos(ZombieDrawPosition& theDrawPos)
      case ZombieType::ZOMBIE_YETI:
          theDrawPos.mImageOffsetY -= 20.0f;
          break;
@@ -31429,7 +31434,7 @@ index 7a332d1..75c0e09 100644
      case ZombieType::ZOMBIE_CATAPULT:
          theDrawPos.mImageOffsetX -= 25.0f;
          theDrawPos.mImageOffsetY -= 18.0f;
-@@ -7144,7 +8290,8 @@ void Zombie::GetDrawPos(ZombieDrawPosition& theDrawPos)
+@@ -7144,7 +8291,8 @@ void Zombie::GetDrawPos(ZombieDrawPosition& theDrawPos)
      }
      else
      {
@@ -31439,7 +31444,7 @@ index 7a332d1..75c0e09 100644
          theDrawPos.mClipHeight = CLIP_HEIGHT_OFF;
      }
  }
-@@ -7218,6 +8365,7 @@ void Zombie::DrawIceTrap(Graphics* g, const ZombieDrawPosition& theDrawPos, bool
+@@ -7218,6 +8366,7 @@ void Zombie::DrawIceTrap(Graphics* g, const ZombieDrawPosition& theDrawPos, bool
      case ZombieType::ZOMBIE_DIGGER:
          aOffsetX -= 27.0f;
          break;
@@ -31447,7 +31452,7 @@ index 7a332d1..75c0e09 100644
      case ZombieType::ZOMBIE_CATAPULT:
          aOffsetX += 32.0f;
          break;
-@@ -7236,11 +8384,18 @@ void Zombie::DrawButter(Graphics* g, const ZombieDrawPosition& theDrawPos)
+@@ -7236,11 +8385,18 @@ void Zombie::DrawButter(Graphics* g, const ZombieDrawPosition& theDrawPos)
      float aOffsetX = mPosX + theDrawPos.mImageOffsetX + theDrawPos.mHeadX + 11.0f;
      float aOffsetY = mPosY + theDrawPos.mImageOffsetY + theDrawPos.mHeadY + theDrawPos.mBodyY + 21.0f;
      float aScale = 1.0f;
@@ -31468,11 +31473,12 @@ index 7a332d1..75c0e09 100644
      {
          GetTrackPosition("Zombie_catapult_driver_head", aOffsetX, aOffsetY);
      }
-@@ -7288,6 +8443,18 @@ void Zombie::DrawButter(Graphics* g, const ZombieDrawPosition& theDrawPos)
+@@ -7288,6 +8444,19 @@ void Zombie::DrawButter(Graphics* g, const ZombieDrawPosition& theDrawPos)
  //0x52E2E0
  void Zombie::Draw(Graphics* g)
  {
 +    if (mZombieType == ZOMBIE_SHUTTER) { Shutter::Render(*this, *g); return; }
++    if (Shutter::InTransit(*this)) { Shutter::DrawPassenger(*this, *g); return; }
 +    HouseTeam::View teamView(*this, g);
 +    if (Halloween::Draw(*this,g)) return;
 +    if (mZombieType == ZOMBIE_RABBIT_LORD) { RabbitLord::Draw(*this,g); return; }
@@ -31487,7 +31493,7 @@ index 7a332d1..75c0e09 100644
      if (mZombieHeight == ZombieHeight::HEIGHT_GETTING_BUNGEE_DROPPED)
          return;
  
-@@ -7301,7 +8468,7 @@ void Zombie::Draw(Graphics* g)
+@@ -7301,7 +8470,7 @@ void Zombie::Draw(Graphics* g)
      {
          DrawIceTrap(g, aDrawPos, false);
      }
@@ -31496,7 +31502,7 @@ index 7a332d1..75c0e09 100644
      {
          if (mBodyReanimID != ReanimationID::REANIMATIONID_NULL)
          {
-@@ -7311,6 +8478,8 @@ void Zombie::Draw(Graphics* g)
+@@ -7311,6 +8480,8 @@ void Zombie::Draw(Graphics* g)
          {
              DrawZombie(g, aDrawPos);
          }
@@ -31505,7 +31511,7 @@ index 7a332d1..75c0e09 100644
      }
      if (mIceTrapCounter > 0)
      {
-@@ -7351,7 +8520,7 @@ void Zombie::Draw(Graphics* g)
+@@ -7351,7 +8522,7 @@ void Zombie::Draw(Graphics* g)
  #endif
              || mZombieType == ZombieType::ZOMBIE_DANCER ? -30 : -15) - mAltitude + (int)((1.0f - aScale) * 120);
          int HEALTH_POSX = IsWalkingBackwards() ? -25 + 80 : 25;
@@ -31514,7 +31520,7 @@ index 7a332d1..75c0e09 100644
          if (mZombieType == ZombieType::ZOMBIE_GARGANTUAR || mZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR) HEALTH_POSY -= 60;
          if (mInPool && mZombieType == ZombieType::ZOMBIE_SNORKEL)
          {
-@@ -7440,14 +8609,54 @@ void Zombie::Draw(Graphics* g)
+@@ -7440,14 +8611,54 @@ void Zombie::Draw(Graphics* g)
  }
  
  //0x52E4C0
@@ -31569,7 +31575,7 @@ index 7a332d1..75c0e09 100644
  #ifdef _HAS_BLOOM_AND_DOOM_CONTENTS
      if (thePlant->mSeedType == SeedType::SEED_STINGER)
          return false;
-@@ -7459,10 +8668,15 @@ bool Zombie::CanTargetPlant(Plant* thePlant, ZombieAttackType theAttackType)
+@@ -7459,10 +8670,15 @@ bool Zombie::CanTargetPlant(Plant* thePlant, ZombieAttackType theAttackType)
      if (!mInPool && !IsFlying() && mBoard->IsPoolSquare(thePlant->mPlantCol, thePlant->mRow))
          return false;
  
@@ -31587,7 +31593,7 @@ index 7a332d1..75c0e09 100644
 +    if (thePlant->mSeedType == SEED_COCKLEBUR || thePlant->IsSpiky()
 -    if (thePlant->IsSpiky() 
  #ifdef _HAS_BLOOM_AND_DOOM_CONTENTS
-@@ -7473,8 +8687,8 @@ bool Zombie::CanTargetPlant(Plant* thePlant, ZombieAttackType theAttackType)
+@@ -7473,8 +8689,8 @@ bool Zombie::CanTargetPlant(Plant* thePlant, ZombieAttackType theAttackType)
          return 
              mZombieType == ZombieType::ZOMBIE_GARGANTUAR || 
              mZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR || 
@@ -31598,7 +31604,7 @@ index 7a332d1..75c0e09 100644
              mZombiePhase == ZombiePhase::PHASE_BOBSLED_SLIDING ||
              mZombiePhase == ZombiePhase::PHASE_BOBSLED_BOARDING ||
              mBoard->IsPoolSquare(thePlant->mPlantCol, thePlant->mRow) || 
-@@ -7498,7 +8712,8 @@ bool Zombie::CanTargetPlant(Plant* thePlant, ZombieAttackType theAttackType)
+@@ -7498,7 +8714,8 @@ bool Zombie::CanTargetPlant(Plant* thePlant, ZombieAttackType theAttackType)
          }
      }
  
@@ -31608,7 +31614,7 @@ index 7a332d1..75c0e09 100644
      {
          bool aPlaceLadder = false;
          if (thePlant->mSeedType == SeedType::SEED_WALLNUT || thePlant->mSeedType == SeedType::SEED_TALLNUT || thePlant->mSeedType == SeedType::SEED_PUMPKINSHELL)
-@@ -7517,9 +8732,12 @@ bool Zombie::CanTargetPlant(Plant* thePlant, ZombieAttackType theAttackType)
+@@ -7517,9 +8734,12 @@ bool Zombie::CanTargetPlant(Plant* thePlant, ZombieAttackType theAttackType)
          }
      }
  
@@ -31623,7 +31629,7 @@ index 7a332d1..75c0e09 100644
          if (aTopPlant != thePlant && aTopPlant && CanTargetPlant(aTopPlant, theAttackType))
          {
              return false;
-@@ -7528,7 +8746,7 @@ bool Zombie::CanTargetPlant(Plant* thePlant, ZombieAttackType theAttackType)
+@@ -7528,7 +8748,7 @@ bool Zombie::CanTargetPlant(Plant* thePlant, ZombieAttackType theAttackType)
  
      if (theAttackType == ZombieAttackType::ATTACKTYPE_VAULT)
      {
@@ -31632,7 +31638,7 @@ index 7a332d1..75c0e09 100644
          if (aTopPlant != thePlant && aTopPlant && CanTargetPlant(aTopPlant, theAttackType) && !mBoard->GetLadderAt(aTopPlant->mPlantCol, aTopPlant->mRow))
          {
              return false;
-@@ -7541,7 +8759,7 @@ bool Zombie::CanTargetPlant(Plant* thePlant, ZombieAttackType theAttackType)
+@@ -7541,7 +8761,7 @@ bool Zombie::CanTargetPlant(Plant* thePlant, ZombieAttackType theAttackType)
  //0x52E780
  Plant* Zombie::FindPlantTarget(ZombieAttackType theAttackType)
  {
@@ -31641,7 +31647,7 @@ index 7a332d1..75c0e09 100644
          return nullptr;
  
      Rect aAttackRect = GetZombieAttackRect();
-@@ -7549,7 +8767,7 @@ Plant* Zombie::FindPlantTarget(ZombieAttackType theAttackType)
+@@ -7549,7 +8769,7 @@ Plant* Zombie::FindPlantTarget(ZombieAttackType theAttackType)
      Plant* aPlant = nullptr;
      while (mBoard->IteratePlants(aPlant))
      {
@@ -31650,7 +31656,7 @@ index 7a332d1..75c0e09 100644
          {
              Rect aPlantRect = aPlant->GetPlantRect();
              if (GetRectOverlap(aAttackRect, aPlantRect) >= 20 && CanTargetPlant(aPlant, theAttackType))
-@@ -7605,8 +8823,17 @@ void Zombie::SquishAllInSquare(int theX, int theY, ZombieAttackType theAttackTyp
+@@ -7605,8 +8825,17 @@ void Zombie::SquishAllInSquare(int theX, int theY, ZombieAttackType theAttackTyp
 +    if (mBoard->PlantsAreWisps()) return;
      Plant* aPlant = nullptr;
      while (mBoard->IteratePlants(aPlant))
@@ -31669,7 +31675,7 @@ index 7a332d1..75c0e09 100644
              if (theAttackType == ZombieAttackType::ATTACKTYPE_DRIVE_OVER && aPlant->IsSpiky())
              {
                  continue;
-@@ -7715,12 +8942,14 @@ void Zombie::CheckSquish(ZombieAttackType theAttackType)
+@@ -7715,12 +8944,14 @@ void Zombie::CheckSquish(ZombieAttackType theAttackType)
      Plant* aPlant = nullptr;
      while (mBoard->IteratePlants(aPlant))
      {
@@ -31686,7 +31692,7 @@ index 7a332d1..75c0e09 100644
                  break;
              }
          }
-@@ -7849,6 +9078,12 @@ void Zombie::UpdateAnimSpeed()
+@@ -7849,6 +9080,12 @@ void Zombie::UpdateAnimSpeed()
          return;
      }
  
@@ -31699,7 +31705,7 @@ index 7a332d1..75c0e09 100644
      if (mZombiePhase == ZombiePhase::PHASE_SNORKEL_UP_TO_EAT || mZombiePhase == ZombiePhase::PHASE_SNORKEL_DOWN_FROM_EAT || IsDeadOrDying())
      {
          ApplyAnimRate(mOriginalAnimRate);
-@@ -7857,7 +9092,7 @@ void Zombie::UpdateAnimSpeed()
+@@ -7857,7 +9094,7 @@ void Zombie::UpdateAnimSpeed()
  
      if (mIsEating)
      {
@@ -31708,7 +31714,7 @@ index 7a332d1..75c0e09 100644
              mZombieType == ZombieType::ZOMBIE_DIGGER || mZombieType == ZombieType::ZOMBIE_JACK_IN_THE_BOX || mZombieType == ZombieType::ZOMBIE_SNORKEL || 
              mZombieType == ZombieType::ZOMBIE_YETI)
          {
-@@ -7870,7 +9105,7 @@ void Zombie::UpdateAnimSpeed()
+@@ -7870,7 +9107,7 @@ void Zombie::UpdateAnimSpeed()
      }
      else 
      {
@@ -31717,7 +31723,7 @@ index 7a332d1..75c0e09 100644
              mZombiePhase == ZombiePhase::PHASE_DOLPHIN_RIDING || mZombiePhase == ZombiePhase::PHASE_SNORKEL_WALKING_IN_POOL ||
              mZombiePhase == ZombiePhase::PHASE_DANCER_DANCING_IN)
          {
-@@ -7922,6 +9157,8 @@ void Zombie::StartEating()
+@@ -7922,6 +9159,8 @@ void Zombie::StartEating()
          return;
  
      mIsEating = true;
@@ -31726,7 +31732,7 @@ index 7a332d1..75c0e09 100644
  
      if (mZombiePhase == ZombiePhase::PHASE_DIGGER_TUNNELING || mZombiePhase == ZombiePhase::PHASE_SQUASH_PRE_LAUNCH)
          return;
-@@ -8013,7 +9250,7 @@ void Zombie::StartWalkAnim(int theBlendTime)
+@@ -8013,7 +9252,7 @@ void Zombie::StartWalkAnim(int theBlendTime)
          {
              aWalkAnimVariant = 0;
          }
@@ -31735,7 +31741,7 @@ index 7a332d1..75c0e09 100644
          {
              aWalkAnimVariant = 0;
          }
-@@ -8036,6 +9273,10 @@ void Zombie::StopEating()
+@@ -8036,6 +9275,10 @@ void Zombie::StopEating()
          return;
  
      mIsEating = false;
@@ -31746,7 +31752,7 @@ index 7a332d1..75c0e09 100644
      Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
  
      if (mZombiePhase == ZombiePhase::PHASE_DIGGER_TUNNELING || mZombieType == ZombieType::ZOMBIE_SNORKEL)
-@@ -8070,11 +9311,26 @@ void Zombie::StopEating()
+@@ -8070,11 +9313,26 @@ void Zombie::StopEating()
  //0x52F4C0
  void Zombie::CheckIfPreyCaught()
  {
@@ -31775,7 +31781,7 @@ index 7a332d1..75c0e09 100644
          mZombieType == ZombieType::ZOMBIE_BOSS || 
          IsBouncingPogo() || 
          IsBobsledTeamWithSled() ||
-@@ -8123,6 +9379,8 @@ void Zombie::CheckIfPreyCaught()
+@@ -8123,6 +9381,8 @@ void Zombie::CheckIfPreyCaught()
      }
      if (mZombieAge % aTicksBetweenEats != 0)
      {
@@ -31784,7 +31790,7 @@ index 7a332d1..75c0e09 100644
          return;
      }
  
-@@ -8205,6 +9463,7 @@ void Zombie::CheckForPool()
+@@ -8205,6 +9465,7 @@ void Zombie::CheckForPool()
          if (mBoard->mIceTrapCounter > 0)
          {
              mIceTrapCounter = mBoard->mIceTrapCounter;
@@ -31792,7 +31798,7 @@ index 7a332d1..75c0e09 100644
              ApplyChill(true);
          }
          else
-@@ -8257,6 +9516,8 @@ void Zombie::CheckForHighGround()
+@@ -8257,6 +9518,8 @@ void Zombie::CheckForHighGround()
  //0x52FA60
  void Zombie::StartMindControlled()
  {
@@ -31801,7 +31807,7 @@ index 7a332d1..75c0e09 100644
      mApp->PlaySample(SOUND_MINDCONTROLLED);
      mMindControlled = true;
      mLastPortalX = -1;
-@@ -8312,9 +9573,27 @@ void Zombie::StartMindControlled()
+@@ -8312,9 +9575,27 @@ void Zombie::StartMindControlled()
      }
  }
  
@@ -31829,7 +31835,7 @@ index 7a332d1..75c0e09 100644
      if (mZombiePhase == ZombiePhase::PHASE_DANCER_DANCING_IN)
      {
          mPhaseCounter = 1;
-@@ -8395,6 +9674,12 @@ void Zombie::EatPlant(Plant* thePlant)
+@@ -8395,6 +9676,12 @@ void Zombie::EatPlant(Plant* thePlant)
          }
      }
  
@@ -31843,7 +31849,7 @@ index 7a332d1..75c0e09 100644
 +        mBoard->mTrip.Infect(*this,1);
      thePlant->mRecentlyEatenCountdown = 50;
      if (mApp->IsIZombieLevel() && mJustGotShotCounter < -500)
-@@ -8485,7 +9770,7 @@ bool Zombie::TrySpawnLevelAward()
+@@ -8485,7 +9772,7 @@ bool Zombie::TrySpawnLevelAward()
              return false;
          }
      }
@@ -31852,7 +31858,7 @@ index 7a332d1..75c0e09 100644
      {
          return false;
      }
-@@ -8508,7 +9793,13 @@ bool Zombie::TrySpawnLevelAward()
+@@ -8508,7 +9795,13 @@ bool Zombie::TrySpawnLevelAward()
      }
  
      CoinType aCoinType;
@@ -31867,7 +31873,7 @@ index 7a332d1..75c0e09 100644
      {
          aCoinType = CoinType::COIN_NONE;
          mBoard->mChallenge->PuzzlePhaseComplete(mBoard->PixelToGridXKeepOnBoard(mPosX + 75, mPosY), mRow);
-@@ -8588,6 +9879,10 @@ bool Zombie::TrySpawnLevelAward()
+@@ -8588,6 +9881,10 @@ bool Zombie::TrySpawnLevelAward()
              aCoinType = CoinType::COIN_TROPHY;
          }
      }
@@ -31878,7 +31884,7 @@ index 7a332d1..75c0e09 100644
      else
      {
          aCoinType = CoinType::COIN_AWARD_MONEY_BAG;
-@@ -8605,7 +9900,12 @@ bool Zombie::TrySpawnLevelAward()
+@@ -8605,7 +9902,12 @@ bool Zombie::TrySpawnLevelAward()
          mBoard->AddCoin(aCenterX, aCenterY, aCoinType, aCoinMotion);
      }
  
@@ -31892,7 +31898,7 @@ index 7a332d1..75c0e09 100644
      if (mApp->IsAdventureMode() && mApp->mPlayerInfo->GetLevel() % 5 != 0) 
      {
          if (mBoard->StageIsDayWithPool() && !mBoard->mPeaShooterUsed) {
-@@ -8652,6 +9952,10 @@ void Zombie::DropLoot()
+@@ -8652,6 +9954,10 @@ void Zombie::DropLoot()
      if (!IsOnBoard())
          return;
  
@@ -31903,7 +31909,7 @@ index 7a332d1..75c0e09 100644
      AlmanacPlayerDefeatedZombie(mZombieType);
      if (mZombieType == ZombieType::ZOMBIE_YETI)
      {
-@@ -8685,7 +9989,7 @@ void Zombie::DropLoot()
+@@ -8685,7 +9991,7 @@ void Zombie::DropLoot()
          mBoard->AddCoin(aCenterX - 40, aCenterY, CoinType::COIN_DIAMOND, CoinMotion::COIN_MOTION_COIN);
          mBoard->AddCoin(aCenterX - 50, aCenterY, CoinType::COIN_DIAMOND, CoinMotion::COIN_MOTION_COIN);
      }
@@ -31912,7 +31918,7 @@ index 7a332d1..75c0e09 100644
      {
          mBoard->DropLootPiece(aCenterX, aCenterY, aZombieValue);
      }
-@@ -8694,6 +9998,7 @@ void Zombie::DropLoot()
+@@ -8694,6 +10000,7 @@ void Zombie::DropLoot()
  //0x5302F0
  void Zombie::DieWithLoot()
  {
@@ -31920,7 +31926,7 @@ index 7a332d1..75c0e09 100644
      DieNoLoot();
      DropLoot();
  }
-@@ -8804,6 +10109,14 @@ void Zombie::BungeeDie()
+@@ -8804,6 +10111,14 @@ void Zombie::BungeeDie()
  //0x530510
  void Zombie::DieNoLoot()
  {
@@ -31935,7 +31941,7 @@ index 7a332d1..75c0e09 100644
      if (IsOnBoard() && !mApp->GetDialog(DIALOG_ALMANAC) && mApp->ChallengeHasScores(mApp->mGameMode) && (mApp->IsScaryPotterLevel() || mApp->IsSurvivalMode() || mApp->IsLastStandEndless(mApp->mGameMode))) {
          int points = ((mBodyMaxHealth + mHelmMaxHealth + mShieldMaxHealth + mFlyingMaxHealth - mBodyMaxHealth / 3) / 20 + 1) * 10;
          if (mHasObject && (mZombieType == ZombieType::ZOMBIE_GARGANTUAR || mZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR)) {
-@@ -8818,7 +10131,10 @@ void Zombie::DieNoLoot()
+@@ -8818,7 +10133,10 @@ void Zombie::DieNoLoot()
      mApp->RemoveReanimation(mMoweredReanimID);
      mApp->RemoveReanimation(mSpecialHeadReanimID);
  
@@ -31946,7 +31952,7 @@ index 7a332d1..75c0e09 100644
      TrySpawnLevelAward();
      if (mZombieType == ZombieType::ZOMBIE_BOBSLED)
      {
-@@ -8981,6 +10297,8 @@ void Zombie::ApplyChill(bool theIsIceTrap)
+@@ -8981,6 +10299,8 @@ void Zombie::ApplyChill(bool theIsIceTrap)
      {
          aChillTime = 2000;
      }
@@ -31955,7 +31961,7 @@ index 7a332d1..75c0e09 100644
 +    if (mBoard && mBoard->mLevel == PeaTrip::Level && IsOnBoard()) mBoard->mTrip.AppliedChill(*this);
      UpdateAnimSpeed();
  }
-@@ -8988,6 +10306,11 @@ void Zombie::ApplyChill(bool theIsIceTrap)
+@@ -8988,6 +10308,11 @@ void Zombie::ApplyChill(bool theIsIceTrap)
  //0x530A00
  void Zombie::DropShield(unsigned int theDamageFlags)
  {
@@ -31967,7 +31973,7 @@ index 7a332d1..75c0e09 100644
      if (mShieldType == ShieldType::SHIELDTYPE_NONE)
          return;
  
-@@ -9138,6 +10461,9 @@ void Zombie::DropShield(unsigned int theDamageFlags)
+@@ -9138,6 +10463,9 @@ void Zombie::DropShield(unsigned int theDamageFlags)
  //0x530BC0
  int Zombie::TakeShieldDamage(int theDamage, unsigned int theDamageFlags)
  {
@@ -31977,7 +31983,7 @@ index 7a332d1..75c0e09 100644
      if (!TestBit(theDamageFlags, (int)DamageFlags::DAMAGE_DOESNT_CAUSE_FLASH))
      {
          mShieldJustGotShotCounter = 25;
-@@ -9167,7 +10493,7 @@ int Zombie::TakeShieldDamage(int theDamage, unsigned int theDamageFlags)
+@@ -9167,7 +10495,7 @@ int Zombie::TakeShieldDamage(int theDamage, unsigned int theDamageFlags)
      }
  
      int aDamageIndexAfterDamage = GetShieldDamageIndex();
@@ -31986,7 +31992,7 @@ index 7a332d1..75c0e09 100644
      {
          Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
          if (mShieldType == ShieldType::SHIELDTYPE_DOOR && aDamageIndexAfterDamage == 1)
-@@ -9218,8 +10544,31 @@ int Zombie::TakeShieldDamage(int theDamage, unsigned int theDamageFlags)
+@@ -9218,8 +10546,31 @@ int Zombie::TakeShieldDamage(int theDamage, unsigned int theDamageFlags)
  //0x530E30
  void Zombie::DropHelm(unsigned int theDamageFlags)
  {
@@ -32018,7 +32024,7 @@ index 7a332d1..75c0e09 100644
  
      ZombieDrawPosition aDrawPos;
      GetDrawPos(aDrawPos);
-@@ -9230,9 +10579,17 @@ void Zombie::DropHelm(unsigned int theDamageFlags)
+@@ -9230,9 +10581,17 @@ void Zombie::DropHelm(unsigned int theDamageFlags)
      ParticleEffect aEffect = ParticleEffect::PARTICLE_NONE;
      if (mHelmType == HelmType::HELMTYPE_TRAFFIC_CONE)
      {
@@ -32039,7 +32045,7 @@ index 7a332d1..75c0e09 100644
          aEffect = ParticleEffect::PARTICLE_ZOMBIE_TRAFFIC_CONE;
      }
      else if (mHelmType == HelmType::HELMTYPE_BUCKET)
-@@ -9295,7 +10652,15 @@ void Zombie::DropHelm(unsigned int theDamageFlags)
+@@ -9295,7 +10654,15 @@ void Zombie::DropHelm(unsigned int theDamageFlags)
              }
          }
  
@@ -32056,7 +32062,7 @@ index 7a332d1..75c0e09 100644
          {
              if (aHelmetDamageIndex == 0) {
                  aParticle->OverrideImage(nullptr, IMAGE_REANIM_ZOMBIE_CONE1);
-@@ -9351,6 +10716,9 @@ void Zombie::DropHelm(unsigned int theDamageFlags)
+@@ -9351,6 +10718,9 @@ void Zombie::DropHelm(unsigned int theDamageFlags)
  //0x530FE0
  int Zombie::TakeHelmDamage(int theDamage, unsigned int theDamageFlags)
  {
@@ -32066,7 +32072,7 @@ index 7a332d1..75c0e09 100644
      if (!TestBit(theDamageFlags, (int)DamageFlags::DAMAGE_DOESNT_CAUSE_FLASH))
      {
          if (mHelmType != HelmType::HELMTYPE_WALLNUT && mHelmType != HelmType::HELMTYPE_TALLNUT)
-@@ -9389,7 +10757,9 @@ int Zombie::TakeHelmDamage(int theDamage, unsigned int theDamageFlags)
+@@ -9389,7 +10759,9 @@ int Zombie::TakeHelmDamage(int theDamage, unsigned int theDamageFlags)
      }
  
      int aDamageIndexAfterDamage = GetHelmDamageIndex();
@@ -32077,7 +32083,7 @@ index 7a332d1..75c0e09 100644
      {
          Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
          if (mHelmType == HelmType::HELMTYPE_TRAFFIC_CONE && aDamageIndexAfterDamage == 1 && aBodyReanim)
-@@ -9507,6 +10877,48 @@ int Zombie::TakeFlyingDamage(int theDamage, unsigned int theDamageFlags)
+@@ -9507,6 +10879,48 @@ int Zombie::TakeFlyingDamage(int theDamage, unsigned int theDamageFlags)
  //0x5312D0
  void Zombie::TakeBodyDamage(int theDamage, unsigned int theDamageFlags)
  {
@@ -32126,7 +32132,7 @@ index 7a332d1..75c0e09 100644
      if (!TestBit(theDamageFlags, (int)DamageFlags::DAMAGE_DOESNT_CAUSE_FLASH))
      {
          mJustGotShotCounter = 25;
-@@ -9520,6 +10932,19 @@ void Zombie::TakeBodyDamage(int theDamage, unsigned int theDamageFlags)
+@@ -9520,6 +10934,19 @@ void Zombie::TakeBodyDamage(int theDamage, unsigned int theDamageFlags)
      int aBodyHealthOrigin = mBodyHealth;
      int aDamageIndexBeforeDamage = GetBodyDamageIndex();
      mBodyHealth -= theDamage;
@@ -32146,7 +32152,7 @@ index 7a332d1..75c0e09 100644
      int aDamageIndexAfterDamage = GetBodyDamageIndex();
      if (mZombieType == ZombieType::ZOMBIE_ZAMBONI)
      {
-@@ -9576,7 +11001,7 @@ void Zombie::TakeBodyDamage(int theDamage, unsigned int theDamageFlags)
+@@ -9576,7 +11003,7 @@ void Zombie::TakeBodyDamage(int theDamage, unsigned int theDamageFlags)
              }
          }
      }
@@ -32155,7 +32161,7 @@ index 7a332d1..75c0e09 100644
      {
          Reanimation* aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
          if (TestBit(theDamageFlags, (int)DamageFlags::DAMAGE_SPIKE) || mBodyHealth <= 0)
-@@ -9679,10 +11104,32 @@ void Zombie::TakeBodyDamage(int theDamage, unsigned int theDamageFlags)
+@@ -9679,10 +11106,32 @@ void Zombie::TakeBodyDamage(int theDamage, unsigned int theDamageFlags)
  //0x5317C0
  void Zombie::TakeDamage(int theDamage, unsigned int theDamageFlags)
  {
@@ -32189,7 +32195,7 @@ index 7a332d1..75c0e09 100644
 +    if (IsFlying() && mZombieType != ZOMBIE_VAMPIRE_BAT)
 -    if (IsFlying())
      {
-@@ -9744,7 +11191,11 @@ Zombie::~Zombie()
+@@ -9744,7 +11193,11 @@ Zombie::~Zombie()
  //0x531990
  bool Zombie::CanBeChilled()
  {
@@ -32202,7 +32208,7 @@ index 7a332d1..75c0e09 100644
          return false;
  
      if (IsDeadOrDying())
-@@ -9796,6 +11247,15 @@ bool Zombie::CanBeFrozen()
+@@ -9796,6 +11249,15 @@ bool Zombie::CanBeFrozen()
  //0x531A80
  bool Zombie::EffectedByDamage(unsigned int theDamageRangeFlags)
  {
@@ -32218,7 +32224,7 @@ index 7a332d1..75c0e09 100644
      if (!TestBit(theDamageRangeFlags, (int)DamageRangeFlags::DAMAGES_DYING) && IsDeadOrDying())
      {
          return false;
-@@ -9856,7 +11316,8 @@ bool Zombie::EffectedByDamage(unsigned int theDamageRangeFlags)
+@@ -9856,7 +11318,8 @@ bool Zombie::EffectedByDamage(unsigned int theDamageRangeFlags)
          mZombiePhase == ZombiePhase::PHASE_DOLPHIN_INTO_POOL || 
          mZombiePhase == ZombiePhase::PHASE_DOLPHIN_IN_JUMP || 
          mZombiePhase == ZombiePhase::PHASE_SNORKEL_INTO_POOL || 
@@ -32228,7 +32234,7 @@ index 7a332d1..75c0e09 100644
          mZombiePhase == ZombiePhase::PHASE_RISING_FROM_GRAVE || 
          mZombiePhase == ZombiePhase::PHASE_BOBSLED_CRASHING || 
          mZombiePhase == ZombiePhase::PHASE_DANCER_RISING ||
-@@ -10006,8 +11467,10 @@ bool Zombie::IsZombotany(ZombieType theZombieType)
+@@ -10006,8 +11469,10 @@ bool Zombie::IsZombotany(ZombieType theZombieType)
  //0x5320B0
  bool Zombie::ZombieTypeCanGoInPool(ZombieType theZombieType)
  {
@@ -32241,7 +32247,7 @@ index 7a332d1..75c0e09 100644
          theZombieType == ZombieType::ZOMBIE_TRAFFIC_CONE || 
          theZombieType == ZombieType::ZOMBIE_PAIL || 
          theZombieType == ZombieType::ZOMBIE_FLAG || 
-@@ -10027,7 +11490,7 @@ bool Zombie::ZombieTypeCanGoInPool(ZombieType theZombieType)
+@@ -10027,7 +11492,7 @@ bool Zombie::ZombieTypeCanGoInPool(ZombieType theZombieType)
  
  bool Zombie::ZombieTypeCanGoOnHighGround(ZombieType theZombieType)
  {
@@ -32250,15 +32256,15 @@ index 7a332d1..75c0e09 100644
  }
  
  //0x5320B0
-@@ -10035,2 +11498,3 @@
+@@ -10035,2 +11500,3 @@
  {
 +    if (mZombieType == ZOMBIE_SHUTTER && IsOnBoard()) return Rect(mX - 52, mY, 104, 84);
      Rect aZombieRect = mZombieRect;
-@@ -10065,2 +11529,3 @@
+@@ -10065,2 +11531,3 @@
  {
 +    if (mZombieType == ZOMBIE_SHUTTER && IsOnBoard()) return GetZombieRect();
      Rect aAttackRect = mZombieAttackRect;
-@@ -10122,6 +11587,7 @@ Reanimation* Zombie::AddAttachedReanim(int thePosX, int thePosY, ReanimationType
+@@ -10122,6 +11589,7 @@ Reanimation* Zombie::AddAttachedReanim(int thePosX, int thePosY, ReanimationType
  void Zombie::RemoveIceTrap()
  {
      mIceTrapCounter = 0;
@@ -32266,7 +32272,7 @@ index 7a332d1..75c0e09 100644
      if (mZombieType == ZombieType::ZOMBIE_BALLOON)
      {
          BalloonPropellerHatSpin(true);
-@@ -10132,15 +11598,18 @@ void Zombie::RemoveIceTrap()
+@@ -10132,15 +11600,18 @@ void Zombie::RemoveIceTrap()
  }
  
  //0x5323C0
@@ -32287,7 +32293,7 @@ index 7a332d1..75c0e09 100644
      if (!CanBeFrozen())
          return;
      
-@@ -10157,6 +11626,15 @@ void Zombie::HitIceTrap()
+@@ -10157,6 +11628,15 @@ void Zombie::HitIceTrap()
          mIceTrapCounter = RandRangeInt(400, 600);
      }
  
@@ -32303,7 +32309,7 @@ index 7a332d1..75c0e09 100644
      StopZombieSound();
      if (mZombieType == ZombieType::ZOMBIE_BALLOON)
      {
-@@ -10167,7 +11645,8 @@ void Zombie::HitIceTrap()
+@@ -10167,7 +11647,8 @@ void Zombie::HitIceTrap()
          mBoard->RemoveParticleByType(ParticleEffect::PARTICLE_ZOMBIE_BOSS_FIREBALL);
      }
  
@@ -32313,7 +32319,7 @@ index 7a332d1..75c0e09 100644
      UpdateAnimSpeed();
  }
  
-@@ -10208,8 +11687,8 @@ bool Zombie::IsSquashTarget(Plant* theExcept)
+@@ -10208,8 +11689,8 @@ bool Zombie::IsSquashTarget(Plant* theExcept)
  bool Zombie::IsFireResistant()
  {
      return 
@@ -32324,7 +32330,7 @@ index 7a332d1..75c0e09 100644
          mShieldType == ShieldType::SHIELDTYPE_DOOR || 
          mShieldType == ShieldType::SHIELDTYPE_LADDER ||
          mShieldType == ShieldType::SHIELDTYPE_TRASHCAN;
-@@ -10274,12 +11753,13 @@ void Zombie::ApplyButter()
+@@ -10274,12 +11755,13 @@ void Zombie::ApplyButter()
      if (!mHasHead || !CanBeFrozen())
          return;
  
@@ -32340,7 +32346,7 @@ index 7a332d1..75c0e09 100644
  #ifdef _HAS_BLOOM_AND_DOOM_CONTENTS
          && aZombie->mZombieType != ZombieType::ZOMBIE_DOG_WALKER && aZombie->mZombieType != ZombieType::ZOMBIE_DOG
  #endif
-@@ -10317,10 +11797,25 @@ void Zombie::ApplyButter()
+@@ -10317,10 +11799,25 @@ void Zombie::ApplyButter()
  //0x5327E0
  void Zombie::MowDown()
  {
@@ -32368,7 +32374,7 @@ index 7a332d1..75c0e09 100644
      {
          mApp->AddTodParticle(mPosX + 80.0f, mPosY + 60.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_CATAPULT_EXPLOSION);
          mApp->PlayFoley(FoleyType::FOLEY_EXPLOSION);
-@@ -10336,7 +11831,8 @@ void Zombie::MowDown()
+@@ -10336,7 +11833,8 @@ void Zombie::MowDown()
          return;
      }
  
@@ -32378,7 +32384,7 @@ index 7a332d1..75c0e09 100644
          mZombiePhase == ZombiePhase::PHASE_POLEVAULTER_IN_VAULT || 
          mZombiePhase == ZombiePhase::PHASE_RISING_FROM_GRAVE || 
          mZombiePhase == ZombiePhase::PHASE_DANCER_RISING || 
-@@ -10346,7 +11842,7 @@ void Zombie::MowDown()
+@@ -10346,7 +11844,7 @@ void Zombie::MowDown()
          mZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR || 
          mZombieType == ZombieType::ZOMBIE_BUNGEE || 
          mZombieType == ZombieType::ZOMBIE_DIGGER || 
@@ -32387,7 +32393,7 @@ index 7a332d1..75c0e09 100644
          mZombieType == ZombieType::ZOMBIE_YETI || 
          mZombieType == ZombieType::ZOMBIE_DOLPHIN_RIDER || 
          IsBobsledTeamWithSled() || 
-@@ -10435,6 +11931,18 @@ void Zombie::ApplyBurn()
+@@ -10435,6 +11933,18 @@ void Zombie::ApplyBurn()
          return;
      }
  
@@ -32406,7 +32412,7 @@ index 7a332d1..75c0e09 100644
      if (mZombieType == ZombieType::ZOMBIE_SQUASH_HEAD && !mHasHead)
      {
          mApp->RemoveReanimation(mSpecialHeadReanimID);
-@@ -10511,7 +12019,7 @@ void Zombie::ApplyBurn()
+@@ -10511,7 +12021,7 @@ void Zombie::ApplyBurn()
          {
              aCharredPosY += 31.0f;
          }
@@ -32415,7 +32421,7 @@ index 7a332d1..75c0e09 100644
          {
              aCharredPosX -= 6.0f;
              aReanimType = ReanimationType::REANIM_ZOMBIE_CHARRED_IMP;
-@@ -10530,7 +12038,7 @@ void Zombie::ApplyBurn()
+@@ -10530,7 +12040,7 @@ void Zombie::ApplyBurn()
              aCharredPosX += 61.0f;
              aCharredPosY -= 16.0f;
          }
@@ -32424,7 +32430,7 @@ index 7a332d1..75c0e09 100644
          {
              aReanimType = ReanimationType::REANIM_ZOMBIE_CHARRED_CATAPULT;
              aCharredPosX -= 36.0f;
-@@ -10731,11 +12239,20 @@ void Zombie::ReanimShowTrack(const char* theTrackName, int theRenderGroup)
+@@ -10731,11 +12241,20 @@ void Zombie::ReanimShowTrack(const char* theTrackName, int theRenderGroup)
  //0x533240
  void Zombie::PlayDeathAnim(unsigned int theDamageFlags)
  {
@@ -32446,7 +32452,7 @@ index 7a332d1..75c0e09 100644
      {
          DieNoLoot();
          return;
-@@ -10782,8 +12299,27 @@ void Zombie::PlayDeathAnim(unsigned int theDamageFlags)
+@@ -10782,8 +12301,27 @@ void Zombie::PlayDeathAnim(unsigned int theDamageFlags)
      }
  
      AttachmentReanimTypeDie(mAttachmentID, ReanimationType::REANIM_ZOMBIE_SURPRISE);
@@ -32474,7 +32480,7 @@ index 7a332d1..75c0e09 100644
      if (mShieldType != ShieldType::SHIELDTYPE_NONE)
      {
          DropShield(1U);
-@@ -10806,6 +12342,14 @@ void Zombie::PlayDeathAnim(unsigned int theDamageFlags)
+@@ -10806,6 +12344,14 @@ void Zombie::PlayDeathAnim(unsigned int theDamageFlags)
      mVelX = 0.0f;
      ZombiePhase mPrevPhase = mZombiePhase;
      mZombiePhase = ZombiePhase::PHASE_ZOMBIE_DYING;
@@ -32489,7 +32495,7 @@ index 7a332d1..75c0e09 100644
      if (mZombieHeight == ZombieHeight::HEIGHT_ZOMBIQUARIUM)
      {
          PlayZombieReanim("anim_aquarium_death", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 14.0f);
-@@ -10819,7 +12363,7 @@ void Zombie::PlayDeathAnim(unsigned int theDamageFlags)
+@@ -10819,7 +12365,7 @@ void Zombie::PlayDeathAnim(unsigned int theDamageFlags)
      float aDeathAnimRate;
      const char* aDeathTrackName = "anim_death";
  
@@ -32498,7 +32504,7 @@ index 7a332d1..75c0e09 100644
  #ifdef _HAS_NEW_GIGA_ZOMBIES
          || mZombieType == ZombieType::ZOMBIE_BLACK_FOOTBALL
  #endif
-@@ -10934,7 +12478,7 @@ void Zombie::DoDaisies()
+@@ -10934,7 +12480,7 @@ void Zombie::DoDaisies()
      if (mBoard->mPlantRow[mRow] == PlantRowType::PLANTROW_POOL)
          return;
  
@@ -32507,7 +32513,7 @@ index 7a332d1..75c0e09 100644
          return;
  
      if (mBoard->StageHasRoof())
-@@ -10971,6 +12515,64 @@ void Zombie::DoDaisies()
+@@ -10971,6 +12517,64 @@ void Zombie::DoDaisies()
  //0x5336B0
  void Zombie::UpdateDeath()
  {
@@ -32572,7 +32578,7 @@ index 7a332d1..75c0e09 100644
      Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
      if (aBodyReanim == nullptr)
      {
-@@ -11012,10 +12614,13 @@ void Zombie::UpdateDeath()
+@@ -11012,10 +12616,13 @@ void Zombie::UpdateDeath()
              }
              break;
          }
@@ -32586,7 +32592,7 @@ index 7a332d1..75c0e09 100644
          case ZombieType::ZOMBIE_BOSS:
              aFallTime = -1.0f;
              break;
-@@ -11190,7 +12795,7 @@ void Zombie::UpdateDeath()
+@@ -11190,7 +12797,7 @@ void Zombie::UpdateDeath()
              mApp->PlayFoley(FoleyType::FOLEY_EXPLOSION);
          }
      }
@@ -32595,11 +32601,11 @@ index 7a332d1..75c0e09 100644
      {
          mPhaseCounter--;
          if (mPhaseCounter == 0)
-@@ -11223,2 +12828,3 @@
+@@ -11223,2 +12830,3 @@
  {
 +    if (mZombieType == ZOMBIE_SHUTTER) return false;
      if (mZombiePhase == ZombiePhase::PHASE_ZOMBIE_DYING ||
-@@ -11235,8 +12841,9 @@ bool Zombie::HasShadow()
+@@ -11235,8 +12843,9 @@ bool Zombie::HasShadow()
          mYampolineCounter > 0)
          return false;
  
@@ -32611,7 +32617,7 @@ index 7a332d1..75c0e09 100644
          mZombieType == ZombieType::ZOMBIE_BOSS)
          return false;
  
-@@ -11259,12 +12866,18 @@ bool Zombie::HasShadow()
+@@ -11259,12 +12868,18 @@ bool Zombie::HasShadow()
      if (Zombie::IsOnBoard() && mApp->mGameMode == GAMEMODE_CHALLENGE_ZOMBIQUARIUM) // Originally: || (I think they mistook && with ||
          return false;
  
@@ -32631,7 +32637,7 @@ index 7a332d1..75c0e09 100644
      if (mFromWave != Zombie::ZOMBIE_WAVE_WINNER)
          return true;
  
-@@ -11283,16 +12896,40 @@ bool Zombie::SetupDrawZombieWon(Graphics* g)
+@@ -11283,16 +12898,41 @@ bool Zombie::SetupDrawZombieWon(Graphics* g)
          break;
      case BackgroundType::BACKGROUND_5_ROOF:
      case BackgroundType::BACKGROUND_6_BOSS:
@@ -32654,6 +32660,7 @@ index 7a332d1..75c0e09 100644
  //0x5340C0
  void Zombie::DrawShadow(Graphics* g)
  {
++    if (Shutter::InTransit(*this)) return;
 +    if (mZombieType == ZOMBIE_VAMPIRE_COUNT && mZombiePhase == PHASE_ZOMBIE_DYING)
 +        return;
 +    if (mApp->mGameScene == SCENE_ZOMBIES_WON && HouseTeam::Winner(*this) && mBoard->StageHasRoof())
@@ -32673,7 +32680,7 @@ index 7a332d1..75c0e09 100644
      ZombieDrawPosition aDrawPos;
      GetDrawPos(aDrawPos);
      if (mApp->mGameScene == GameScenes::SCENE_ZOMBIES_WON && !SetupDrawZombieWon(g) || mZombiePhase == ZombiePhase::PHASE_ZOMBIE_BURNED)
-@@ -11359,7 +12996,7 @@ void Zombie::DrawShadow(Graphics* g)
+@@ -11359,7 +12999,7 @@ void Zombie::DrawShadow(Graphics* g)
          }
          aShadowOffsetY += 13.0f;
      }
@@ -32682,7 +32689,7 @@ index 7a332d1..75c0e09 100644
      {
          aScale *= 0.6f;
          aShadowOffsetY += 7.0f;
-@@ -11478,7 +13115,8 @@ void Zombie::DrawShadow(Graphics* g)
+@@ -11478,7 +13118,8 @@ void Zombie::DrawShadow(Graphics* g)
      }
  #endif
  
@@ -32692,7 +32699,7 @@ index 7a332d1..75c0e09 100644
          mZombiePhase == ZombiePhase::PHASE_IMP_GETTING_THROWN || mZombieType == ZombieType::ZOMBIE_BUNGEE || IsBouncingPogo() || IsFlying())
      {
          aShadowOffsetY += mAltitude;
-@@ -11525,7 +13163,8 @@ void Zombie::GetTrackPosition(const char* theTrackName, float& thePosX, float& t
+@@ -11525,7 +13166,8 @@ void Zombie::GetTrackPosition(const char* theTrackName, float& thePosX, float& t
  //0x534680
  bool Zombie::IsFlying()
  {
@@ -32702,7 +32709,7 @@ index 7a332d1..75c0e09 100644
  #ifdef _HAS_BLOOM_AND_DOOM_CONTENTS
          || mZombiePhase == ZombiePhase::PHASE_PROPELLER_FLYING
  #endif
-@@ -11597,6 +13236,11 @@ void Zombie::WalkIntoHouse()
+@@ -11597,6 +13239,11 @@ void Zombie::WalkIntoHouse()
  {
      AttachmentDetachCrossFadeParticleType(mAttachmentID, ParticleEffect::PARTICLE_ZAMBONI_SMOKE, nullptr);
      mFromWave = Zombie::ZOMBIE_WAVE_WINNER;
@@ -32714,7 +32721,7 @@ index 7a332d1..75c0e09 100644
      ReanimReenableClipping();
  
      if (mZombiePhase == ZombiePhase::PHASE_POLEVAULTER_PRE_VAULT)
-@@ -11644,7 +13288,7 @@ void Zombie::WalkIntoHouse()
+@@ -11644,7 +13291,7 @@ void Zombie::WalkIntoHouse()
      }
      else if (mBoard->mBackground == BackgroundType::BACKGROUND_5_ROOF || mBoard->mBackground == BackgroundType::BACKGROUND_6_BOSS)
      {
@@ -32723,7 +32730,7 @@ index 7a332d1..75c0e09 100644
          mPosY = 250.0f;
          mZombieHeight = ZombieHeight::HEIGHT_IN_TO_CHIMNEY;
          mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_GRAVE_STONE, 0, 2);
-@@ -11661,7 +13305,7 @@ void Zombie::WalkIntoHouse()
+@@ -11661,7 +13308,7 @@ void Zombie::WalkIntoHouse()
          {
              mPosX -= 14.0f;
          }
@@ -32732,7 +32739,7 @@ index 7a332d1..75c0e09 100644
          {
              mPosX -= 28.0f;
          }
-@@ -11679,7 +13323,7 @@ void Zombie::WalkIntoHouse()
+@@ -11679,7 +13326,7 @@ void Zombie::WalkIntoHouse()
              aTrackToPlay = "anim_noidle";
          
          if (mZombieType == ZombieType::ZOMBIE_GARGANTUAR || mZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR ||
@@ -32741,7 +32748,7 @@ index 7a332d1..75c0e09 100644
              aChimneyScale = 0.75f;
  
          mScaleZombie = min(mScaleZombie, aChimneyScale);
-@@ -12691,7 +14335,7 @@ bool Zombie::PreloadZombieResources(ZombieType theZombieType)
+@@ -12691,7 +14338,7 @@ bool Zombie::PreloadZombieResources(ZombieType theZombieType)
              needPreload = true;
          ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_ZOMBIE_CHARRED_ZAMBONI, true);
      }
@@ -32750,7 +32757,7 @@ index 7a332d1..75c0e09 100644
      {
          if (&gReanimatorDefArray[(int)ReanimationType::REANIM_ZOMBIE_CHARRED_CATAPULT].mTracks.tracks == nullptr)
              needPreload = true;
-@@ -13110,4 +14754,4 @@ void Zombie::DropAllParticles(bool hasBody)
+@@ -13110,4 +14757,4 @@ void Zombie::DropAllParticles(bool hasBody)
      DropBalloonPropeller();
      DropPogoGlasses();
      if (hasBody)    DropHead(0u);
@@ -33773,7 +33780,7 @@ diff --git a/LawnApp.cpp b/LawnApp.cpp
 +        "sled", "skull", "pulley", "slat", "drum", "gear",
 +        "lock", "plantshadow", "steam", "cab", "coat", "inventor",
 +        "rolled", "wrist", "mitt", "valve", "throttle", "dial",
-+        "needle", "sock", "sail", "bossCap", "race", "lightSail"
++        "needle", "sock", "sail", "bossCap", "race", "lightSail", "helmet"
 +    };
 +    static_assert(std::size(shutterParts) == std::size(mShutterArt));
 +    for (int i = 0; i < std::size(shutterParts); ++i)
@@ -34602,7 +34609,7 @@ diff --git a/LawnApp.h b/LawnApp.h
 +    Sexy::SharedImageRef mMusicianArt[11];
 +    Sexy::SharedImageRef mEggBoatArt[16];
 +    Sexy::SharedImageRef mUmbrellaArt[4];
-+    Sexy::SharedImageRef mShutterArt[24];
++    Sexy::SharedImageRef mShutterArt[25];
 +	Sexy::SharedImageRef mLionDanceArt[6];
 +	Sexy::SharedImageRef mFirecrackerCartArt[15];
 +	Sexy::SharedImageRef mSnowmobileArt[13];
@@ -43684,10 +43691,11 @@ diff --git a/Lawn/Halloween.inl b/Lawn/Halloween.inl
 new file mode 100644
 --- /dev/null
 +++ b/Lawn/Halloween.inl
-@@ -0,0 +1,348 @@
+@@ -0,0 +1,351 @@
 +// A count owns two stable Board handles, never raw pointers. The existing Zombie save
 +// record keeps his route clock, committed spell, target IDs and recovery timer together.
 +#include "CountTrial.h"
++#include "ShutterLink.h"
 +#include "HalloweenDraw.inl"
 +
 +namespace Halloween
@@ -43766,6 +43774,8 @@ new file mode 100644
 +
 +    bool Eligible(Zombie& target, int phase)
 +    {
++        // Blessing uses mBossMode, also reserved by the siege engine and its crew.
++        if (target.mZombieType == ZOMBIE_SHUTTER || Shutter::Passenger(target)) return false;
 +        if (!target.IsOnBoard() || target.IsDeadOrDying() || target.mMindControlled ||
 +            target.mFromWave < 0 || target.mBodyHealth <= 0 || !target.mHasHead ||
 +            target.mX < 10 || target.mX > 700 || target.mBossMode == Blessed || Character(target) ||
@@ -44564,7 +44574,7 @@ diff --git a/Lawn/ShutterBoss.h b/Lawn/ShutterBoss.h
 new file mode 100644
 --- /dev/null
 +++ b/Lawn/ShutterBoss.h
-@@ -0,0 +1,189 @@
+@@ -0,0 +1,210 @@
 +#pragma once
 +#include "ShutterLink.h"
 +
@@ -44574,9 +44584,11 @@ new file mode 100644
 +    {
 +        float t, x, d, air, blade, lock, speed, rotorAngle, rotorRate, stop, age, approach;
 +        bool open;
++        float charge, shot, trigger;
 +    };
 +}
 +#include "ShutterPaint.h"
++#include "ShutterAttack.h"
 +
 +namespace Shutter
 +{
@@ -44595,6 +44607,7 @@ new file mode 100644
 +        z.mBodyHealth = Health;
 +        z.mVelX = 0;
 +        if (!z.IsOnBoard()) return;
++        if (z.mRow == Pilot) ReanimatorEnsureDefinitionLoaded(REANIM_IMP, true);
 +        Place(z, LaunchX);
 +        z.mZombieRect = z.mZombieAttackRect = Sexy::Rect(-52, 0, 104, 84);
 +        z.mBossStompCounter = 1;
@@ -44664,10 +44677,11 @@ new file mode 100644
 +
 +        // The saved counters hold direction, ticks since reversal, initial and
 +        // current angular rate (1/10000 rad/s) and shaft angle (1/100000 rad).
-+        const bool left = z.mBoard->GetPlantWindDirection() < 0;
++        const int wind = z.mBoard->GetPlantWindDirection();
++        const bool left = wind < 0;
 +        // The windsock is free even while the cable anchors are in flight.
 +        z.mAnimCounter = ClampInt(z.mAnimCounter + (left ? -1 : 1), -13, 13);
-+        const int dir = t >= Install && left ? -1 : 1;
++        const int dir = t >= Install && left ? -1 : (t > Dock && wind > 0 ? 1 : 0);
 +        if (dir != z.mBossStompCounter)
 +        {
 +            z.mPhaseCounter = z.mSummonCounter;
@@ -44678,10 +44692,19 @@ new file mode 100644
 +        const float age = float(++z.mBossHeadCounter);
 +        // A gust loads the input shaft before the reduction gear. It changes
 +        // the vane cadence without speeding up the loaded output winch.
-+        const int target = run ? 23500 + int(3100 * ShutterPaint::Machine::gust(t * .01f)) : 0;
++        const int gust = int(3100 * ShutterPaint::Machine::gust(t * .01f));
 +        const int prev = z.mSummonCounter;
-+        z.mSummonCounter = z.mPhaseCounter + int((target - z.mPhaseCounter) * smooth(age / (run ? 60.f : 55.f)));
-+        z.mBossBungeeCounter = (z.mBossBungeeCounter + (prev + z.mSummonCounter + 10) / 20) % 628319;
++        if (dir > 0 && age > 55)
++            z.mSummonCounter = -int((28300 + gust) * smooth((age - 55.f) / 78.f));
++        else
++        {
++            const int target = run ? 23500 + gust : 0;
++            const float span = run ? (z.mPhaseCounter < 0 ? 41.f : 60.f) : 55.f;
++            z.mSummonCounter = z.mPhaseCounter + int((target - z.mPhaseCounter) * smooth(age/span));
++        }
++        const int delta = int(std::lround((prev + z.mSummonCounter) / 20.f));
++        z.mBossBungeeCounter = (z.mBossBungeeCounter + delta + 628319) % 628319;
++        if (t > Dock) OperatePump(z, dir > 0);
 +        // 100 simulation ticks/s. The clutch disconnects on the first right-wind
 +        // tick, even though the four shafts have another 0.55 s of free spin.
 +        if (towing)
@@ -44734,9 +44757,17 @@ new file mode 100644
 +        const float tow = approach > 0 ? smooth((t-2.37f)/.23f)*smooth((6.20f-t)/.32f) : 0.f;
 +        const float lock = (std::max)(tow, open ? smooth((age-.075f)/.15f) : 1-smooth(age/.105f));
 +        const float stop = !open && t >= 2.6f && age < .87f ? std::exp(-8*age)*std::sin(33*age) : 0;
++        const float shot = ShotTime(z);
++        const float trigger = smooth((shot+.3f)/.23f)*(1-smooth((shot-.11f)/.44f));
 +        const ShutterPaint::Pose pose{t, z.mPosX + 150, LaunchX - z.mPosX, air, blade, lock,
-+            100*z.mVelX, z.mBossBungeeCounter*.00001f, z.mSummonCounter*.0001f, stop, age, approach, open};
++            100*z.mVelX, z.mBossBungeeCounter*.00001f, z.mSummonCounter*.0001f, stop, age, approach, open,
++            Pressure(z, shot), shot, trigger};
 +        ShutterPaint::Draw(z, board, pose);
++        if (z.mTargetRow >= 0 && z.mTargetRow < Lanes && z.mBossMode >= Aim)
++        {
++            PaintBatch batch(z, board);
++            LandingMark(Canvas(batch), z, (z.mBossMode - First) * .01f);
++        }
 +
 +        // The sight glass travels with the drum until its feet latch.
 +        if (approach > 310.f) return;
@@ -44758,7 +44789,7 @@ diff --git a/Lawn/ShutterLink.h b/Lawn/ShutterLink.h
 new file mode 100644
 --- /dev/null
 +++ b/Lawn/ShutterLink.h
-@@ -0,0 +1,35 @@
+@@ -0,0 +1,41 @@
 +#pragma once
 +
 +// One five-lane machine. All links are saved ZombieIDs, never raw pointers.
@@ -44766,6 +44797,12 @@ new file mode 100644
 +{
 +    constexpr int Pilot = 2, Lanes = 5, Health = 6000, Install = 260, Dock = 620;
 +    constexpr float StartX = 601.f, LaunchX = 1121.f, HalfWidth = 52.f, Step = .055f;
++
++    constexpr int PassengerTag = 0x5349;
++    inline bool Passenger(const Zombie& z)
++    {
++        return z.mZombieType == ZOMBIE_IMP && z.mBossMode == PassengerTag;
++    }
 +
 +    inline bool OffRoof(const Zombie& z)
 +    {
@@ -44798,7 +44835,7 @@ diff --git a/Lawn/ShutterPaint.h b/Lawn/ShutterPaint.h
 new file mode 100644
 --- /dev/null
 +++ b/Lawn/ShutterPaint.h
-@@ -0,0 +1,258 @@
+@@ -0,0 +1,259 @@
 +#pragma once
 +
 +// Included in Zombie.cpp after ShutterPaint::Pose and LawnApp are complete.
@@ -44943,7 +44980,7 @@ new file mode 100644
 +    }
 +    Sexy::Image* image(int id) const
 +    {
-+        if (id<0 || id>=24 || !batch->owner.mApp) return nullptr;
++        if (id<0 || !batch->owner.mApp || id>=int(std::size(batch->owner.mApp->mShutterArt))) return nullptr;
 +        return static_cast<Sexy::Image*>(batch->owner.mApp->mShutterArt[id]);
 +    }
 +    void crop(int id,int sx,int sy,int sw,int sh,float x,float y,float w,float h) const
@@ -45055,13 +45092,14 @@ new file mode 100644
 +};
 +}
 +
++#include "ShutterImp.h"
 +#include "ShutterPilot.h"
 +#include "ShutterMachinery.h"
 diff --git a/Lawn/ShutterPilot.h b/Lawn/ShutterPilot.h
 new file mode 100644
 --- /dev/null
 +++ b/Lawn/ShutterPilot.h
-@@ -0,0 +1,286 @@
+@@ -0,0 +1,288 @@
 +#pragma once
 +
 +// Included by ShutterPaint.h. The cab is attached to the moving front beam.
@@ -45215,14 +45253,16 @@ new file mode 100644
 +        const float dt=t-at;
 +        return dt<0 || dt>.9f ? 0.f : std::exp(-10*dt)*std::sin(26*dt);
 +    };
-+    const float kick=recoil(.38f)+recoil(.70f);
++    const float kick=recoil(.38f)+recoil(.70f)+1.15f*recoil(t-f.shot);
 +    const float prime=smooth((t-.08f)/.22f)*(1-smooth((t-.84f)/.35f));
-+    const float angle=-.206f+.524f*p+.016f*std::sin(t*4.4f)*p+.025f*pop+.16f*prime;
-+    const float steer=-.20f+.36f*p+.088f*std::sin(t*2.86f)+p*.14f*std::sin(f.rotorAngle)-.11f*prime;
-+    const float lean=-1.45f*p+.62f*breath-1.85f*f.stop+2.1f*kick;
++    const float angle=-.206f+.524f*p+.016f*std::sin(t*4.4f)*p+.025f*pop+.16f*prime
++        +.51f*f.trigger-.095f*f.charge;
++    const float steer=-.20f+.36f*p+.088f*std::sin(t*2.86f)+p*.075f*std::sin(f.d/9)-.11f*(prime+f.trigger);
++    const float lean=-1.45f*p+.62f*breath-1.85f*f.stop+2.1f*kick+1.8f*f.charge-2.35f*f.trigger;
 +    const XY body{3.1f+.42f*lean+1.32f*p,24+.42f*breath+.23f*bounce+.63f*f.stop};
 +    const XY head{.95f+lean,-10.35f+.58f*breath+.25f*bounce+1.35f*f.stop+.7f*kick};
-+    const float tilt=-.02f-.047f*p+.023f*std::sin(t*4)+.074f*f.stop+.050f*kick;
++    const float tilt=-.02f-.047f*p+.023f*std::sin(t*4)+.074f*f.stop+.050f*kick
++        +.073f*f.charge-.11f*f.trigger;
 +    const float jaw=.44f+.30f*std::sin(t*4.8f+.25f)+.12f*breath+.48f*std::abs(pop)+.46f*std::abs(kick);
 +
 +    const Arm back({body.x-11.7f,body.y-7.15f},turn(handwheel,1.9f,-12.25f,steer),-1);
@@ -45230,7 +45270,7 @@ new file mode 100644
 +    c.oval(9,18,23,35,0x432321,0x211515,3);
 +    c.oval(8,14,21,30,0x6d3524,0xb46930,1.4f);
 +    c.stamp(Dial,-34,2,19.8f,20.1f);
-+    c.stamp(Needle,-34,2.7f,3.5f,9.5f,-1.04f+2.1f*p+.063f*std::sin(10*t)+.16f*pop,.5f,.87f);
++    c.stamp(Needle,-34,2.7f,3.5f,9.5f,-1.14f+2.3f*f.charge+.32f*p+.063f*std::sin(10*t)+.16f*pop,.5f,.87f);
 +    vest(c,body,p);
 +    front.sleeve(c);
 +    const float wx=handwheel.x,wy=handwheel.y;
@@ -45352,7 +45392,7 @@ diff --git a/Lawn/ShutterMachinery.h b/Lawn/ShutterMachinery.h
 new file mode 100644
 --- /dev/null
 +++ b/Lawn/ShutterMachinery.h
-@@ -0,0 +1,507 @@
+@@ -0,0 +1,484 @@
 +#pragma once
 +
 +// Included by ShutterPaint.h after the shared canvas and cab.
@@ -45365,6 +45405,11 @@ new file mode 100644
 +constexpr float tracks[]={105,492};
 +enum Art { Sled=0, Pulley=2, Slat=3, Drum=4, Gear=5, Brake=6, Steam=8,
 +           Sail=20, Hub=21, Race=22, PaleSail=23 };
++constexpr float vanePhase[]={.65f,2.51f,3.61f,5.56f}, vaneY[]={146,207,390,451};
++constexpr float projection=.782f;
++inline float vaneAngle(const Pose& f,int i) { return vanePhase[i]-f.rotorAngle; }
++
++#include "ShutterPump.h"
 +
 +inline float gust(float t)
 +{
@@ -45653,20 +45698,10 @@ new file mode 100644
 +    c.oval(4,.5f,3.7f,3.1f,light); c.glow(4,0,13,light,.45f);
 +}
 +
-+inline float Shaft(const Pose& f)
-+{
-+    // A parked clutch holds the winch. The free play in the vanes is
-+    // independent of the cable's travel, so it cannot creep backwards.
-+    const float free=1-clamp(f.rotorRate/1.5f);
-+    return f.rotorAngle+free*(.059f*gust(f.t)+.018f*std::sin(f.t*8.1f));
-+}
-+
 +inline void Rotor(Canvas c,const Pose& f,int i)
 +{
-+    constexpr float projection=.782f, phase[]={.65f,2.51f,3.61f,5.56f};
-+    constexpr float axes[]={146,207,390,451};
-+    const float theta=phase[i]-Shaft(f);
-+    c.translate(-10,axes[i]);
++    const float theta=vaneAngle(f,i);
++    c.translate(-10,vaneY[i]);
 +    Canvas mount=c;
 +    mount.translate(0,3);
 +    mount.shade(1,5,105,70,.84f);
@@ -45709,26 +45744,6 @@ new file mode 100644
 +    }
 +}
 +
-+inline void Coupling(Canvas c,const Pose& f,int pair)
-+{
-+    // Equal-radius crank pins on meshed output gears keep the tie rod
-+    // parallel through a complete revolution. The two banks counterbalance.
-+    constexpr float span=61.f;
-+    const float a=Shaft(f)+(pair ? pi : 0.f)+.38f;
-+    const float x=27+8.5f*std::cos(a);
-+    const float y=(pair?393.f:149.f)+6.65f*std::sin(a);
-+    c.translate(x,y);
-+    c.segment({1,2},{1,span+2},0x1c1512,7.2f);
-+    c.segment({0,0},{0,span},0x38241a,6.4f);
-+    c.segment({0,0},{0,span},0xb87430,4.2f);
-+    c.segment({-1,1},{-1,span-1},0xffd580,1.25f);
-+    for(float end : {0.f,span})
-+    {
-+        c.oval(0,end,5.1f,4.55f,0x743a1d,0x241611,1.7f);
-+        c.bolt(0,end,3.6f);
-+    }
-+}
-+
 +inline void Beam(Canvas c,const Pose& f)
 +{
 +    c.translate(f.x,beamBase(f.x)); c.transform(1,beamTilt(f.x),0,1,0,0);
@@ -45749,7 +45764,6 @@ new file mode 100644
 +        }
 +    }
 +    for(int i=0;i<4;++i) Rotor(c,f,i);
-+    for(int pair=0;pair<2;++pair) Coupling(c,f,pair);
 +    Pilot(c,f);
 +    // A small pressure release on each working stroke, clear of the pilot.
 +    if(f.open && f.rotorRate>1.4f)
@@ -45855,8 +45869,883 @@ new file mode 100644
 +    Machine::Curtain(rear,curtain);
 +    Machine::Spool(rear,curtain);
 +    Machine::Cables(c,f);
++    const Machine::Pump::Layout pump(curtain.x);
++    Machine::Pump::Pipes(rear,pump);
 +    Machine::Beam(c,f);
++    Machine::Pump::Mechanism(rear,curtain,pump);
 +    Machine::Flag(rear,f);
 +    Machine::TileDust(c,f);
 +}
 +}
+diff --git a/Lawn/ShutterAttack.h b/Lawn/ShutterAttack.h
+new file mode 100644
+--- /dev/null
++++ b/Lawn/ShutterAttack.h
+@@ -0,0 +1,214 @@
++#pragma once
++
++// Pilot and passenger clocks are ordinary saved Zombie fields. No global
++// list or throw pointer survives a load, a level restart or a broken rig.
++namespace Shutter
++{
++    constexpr int First = 320, Reload = 130, Aim = First - 170;
++    constexpr int Flight = 122, Recovery = 72;
++    constexpr int LiveLimit = 3;
++    constexpr float FootX = 66.81f, FootY = 117.41f;
++    constexpr float LaunchFootX = 823.f - 150.f, LaunchFootY = 367.f;
++
++    inline bool InTransit(const Zombie& z)
++    {
++        return Passenger(z) && (z.mZombiePhase == PHASE_IMP_GETTING_THROWN || z.mZombiePhase == PHASE_IMP_LANDING);
++    }
++
++    inline bool CanLoad(Zombie& pilot)
++    {
++        auto& board = *pilot.mBoard;
++        if (pilot.mPosX < 342 || board.mZombies.mMaxSize - board.mZombies.mSize < 2) return false;
++        Zombie* z = nullptr;
++        int live = 0;
++        while (board.IterateZombies(z))
++            if (Passenger(*z) && !z->mDead && !z->IsDeadOrDying() && ++live >= LiveLimit) return false;
++        return true;
++    }
++
++    inline float Ground(const Zombie& z, int row)
++    {
++        // Sample the same roof point as Zombie::GetPosYBasedOnRow. This keeps
++        // marker, jump and first native walk frame aligned on the pitched tiles.
++        return z.mBoard->GetPosYBasedOnRow(z.mTargetCol - FootX + 40, row) - 30 + FootY;
++    }
++
++    inline void PlacePassenger(Zombie& z)
++    {
++        const float u = z.mBossHeadCounter / float(Flight);
++        const float feet = Ground(z,z.mRow);
++        // Limit the apex in the first two lanes to keep the helmet below the
++        // seed bank. A little positive acceleration carries the imp downwind.
++        const float clearance = std::sqrt(LaunchFootY - 156) + std::sqrt((std::max)(0.f,feet - 156));
++        const float arc = (std::min)(692.f,clearance*clearance);
++        z.mAltitude = arc*u*(1-u);
++        z.mPosX = ShutterPaint::mix(LaunchFootX,float(z.mTargetCol),u) - 42*u*(1-u) - FootX;
++        z.mPosY = ShutterPaint::mix(LaunchFootY,feet,u) - FootY;
++        z.mX = int(z.mPosX);
++        z.mY = int(z.mPosY);
++    }
++
++    inline bool Shoot(Zombie& pilot)
++    {
++        if (pilot.mTargetRow < 0 || pilot.mTargetRow >= Lanes || !CanLoad(pilot)) return false;
++        auto* z = pilot.mBoard->AddZombieInRow(ZOMBIE_IMP,pilot.mTargetRow,pilot.mFromWave);
++        if (!z) return false;
++        z->mBossMode = PassengerTag;
++        z->mBossHeadCounter = 0;
++        z->mTargetCol = pilot.mTargetCol; // Reserved pixel, not a cell number.
++        z->mZombiePhase = PHASE_IMP_GETTING_THROWN;
++        z->mRenderOrder = Board::MakeRenderOrder(RENDER_LAYER_BOSS,Lanes-1,2);
++        PlacePassenger(*z);
++        z->PlayZombieReanim("anim_thrown",REANIM_PLAY_ONCE_AND_HOLD,0,12.f);
++        z->UpdateReanim();
++        pilot.mApp->PlayFoley(FOLEY_IMP);
++        pilot.mApp->PlayFoley(FOLEY_THROW);
++        return true;
++    }
++
++    inline void OperatePump(Zombie& pilot, bool reverse)
++    {
++        int& progress = pilot.mBossMode;
++        // The piston finishes a fired stroke independently of wind. On a
++        // cancelled shot, scrub the loaded cradle back into the well instead.
++        int& stroke = pilot.mFireballRow;
++        if (stroke >= 0 && ++stroke > Reload) stroke = -1;
++        if (stroke < -1)
++        {
++            stroke += 3;
++            if (stroke >= -2-Aim) stroke = -1;
++        }
++        if (!reverse)
++        {
++            if (pilot.mTargetRow >= 0 && progress >= Aim) stroke = -2-progress;
++            pilot.mTargetRow = pilot.mTargetCol = -1;
++            progress = 0;
++            return;
++        }
++        ++progress;
++        if (progress == Aim && CanLoad(pilot))
++        {
++            // Roll once for each shot. A new row can be the same as the last.
++            pilot.mTargetRow = Rand(Lanes);
++            pilot.mTargetCol = (std::max)(240, int(pilot.mPosX)-172);
++        }
++        if (progress >= First)
++        {
++            if (Shoot(pilot)) stroke = 0;
++            pilot.mTargetRow = pilot.mTargetCol = -1;
++            progress = -Reload;
++        }
++    }
++
++    inline float ShotTime(const Zombie& z)
++    {
++        if (z.mFireballRow >= 0) return .01f*z.mFireballRow;
++        if (z.mFireballRow < -1) return .01f*(-2-z.mFireballRow-First);
++        return z.mTargetRow >= 0 && z.mBossMode >= Aim ? .01f*(z.mBossMode-First) : -10.f;
++    }
++
++    inline float Pressure(const Zombie& z,float shot)
++    {
++        using ShutterPaint::smooth;
++        if (z.mFireballRow >= 0) return 1-smooth((shot+.045f)/.22f);
++        const int ticks = z.mFireballRow < -1 ? -z.mFireballRow-2 : z.mBossMode;
++        const float charge = smooth((ticks-55.f)/(First-75.f));
++        if (z.mFireballRow < -1) return charge*smooth((ticks-Aim)/125.f);
++        if (ticks >= Aim && z.mTargetRow<0) return charge*(1-smooth((ticks-261.f)/59.f));
++        return charge;
++    }
++
++    inline void UpdatePassenger(Zombie& z)
++    {
++        const int t = ++z.mBossHeadCounter;
++        if (t <= Flight) PlacePassenger(z);
++        if (t == Flight)
++        {
++            // Preserve normal tossed-imp umbrella defense on the selected tile.
++            const int col = z.mBoard->PixelToGridX(z.mTargetCol,int(z.mPosY));
++            if (col >= 0 && !z.mMindControlled)
++            {
++                if (Plant* guard = z.mBoard->FindUmbrellaPlant(col,z.mRow,SEED_FLYING_UMBRELLA))
++                {
++                    guard->DoSpecial();
++                    z.mApp->PlayFoley(FOLEY_UMBRELLA);
++                    z.DieNoLoot();
++                    return;
++                }
++            }
++            z.mZombiePhase = PHASE_IMP_LANDING;
++            z.PlayZombieReanim("anim_land",REANIM_PLAY_ONCE_AND_HOLD,0,10.f);
++        }
++        else if (t >= Flight+Recovery)
++        {
++            z.SetRow(z.mRow); // Keep the landing silhouette in front of both cables.
++            z.mZombiePhase = PHASE_ZOMBIE_NORMAL;
++            z.StartWalkAnim(0);
++        }
++    }
++
++    inline void LandingMark(ShutterPaint::Canvas c,const Zombie& z,float time)
++    {
++        using namespace ShutterPaint;
++        const int row = Shutter::Passenger(z) ? z.mRow : z.mTargetRow;
++        const float x = float(z.mTargetCol), y = Ground(z,row);
++        c.translate(x+150,y);
++        if (x-FootX+40 < 440) c.transform(1,-.25f,0,1,0,0);
++        const float intro = smooth((time+.68f)/.36f), s = 1-smooth((time+.68f)/1.9f);
++        c.shade(0,0,52-17*s,19-4*s,(.76f-.26f*s)*intro);
++        const float alpha = intro*(1-smooth((time-.9f)/.32f));
++        if (alpha<=0) return;
++        c.fade(alpha*(.86f+.14f*std::sin(16*time)));
++        auto point = [&](float a) { return XY{(25+8*s)*std::cos(a),(10+4*s)*std::sin(a)}; };
++        for (int i=0;i<4;++i)
++        {
++            const float a = Tau*.25f*i+.2f;
++            for (int j=0;j<5;++j)
++            {
++                const XY p=point(a+.224f*j), q=point(a+.224f*(j+1));
++                c.segment(p,q,0x65351e,3.7f);
++                c.segment(p,q,0xffde87,1.8f);
++            }
++        }
++    }
++
++    inline void DrawPassenger(Zombie& z,Sexy::Graphics& g)
++    {
++        using namespace ShutterPaint;
++        Sexy::Graphics board(g);
++        board.Translate(-z.mX,-z.mY);
++        PaintBatch batch(z,board);
++        Canvas c(batch);
++        const int elapsed = z.mBossHeadCounter;
++        const float x = z.mPosX+FootX+150, y = z.mPosY+FootY-z.mAltitude;
++        if (elapsed < Flight)
++        {
++            LandingMark(c,z,.01f*elapsed);
++            const float u=elapsed/float(Flight), wave=std::sin(Tau*.5f*u);
++            c.translate(x,y-32);
++            c.scale(1+.145f*wave,1+.145f*wave);
++            c.disc(3,6,42,42,0x140d0a,.68f*wave,true);
++            Canvas streak=c; streak.fade(wave*.65f);
++            const float rise = (Ground(z,z.mRow)-LaunchFootY-692*(1-2*u))*.044f;
++            for (float side : {-1.f,1.f})
++                streak.segment({17,side*11},{34,side*11-rise},0xffedbd,1.7f);
++            FlightImp(c,0,32,u);
++        }
++        else
++        {
++            const float u = (elapsed-Flight)/float(Recovery);
++            c.shade(x,y+1,54,20,.78f);
++            LandingImp(c,x,y,u);
++            if (u < .7f)
++            {
++                const float a = u/.7f;
++                for (int j=0;j<9;++j)
++                {
++                    const float dx = (j%2 ? 1:-1)*(5+a*(19+11*std::sin(2.65f*j)))+10*a*a;
++                    const float dy = -(5+7*std::cos(1.8f*j))*4*a*(1-a);
++                    c.disc(x+dx,y+dy,5+6*a,3+4*a,0xe9ad6d,.63f*std::sin(a*Tau*.5f));
++                }
++            }
++        }
++    }
++}
+diff --git a/Lawn/ShutterImp.h b/Lawn/ShutterImp.h
+new file mode 100644
+--- /dev/null
++++ b/Lawn/ShutterImp.h
+@@ -0,0 +1,310 @@
++#pragma once
++
++// Included after ShutterPaint::Canvas. Only the hat is a new sprite.
++// The body is sampled directly from the game's existing REANIM_IMP.
++#include <cstring>
++#include "../Sexy.TodLib/Reanimator.h"
++#include "../Sexy.TodLib/ReanimAtlas.h"
++
++namespace ShutterPaint
++{
++namespace Passenger
++{
++constexpr float Rad=Tau/360.f, Size=.77f;
++constexpr int Helmet=24, Pieces=14;
++enum Part { FarSleeve, FarHand, FarFoot, FarShin, FarThigh, Hip, Shirt,
++            NearFoot, NearShin, NearThigh, Head, Jaw, NearSleeve, NearHand };
++
++inline XY add(XY a,XY b) { return {a.x+b.x,a.y+b.y}; }
++inline XY sub(XY a,XY b) { return {a.x-b.x,a.y-b.y}; }
++inline XY lerpXY(XY a,XY b,float u) { return {mix(a.x,b.x,u),mix(a.y,b.y,u)}; }
++inline XY rotateXY(XY v,float degrees)
++{
++    const float s=std::sin(degrees*Rad),k=std::cos(degrees*Rad);
++    return {k*v.x-s*v.y,s*v.x+k*v.y};
++}
++inline float ramp(float x,float a,float b) { return smooth((x-a)/(b-a)); }
++inline float turn(float a,float b)
++{
++    return std::fmod(std::fmod(b-a,360.f)+540.f,360.f)-180.f;
++}
++inline float arc(float a,float b,float t) { return a+t*turn(a,b); }
++
++struct Joint
++{
++    XY pos;
++    float rx,ry,sx,sy;
++    XY point(float x,float y) const
++    {
++        return {pos.x+x*sx*std::cos(rx*Rad)-y*sy*std::sin(ry*Rad),
++                pos.y+x*sx*std::sin(rx*Rad)+y*sy*std::cos(ry*Rad)};
++    }
++    void apply(Canvas& c) const
++    {
++        c.transform(sx*std::cos(rx*Rad),sx*std::sin(rx*Rad),
++                   -sy*std::sin(ry*Rad),sy*std::cos(ry*Rad),pos.x,pos.y);
++    }
++};
++
++struct Rig
++{
++    Joint v[Pieces];
++    XY sole() const
++    {
++        const Joint& l=v[FarFoot];
++        const Joint& r=v[NearFoot];
++        const XY a=l.point(6,9),b=r.point(7,10);
++        return {(a.x+b.x)*.5f,(std::max)({a.y,b.y,l.point(2,8).y,l.point(10,8).y,
++                                          r.point(3,9).y,r.point(12,9).y})};
++    }
++    XY center() const { return lerpXY(v[Head].point(18,22),v[Hip].point(14,7),.54f); }
++    void offset(XY origin) { for(auto& j:v) j.pos=sub(j.pos,origin); }
++};
++
++// No persistent pointers into the definition. A level reload or the engine
++// building an atlas between two renders cannot leave a stale image binding.
++struct Source
++{
++    ReanimatorTransform* keys[Pieces]{};
++    Sexy::Image* art[Pieces]{};
++    bool bind()
++    {
++        if (!gReanimatorDefArray || unsigned(REANIM_IMP)>=gReanimatorDefCount) return false;
++        auto& def=gReanimatorDefArray[int(REANIM_IMP)];
++        if (!def.mTracks.tracks) ReanimatorEnsureDefinitionLoaded(REANIM_IMP,false);
++        if (!def.mTracks.tracks || def.mTracks.count<Pieces) return false;
++        static constexpr const char* names[Pieces]={
++            "Zombie_imp_innerarm_upper","Zombie_imp_innerarm_lower","Zombie_imp_innerleg_foot",
++            "Zombie_imp_innerleg_lower","Zombie_imp_innerleg_upper","Zombie_imp_body2","Zombie_imp_body1",
++            "Zombie_imp_outerleg_foot","Zombie_imp_outerleg_lower","Zombie_imp_outerleg_upper",
++            "anim_head1","anim_head2","Zombie_imp_outerarm_upper","Zombie_outerarm_lower"
++        };
++        for(int i=0;i<Pieces;++i)
++        {
++            int slot=i+7;
++            auto matches=[&](int k){
++                const auto* name=def.mTracks.tracks[k].mName;
++                return name && std::strcmp(name,names[i])==0;
++            };
++            if(slot>=def.mTracks.count || !matches(slot))
++                for(slot=0;slot<def.mTracks.count && !matches(slot);++slot) {}
++            if(slot>=def.mTracks.count) return false;
++            const auto& list=def.mTracks.tracks[slot].mTransforms;
++            if(!list.mTransforms || list.count<125) return false;
++            keys[i]=list.mTransforms;
++            // The walk, throw and land tracks use the same intact artwork.
++            // Avoid the bone override on the unrelated death sequence.
++            auto* img=keys[i][21].mImage;
++            if(img && def.mReanimAtlas)
++                if(auto* cell=def.mReanimAtlas->GetEncodedReanimAtlas(img))
++                    img=cell->mOriginalImage;
++            if(!img) return false;
++            art[i]=img;
++        }
++        return true;
++    }
++    Rig sample(float frame) const
++    {
++        frame=clamp(frame,0,124);
++        const int l=int(frame),r=(std::min)(l+1,124);
++        const float u=frame-l;
++        Rig p;
++        for(int i=0;i<Pieces;++i)
++        {
++            const auto& a=keys[i][l];
++            const auto& b=keys[i][r];
++            p.v[i]={{mix(a.mTransX,b.mTransX,u),mix(a.mTransY,b.mTransY,u)},
++                    arc(a.mSkewX,b.mSkewX,u),arc(a.mSkewY,b.mSkewY,u),
++                    mix(a.mScaleX,b.mScaleX,u),mix(a.mScaleY,b.mScaleY,u)};
++        }
++        return p;
++    }
++    Rig ground(float frame) const
++    {
++        Rig p=sample(frame);
++        p.offset(p.sole());
++        return p;
++    }
++    Rig air(float frame) const
++    {
++        Rig p=sample(frame);
++        if(frame>108 && frame<110)
++        {
++            // Frame 109 advances the hidden upper arm ahead of the wrist.
++            const XY gap=sub(p.v[FarSleeve].point(2.2f,7.6f),p.v[FarHand].point(14.2f,3.6f));
++            auto& w=p.v[FarHand];
++            w.pos=add(w.pos,lerpXY({},gap,smooth(1-std::abs(frame-109))));
++        }
++        p.offset(lerpXY(add(p.center(),{0,43.5}),p.sole(),ramp(frame,114.6f,118)));
++        return p;
++    }
++};
++
++inline Rig blendRig(const Rig& p,const Rig& q,float t)
++{
++    const XY a=p.center(),b=q.center(),origin=lerpXY(a,b,t);
++    const float rz=turn(p.v[Shirt].rx,q.v[Shirt].rx);
++    auto local=[&](XY x,XY y){
++        return lerpXY(rotateXY(x,rz*t),rotateXY(y,rz*(t-1)),t);
++    };
++    auto joint=[&](XY x,XY y){return add(origin,local(sub(x,a),sub(y,b)));};
++    Rig out;
++    for(int i=0;i<Pieces;++i)
++    {
++        const Joint& x=p.v[i];
++        const Joint& y=q.v[i];
++        out.v[i]={joint(x.pos,y.pos),arc(x.rx,y.rx,t),arc(x.ry,y.ry,t),
++                  mix(x.sx,y.sx,t),mix(x.sy,y.sy,t)};
++    }
++    // Rotate the arm around the shoulder and the wrist around the cuff.
++    // The source PNG origin is at the fingers, well away from the elbow.
++    for(int i : {FarSleeve,NearSleeve})
++    {
++        auto cap=[](const Joint& j){return j.point(11.5f,3.8f);};
++        auto elbow=[](const Joint& j){return j.point(2.2f,7.6f);};
++        auto wrist=[](const Joint& j){return j.point(14.2f,3.6f);};
++        auto link=[&](const Rig& s){return sub(wrist(s.v[i+1]),elbow(s.v[i]));};
++        Joint& upper=out.v[i];
++        Joint& lower=out.v[i+1];
++        upper.pos=add(upper.pos,sub(joint(cap(p.v[i]),cap(q.v[i])),cap(upper)));
++        const XY gap=local(link(p),link(q));
++        const Joint& u=p.v[i+1];
++        const Joint& v=q.v[i+1];
++        lower.rx=u.rx+t*(rz+turn(u.rx+rz,v.rx));
++        lower.ry=u.ry+t*(rz+turn(u.ry+rz,v.ry));
++        lower.pos=add(lower.pos,sub(add(elbow(upper),gap),wrist(lower)));
++    }
++    return out;
++}
++
++inline void brace(Rig& p,float hold)
++{
++    if(hold<=0) return;
++    Joint& upper=p.v[NearSleeve];
++    Joint& lower=p.v[NearHand];
++    constexpr XY cap{11.5,3.8},hinge{2.2,7.6},wrist{14.2,3.6},palm{2.1,6.3};
++    const XY grip=p.v[Head].point(34.7f,12.35f),root=upper.point(cap.x,cap.y);
++    const XY reach=sub(grip,root),u=sub(hinge,cap),v=sub(palm,wrist);
++    auto len=[](XY a){return std::sqrt(a.x*a.x+a.y*a.y);};
++    const float n=(std::max)(.001f,len(reach)),L=len(u)*1.015f,H=len(v)*1.075f;
++    const float dist=(std::min)(L+H-1.4f,n);
++    const XY raised=lerpXY(grip,root,dist/n);
++    const float d=std::atan2(reach.y,reach.x)+std::acos(clamp((L*L+dist*dist-H*H)/(2*L*dist),-1,1));
++    const XY elbow=add(raised,{L*std::cos(d),L*std::sin(d)});
++    const float alpha=(d-std::atan2(u.y,u.x))/Rad;
++    const float beta=(std::atan2(grip.y-elbow.y,grip.x-elbow.x)-std::atan2(v.y,v.x))/Rad;
++    auto pin=[&](Joint& j,XY at,XY pivot,float rot,float scale,bool sleeve){
++        auto lift=[&](float a){
++            return sleeve ? a+std::fmod(std::fmod(rot-a,360.f)+360.f,360.f)*hold : arc(a,rot,hold);
++        };
++        j={{},lift(j.rx),lift(j.ry),mix(j.sx,scale,hold),mix(j.sy,scale,hold)};
++        j.pos=sub(at,j.point(pivot.x,pivot.y));
++    };
++    const XY gap=sub(lower.point(wrist.x,wrist.y),upper.point(hinge.x,hinge.y));
++    pin(upper,lerpXY(root,raised,hold),cap,alpha,1.015f,true);
++    pin(lower,add(upper.point(hinge.x,hinge.y),lerpXY(gap,{},hold)),wrist,beta,1.075f,false);
++}
++
++inline void sprite(Canvas c,Sexy::Image* image)
++{
++    if(!image || c.opacity<.002f || c.bounds.mWidth<=0 || c.bounds.mHeight<=0) return;
++    const float w=float(image->mWidth),h=float(image->mHeight);
++    Sexy::Rect src(0,0,image->mWidth,image->mHeight);
++    auto* img=c.batch->owner.mApp->mSpriteBank.Resolve(image,src);
++    if(!img || src.mWidth<=0 || src.mHeight<=0) return;
++    const XY center=c.point(w*.5f,h*.5f);
++    Sexy::SexyMatrix3 m;
++    m.LoadIdentity();
++    m.m00=c.xx*w/src.mWidth; m.m10=c.yx*w/src.mWidth;
++    m.m01=c.xy*h/src.mHeight; m.m11=c.yy*h/src.mHeight;
++    m.m02=center.x; m.m12=center.y;
++    c.batch->flush();
++    TodBltMatrix(&c.batch->g,img,m,c.bounds,Sexy::Color(255,255,255,int(255*c.opacity+.5f)),
++                 Sexy::Graphics::DRAWMODE_NORMAL,src);
++}
++
++inline void draw(Canvas c,const Source& s,const Rig& p,float scale,float lift,float roll,bool wear=true)
++{
++    c.scale(scale,scale);
++    for(int i=0;i<Pieces;++i)
++    {
++        // Ground damage can detach an arm or the head before the stand-up
++        // pose hands control back to the native walk animation.
++        const auto& owner=c.batch->owner;
++        const bool passenger=owner.mZombieType==ZOMBIE_IMP;
++        if(passenger && !owner.mHasHead && (i==Head || i==Jaw)) continue;
++        if(passenger && !owner.mHasArm && i==NearHand) continue;
++        Canvas local=c;
++        p.v[i].apply(local);
++        if(passenger && !owner.mHasArm && i==NearSleeve)
++            sprite(local,IMAGE_REANIM_ZOMBIE_IMP_ARM1_BONE);
++        else sprite(local,s.art[i]);
++        if(i==Head && wear)
++        {
++            local.translate(16,10+lift);
++            local.rotate(roll);
++            local.stamp(Helmet,0,0,42,22,0,.5f,17.3f/22);
++        }
++    }
++}
++
++// The cap leaves the skull on impact. Its first airborne transform is the
++// exact transform of the brim at maximum compression, then a short bounce
++// lets it clear the bare-headed, engine-controlled walking animation.
++inline void looseHat(Canvas c,const Source& s,float u)
++{
++    const Joint head=s.ground(122).v[Head];
++    const XY start=head.point(16,10);
++    const float t=clamp((u-.25f)/.58f),r=clamp((u-.83f)/.17f);
++    const float x=mix(Size*start.x,33,t)+6*r;
++    const float y=mix(Size*start.y,-4,t)-86*t*(1-t)-18*r*(1-r);
++    c.translate(x,y);
++    c.rotate(mix(turn(0,head.rx)*Rad,Tau-.16f,t)+.35f*r);
++    c.scale(Size*head.sx,Size*head.sy);
++    c.fade(1-ramp(u,.82f,1));
++    c.stamp(Helmet,0,0,42,22,0,.5f,17.3f/22);
++}
++} // namespace Passenger
++
++inline void LoadedImp(Canvas c,const Pose& f,float x,float y)
++{
++    Passenger::Source s;
++    if(!s.bind()) return;
++    const float u=clamp((f.shot+1.25f)/1.25f);
++    auto p=s.ground(124-2*Passenger::ramp(u,.19f,.90f));
++    const float hold=Passenger::ramp(u,.28f,.83f);
++    Passenger::brace(p,hold);
++    c.translate(x,y);
++    Passenger::draw(c,s,p,Passenger::Size,-.72f*std::sin(.5f*Tau*hold),0);
++}
++
++inline void FlightImp(Canvas c,float x,float y,float u)
++{
++    Passenger::Source s;
++    if(!s.bind()) return;
++    u=clamp(u);
++    auto p=u<.124f ? Passenger::blendRig(s.ground(122),s.air(103),Passenger::ramp(u,0,.124f))
++                   : s.air(103+15*clamp((u-.124f)/.876f));
++    Passenger::brace(p,1-Passenger::ramp(u,0,.104f));
++    c.translate(x,y);
++    const float wave=std::sin(.5f*Tau*u);
++    Passenger::draw(c,s,p,Passenger::Size,-1.05f*wave*wave,.044f*wave*std::sin(10*u));
++}
++
++inline void LandingImp(Canvas c,float x,float y,float u)
++{
++    Passenger::Source s;
++    if(!s.bind()) return;
++    u=clamp(u);
++    Passenger::Rig p;
++    if(u<.25f) p=s.ground(118+4*(1-std::pow(1-clamp(u/.25f),1.25f)));
++    else if(u<.61f) p=s.ground(122+2*Passenger::ramp(u,.25f,.61f));
++    else p=Passenger::blendRig(s.ground(124),s.ground(21),Passenger::ramp(u,.61f,1));
++    // Bring the imp to the native walk scale while straightening its legs.
++    // The sole remains planted; the parent hands off at walk frame 21.
++    const float scale=mix(Passenger::Size,1,Passenger::ramp(u,.25f,.96f));
++    c.translate(x,y);
++    Passenger::draw(c,s,p,scale,0,0,u<=.25f);
++    if(u>.25f && u<1 && c.batch->owner.mHasHead) Passenger::looseHat(c,s,u);
++}
++} // namespace ShutterPaint
+diff --git a/Lawn/ShutterPump.h b/Lawn/ShutterPump.h
+new file mode 100644
+--- /dev/null
++++ b/Lawn/ShutterPump.h
+@@ -0,0 +1,333 @@
++#pragma once
++
++// Included inside ShutterPaint::Machine. Everything except the crank pair
++// is expressed in the winding post's frame, including during the tow.
++namespace Pump
++{
++constexpr int outline=0x201612;
++constexpr int brass[]={0x91501b,0xffe89a,0xd99732,0xa8601b,0x6e371a};
++constexpr int bronze[]={0x763412,0xfdb857,0xd67525,0x913b16,0x5a2415};
++constexpr int chrome[]={0x333038,0xccd2c8,0x8b8e89,0x555252,0x39353b};
++constexpr int iron[]={0x353337,0x757a78,0x505158,0x37363c,0x23242b};
++constexpr int amber[]={0xfff9ab,0xffdc64,0xf9af28,0xff8425,0xbe3916};
++
++// Four bands across the rounded edges keep the same highlights on a
++// miniature coupling as on the large vertical accumulator.
++inline void Box(Canvas c,float x,float y,float w,float h,float r,const int (&palette)[5],
++                bool vertical=false,float edge=1.6f)
++{
++    if(w<=0 || h<=0) return;
++    c.translate(x,y);
++    if(vertical) { c.transform(0,1,1,0,0,0); std::swap(w,h); }
++    r=(std::min)({r,w*.45f,h*.45f});
++    const float b=edge*.5f;
++    c.shape({{r,-b},{w-r,-b},{w+b,r},{w+b,h-r},{w-r,h+b},{r,h+b},{-b,h-r},{-b,r}},outline);
++    for(int i=0;i<4;++i)
++    {
++        const float y0=b+(h-edge)*i*.25f,y1=b+(h-edge)*(i+1)*.25f;
++        const float a=i?b:r+b,d=i==3?r+b:b;
++        c.gradient({a,y0},{w-a,y0},{w-d,y1},{d,y1},c.ink(palette[i]),c.ink(palette[i+1]));
++    }
++}
++
++inline void Pipe(Canvas c,std::initializer_list<XY> pts,float width)
++{
++    auto pass=[&](float x,float y,int col,float size,float alpha=1.f) {
++        Canvas p=c; p.translate(x,y); p.fade(alpha); p.line(pts,col,size);
++    };
++    pass(1.3f,3,0x130d10,width+3,.49f);
++    pass(0,0,0x241610,width+2.8f);
++    pass(0,0,0x70311b,width);
++    pass(-.45f,-.85f,0xb56026,width*.75f);
++    pass(-1.1f,-1.85f,0xf6b355,width*.32f);
++    pass(-1.2f,-2.2f,0xffe39b,1);
++}
++
++struct Layout
++{
++    float front,base,tilt,barrel,gland,outlet,dialX,dialY,scale,port;
++    explicit Layout(float x) : front(x),base(beamBase(x)),tilt(beamTilt(x))
++    {
++        // The parked cab almost touches the spool. Collapse the telescopic
++        // barrels, sliding the gauge onto the cab's upper right bracket.
++        const float folded=clamp((x-649)/102);
++        barrel=1-.56f*folded;
++        gland=41+50*barrel;
++        outlet=gland+36*barrel;
++        scale=1-.345f*folded;
++        dialX=793+32*folded;
++        dialY=294-28*folded;
++        port=dialX+8*scale;
++    }
++    float offset(float dx) const { return base+tilt*dx; }
++};
++
++inline void Pipes(Canvas c,const Layout& l)
++{
++    // The two flexible joints share the exact same outlet as the piston
++    // housing. A third joint follows the ridge when the beam is downhill.
++    for(float y : {210.f,393.f})
++    {
++        const float side=y<300?1.f:-1.f;
++        const float x=l.front+l.outlet,dx=l.port-x;
++        const float elbow=clamp(dx*.5f,0.f,8.f),end=l.port-elbow;
++        const float joint=clamp(guide,x,end);
++        const float h=y+l.offset(l.outlet);
++        const float target=l.dialY+(side>0?-16:30)*l.scale;
++        Pipe(c,{{x-8,h-8*l.tilt},{x,h},{joint,joint>x?y:h},{end,y},
++                {l.port,y+side*elbow},{l.port,target}},8.5f);
++        if(dx>14)
++        {
++            Canvas plunger=c;
++            plunger.translate(x,h);
++            plunger.transform(1,-l.offset(l.outlet)/(std::max)(10.f,(joint>x?joint:end)-x),0,1,0,0);
++            Box(plunger,-8,-4,21,8,2,chrome);
++            Box(plunger,8,-7,5.5f,14,1.4f,brass);
++        }
++        Box(c,l.port-7,y+side*23-3,14,6,1.2f,brass);
++    }
++    const float down=l.dialX+9*l.scale;
++    Pipe(c,{{down,l.dialY+43*l.scale},{down,352},{816,366},{816,431},{830,445},{861,445}},10.5f);
++    for(float y : {380.f,419.f}) Box(c,808.5f,y,15,6.5f,1.5f,brass);
++    for(float y : {-37.f,36.f})
++    {
++        const float h=l.dialY+y*l.scale;
++        Box(c,l.dialX-2,h,849-l.dialX,12,3,iron);
++        c.bolt(mix(l.dialX,848,.55f),h+5,3.7f);
++    }
++}
++
++inline void Vent(Canvas c,float x,float y,float a,float dx,float dy,float size,float strength)
++{
++    if(a<=0 || a>=1 || strength<=0) return;
++    const float u=std::sqrt(a);
++    c.fade(strength*clamp(8*a)*std::pow(1-a,1.3f));
++    c.stamp(Steam,x+dx*u+14*a*a,y+dy*u-15*a*a,size*(9+49*u),size*(7+17*u),.5f*std::atan2(dy,dx));
++}
++
++inline void Cylinder(Canvas c,const Pose& f,const Layout& l,int i)
++{
++    c.translate(l.front,l.base); c.transform(1,l.tilt,0,1,0,0); c.translate(0,vaneY[i]+3);
++    // The pin travels on the projected pinion. Solve the other end along
++    // the cylinder axis, without stretching the rod during each stroke.
++    const float theta=-vaneAngle(f,i)+pi/12;
++    const float px=27+12.3f*std::cos(theta),py=12.3f*projection*std::sin(theta);
++    const float length=41*l.barrel,sx=px+std::sqrt(length*length-py*py);
++    c.shade(l.gland+14*l.barrel,7,94*l.barrel,47,.87f);
++    Box(c,43,-7,l.outlet-43,16,4,iron);
++    c.rect(42,-4,l.outlet-46,9,0x171315);
++    Box(c,sx-1,-4,l.gland+10-sx,8,2,chrome);
++    Canvas tube=c; tube.translate(l.gland,0); tube.scale(l.barrel,1);
++    Box(tube,-1,-12,38,24,5,bronze);
++    Box(tube,6,-10,24,20,3,iron);
++    for(float u=8;u<=29;u+=4.5f) tube.segment({u,-8},{u,8},0xaea48a,1.15f);
++    for(float u : {0.f,29.f}) Box(tube,u,-13.7f,7.8f,27.4f,2.6f,brass);
++    tube.segment({2,-11},{5,-11},0xffe6a4,1.4f);
++    Canvas shadow=c; shadow.fade(.67f);
++    shadow.segment({px+1,py+2},{sx+1,2},0x1a1212,9.7f);
++    c.segment({px,py},{sx,0},outline,8.1f);
++    c.segment({px,py},{sx,0},0xa29985,5.2f);
++    c.segment({px,py-1.25f},{sx,-1.25f},0xfce6bf,1.5f);
++    for(XY p : {XY(sx,0),XY(px,py)})
++    {
++        c.oval(p.x,p.y,5.1f,4.5f,0x92451b,outline,1.45f);
++        c.bolt(p.x,p.y,3.3f);
++    }
++    const float phase=-theta/Tau;
++    Vent(c,l.outlet-10*l.barrel,-12,(phase-std::floor(phase))*3.2f,24,-14,.6f,
++         .51f*clamp(-f.rotorRate/2.35f));
++}
++
++inline float Kick(float d)
++{
++    return d<0 || d>.95f ? 0.f : std::exp(-7*d)*std::sin(25*d);
++}
++
++inline float Light(const Pose& f)
++{
++    return smooth((f.charge-.74f)/.21f)*(1-smooth((f.shot+.04f)/.08f))*(.88f+.12f*std::sin(22*f.t));
++}
++
++inline void Tank(Canvas c,const Pose& f,const Layout& l)
++{
++    c.translate(l.dialX,l.dialY); c.scale(l.scale,l.scale);
++    c.shade(2,7,102,163,.84f);
++    Box(c,-19,-53,38,110,14,bronze,true,2.4f);
++    Box(c,-16,-50,32,103,10,iron,true);
++    for(float y : {-45.f,40.f})
++    {
++        Box(c,-21,y,42,9,3,brass);
++        c.bolt(-14,y+4.5f,2.5f); c.bolt(14,y+4.5f,2.5f);
++    }
++    for(float x : {-12.f,12.f})
++    {
++        c.segment({x,-35},{x,37},0x261810,5);
++        c.segment({x,-35},{x,37},0xb76b30,2.5f);
++    }
++    c.rect(-8,-5,16,42,0x170f11);
++    const float height=2+f.charge*33,lit=Light(f);
++    Box(c,-5,34-height,10,height,1.5f,amber,true,.6f);
++    for(int j=0;j<6;++j) c.segment({-6,1.f+j*6},{-2,1.f+j*6},0x563021,1.2f);
++    Canvas gleam=c; gleam.fade(.55f);
++    gleam.segment({3,4},{3,29},0xfffad7,1.6f);
++    c.glow(0,21,23,0xffa716,.23f*f.charge+.48f*lit);
++    Canvas hot=c; hot.fade(lit);
++    hot.segment({1,8},{1,31},0xfff7ba,2.8f);
++    c.translate(0,-16);
++    c.oval(1,3,27,26,0x271912,0x170f10,2);
++    c.wheel(Race,0,0,28,.98f,0);
++    c.stamp(Cockpit::Dial,0,0,46,46);
++    if(lit>.001f)
++    {
++        hot.translate(0,-16);
++        hot.disc(0,0,24,24,0xffde60,.17f);
++        for(int j=0;j<32;++j)
++        {
++            const float a=Tau*j/32,b=Tau*(j+1)/32;
++            hot.segment({24*std::cos(a),24*std::sin(a)},{24*std::cos(b),24*std::sin(b)},0xffcf52,3);
++        }
++        hot.glow(17,-13,14,0xffb221,.55f); hot.glow(-16,15,9,0xffcf45,.47f);
++    }
++    for(int i=0;i<6;++i)
++    {
++        const float a=-.77f+i*.122f,b=a+.122f;
++        c.segment({18*std::cos(a),18*std::sin(a)},{18*std::cos(b),18*std::sin(b)},0xb53119,2.8f);
++    }
++    const float angle=-1.6f+3.08f*f.charge+.028f*std::sin(f.t*11)+.12f*Kick(f.shot);
++    c.stamp(Cockpit::Needle,0,.65f,5.2f,21,angle,.5f,.87f);
++    c.bolt(0,.5f,2.78f);
++}
++
++constexpr float wellX=857,wellY=422;
++
++inline void Lid(Canvas c,float hatch,float side)
++{
++    c.translate(wellX+side*31*hatch,wellY+3*hatch);
++    c.scale(side,1); c.rotate(hatch*1.32f);
++    c.shape({{.2,-11},{14,-10},{25,-7},{32,-2},{32,3},{24,8},{10,11},{.2,11}},0x414149,outline,1.7f);
++    c.shape({{1,-9},{14,-9},{25,-6},{31,-2},{1,0}},0x686a6c);
++    c.line({{4,-7},{14,-6},{26,-2}},0xa9a49a,1.55f);
++    c.segment({2,-8},{2,8},0xcc8937,2.1f);
++    for(float x : {10.f,20.f}) c.segment({x-2.5f,4},{x+2.3f,-3},0xe3ac3c,3.7f);
++    c.bolt(29,1,2.7f);
++}
++
++inline void Elevator(Canvas c,const Pose& f)
++{
++    const float d=f.shot;
++    // These are the same two foot positions used by the projectile:
++    // (857,422) on the loaded tray and (823,367) when released.
++    const float windup=clamp((d+.213f)/.213f);
++    const float p=d<0 ? windup*windup :
++        1-smooth((d-.01f)/.41f)+.063f*std::exp(-14*d)*std::sin(32*d);
++    const float lift=smooth((d+1.25f)/.59f)*(1-smooth((d-.42f)/.25f));
++    const float x=wellX-34*p,y=wellY+73*(1-lift)-55*p+
++        4*smooth((d+.44f)/.19f)*(1-smooth((d+.24f)/.24f));
++    // The fixed front of the well occludes the carriage while it rises.
++    // Restore its curved lip below, after both the tray and the passenger.
++    c.clip(wellX-68,245,135,185);
++    const XY a{wellX+4,428},b{x+2,y+1};
++    c.segment(a,b,outline,16); c.segment(a,b,0x6e7470,12);
++    c.segment({a.x-2,a.y},{b.x-2,b.y},0xf7e2c1,3.5f);
++    if(p>.04f) for(int j=0;j<7;++j)
++    {
++        const float u=(j+.5f)/7,xx=mix(a.x,b.x,u),yy=mix(a.y,b.y,u);
++        c.segment({xx-7,yy+3},{xx+7,yy-3},0x3a1910,4.4f);
++        c.segment({xx-7,yy+2.4f},{xx+7,yy-3.6f},0xd27e30,2.3f);
++    }
++    Canvas tray=c; tray.translate(x,y);
++    tray.oval(0,2,25,9,0x6c3419,outline,2);
++    tray.oval(0,0,24,8,0xc57c27,outline,1.3f);
++    tray.oval(0,-1,20,5.6f,0x403334,outline,.9f);
++    if(d>=-1.25f && d<0) ShutterPaint::LoadedImp(c,f,x,y);
++    // Split the concave lip into strips. A fan fill would paint over the feet.
++    const XY top[]={{-24,-3},{-17,1},{8,3},{20,-.5},{24,-6}};
++    const XY low[]={{-22,5},{-12,9},{9,9},{15,9},{23,5}};
++    for(int i=0;i<4;++i)
++    {
++        tray.gradient(top[i],top[i+1],low[i+1],low[i],tray.ink(0xffd874),tray.ink(0x8b4319));
++        tray.segment(top[i],top[i+1],outline,1.6f); tray.segment(low[i],low[i+1],outline,1.6f);
++    }
++    for(int j : {0,4}) tray.segment(top[j],low[j],outline,1.6f);
++    for(float j : {-13.f,2.f,15.f}) tray.bolt(j,5.8f,2.4f);
++}
++
++inline void Chamber(Canvas c,const Pose& f)
++{
++    const float x=wellX,y=wellY,d=f.shot;
++    const float h=smooth((d+1.68f)/.4f)*(1-smooth((d-.68f)/.51f));
++    c.translate(0,1.35f*Kick(d));
++    c.shade(x+1,442,110,86,.84f);
++    Box(c,x-31,420,62,57,12,iron,true,2.5f);
++    for(int j=-2;j<=2;++j)
++    {
++        const float a=x+j*9;
++        c.segment({a,436},{a,471},0x18151a,5.7f);
++        c.segment({a-1.8f,438},{a-1.8f,469},0x747575,1.45f);
++    }
++    for(float v : {438.f,465.f})
++    {
++        Box(c,x-32,v,64,9,3,brass,true,1.9f);
++        for(float j : {-24.f,0.f,24.f}) c.bolt(x+j,v+4,3);
++    }
++    c.oval(x,y,36.5f,15.2f,0x834317,outline,2.4f);
++    c.oval(x,y-2,36.5f,14.7f,0xdda138,outline,1.7f);
++    c.oval(x,y-2,30.5f,10.6f,0x1a1213,outline,1.45f);
++    c.glow(x,y-2,22,0xef7120,.47f*h);
++    if(h>.01f)
++    {
++        Elevator(c,f);
++        XY previous{x-30,419};
++        for(int i=1;i<=16;++i)
++        {
++            const float a=pi*i/16;
++            const XY next{x-30*std::cos(a),419+11*std::sin(a)};
++            c.gradient(previous,next,{next.x,432},{previous.x,432},c.ink(0xeab752),c.ink(0x985019));
++            c.segment(previous,next,outline,1.4f);
++            previous=next;
++        }
++    }
++    for(float side : {-1.f,1.f}) Lid(c,h,side);
++    const float hot=Light(f);
++    const float on=.39f*smooth((d+1.85f)/.24f)*(1-smooth((d+.04f)/.08f))+.61f*hot;
++    Box(c,x-14,443,28,23,7,iron,false,1.5f);
++    c.oval(x,454,9.6f,8.6f,0x5c2e18,outline,1.6f);
++    const int color=on>.1f ? (hot<.35f?0xe58120:0xffe174) : 0x8f3019;
++    c.oval(x,453,6.3f,6.1f,color,outline,1.2f);
++    c.disc(x-2,451,2.7f,1.8f,0xfff5cf,.59f);
++    c.glow(x,453,26,color,on*(.84f+.16f*std::sin(f.t*26)));
++}
++
++inline void Jets(Canvas c,const Pose& f,const Layout& l)
++{
++    const float d=f.shot;
++    if(d<-.074f || d>1.12f) return;
++    for(int k=0;k<3;++k)
++    {
++        Vent(c,l.port,234,(d-.045f*k)/.78f,52.f+17*k,-17.f-5*k,1.04f,.88f);
++        Vent(c,l.port,370,(d-.038f*k)/.63f,32.f+11*k,-19.f-4*k,.84f,.66f);
++    }
++    for(int k=0;k<6;++k)
++    {
++        const float a=(d+.074f-k*.028f)/(.58f+.075f*k);
++        Vent(c,wellX-4,423,a,(k%2?-1.f:1.f)*(30+5*k)+28,-16.f-k*5,1+k*.083f,1);
++    }
++    for(int k=0;k<9;++k)
++    {
++        const float a=(d+.035f-k*.008f)/.28f;
++        if(a<=0 || a>=1) continue;
++        const float p=k*2.34f,dx=37*std::cos(p)+11,dy=-20+12*std::sin(p);
++        Canvas spark=c; spark.fade((1-a)*(1-a));
++        spark.segment({wellX-3+dx*a,419+dy*a},{wellX-3+dx*(a+.28f),419+dy*(a+.28f)},0xfff8cc,1.6f);
++    }
++}
++
++inline void Mechanism(Canvas c,const Pose& f,const Layout& l)
++{
++    Cylinder(c,f,l,1);
++    Cylinder(c,f,l,2);
++    Tank(c,f,l);
++    Chamber(c,f);
++    Jets(c,f,l);
++}
++} // namespace Pump

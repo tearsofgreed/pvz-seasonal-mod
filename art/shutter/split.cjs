@@ -22,7 +22,7 @@ async function crop(id,file,w,col=0,row=0,grid=2){
  for(let id of ['plantshadow','steam'])await crop(id,id,172,0,0,1)
  for(let [id,w,i] of [['cab',385,0],['coat',128,2]])await crop(id,'pilot',w,i%2,i>>1)
  for(let [id,w,i] of [['inventor',212,0],['rolled',76,1],['wrist',57,2],['mitt',64,3]])await crop(id,'inventor',w,i%2,i>>1)
- for(let id of ['valve','throttle','dial','needle','sock']){
+ for(let id of ['valve','throttle','dial','needle','sock','helmet']){
   const src='source/'+id+'.png',p=PNG.sync.read(fs.readFileSync(src))
   fs.copyFileSync(src,'parts/'+id+'.png')
   meta[id]={file:id,x0:0,y0:0,x1:p.width-1,y1:p.height-1,width:p.width,height:p.height}
