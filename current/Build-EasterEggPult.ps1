@@ -387,6 +387,9 @@ function Copy-LionDanceArt {
 }
 function Copy-FestivalMarigoldArt {
     $source = Join-Path $PSScriptRoot 'art/festival-marigold'
+    $sounds = Join-Path $binDir 'extension/sounds/festival-marigold'
+    [IO.Directory]::CreateDirectory($sounds) | Out-Null
+    Copy-Item -LiteralPath (Join-Path $source 'petal-chime.wav') -Destination $sounds -Force
     $dest = Join-Path $binDir 'extension/images/festival-marigold'
     [IO.Directory]::CreateDirectory($dest) | Out-Null
     foreach ($name in 'idle-sheet','singing-sheet','singing-with-staff-and-notes-sheet','melody-projectile','card') {

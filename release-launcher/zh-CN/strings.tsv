@@ -512,7 +512,7 @@ Burns briefly to light the haze and strengthen wisps. The bonus does not stack.	
 Lights the fog and changes peas that pass through its flame.	照亮雾区，改变穿过花冠火焰的豌豆。
 Pick a target before the fuse burns out.	引线点燃后，点击目标格。
 Plant in open water to slow zombies passing through its tile.	直接种在空水格里，减速经过这一格的水中僵尸。
-Click floating notes to collect seven different pitches. Then it attacks in time with the music. Limit one.	点击飘出的音符，集齐七种后随音乐攻击。全场限一株。
+Collect all seven notes to unleash a steady stream of homing notes. Limit one.	集齐七种音符后，持续发射追踪音符。全场限一株。
 Puts an awake mushroom to sleep, day or night.	无论白天黑夜，都能让清醒的蘑菇入睡。
 Starts asleep. Load an instant attack into the bubble. Click or bite to burst. Use Sleep Bean to refill.	种下即入睡，可直接装填爆发植物。破泡后用瞌睡豆再次入睡。点击或被啃咬时触发。
 Fires piercing spores. Tap the cap three times quickly to free its spirit. Each tap costs health.	发射穿透孢子。快速连点三次伞盖释放灵魂，每次点击都会损失耐久。
@@ -652,7 +652,7 @@ Upgrade a Trellis without disturbing its tenants. The frame has Wall-nut toughne
 Fires through zombies and hides when they get close. Tap the cap three times quickly to free its spirit. Each tap hurts it and can be fatal. It sleeps when the spirit returns.	发射穿透孢子，僵尸靠近时会躲起来。快速连点三次伞盖可释放灵魂。每次点击都扣耐久，残血时可能把它敲死。灵魂归来后本体会入睡。
 Plant on an awake mushroom to put it to sleep. Coffee Bean wakes it again.	种在清醒的蘑菇身上，让它重新入睡。白天和夜里都能用。想叫醒它，就给它一颗咖啡豆。
 Starts asleep day or night. Use Sleep Bean for another bubble. Load one Cherry Bomb, Jalapeno, Ice-shroom or Doom-shroom. Click the bubble or let a zombie bite it to trigger the plant.	昼夜种下都在睡觉，破泡后用瞌睡豆再次入睡。泡里能装一株樱桃炸弹、火爆辣椒、寒冰菇或毁灭菇。点击气泡，或等僵尸咬破它，就会触发装进去的植物。
-Plant directly. Click floating notes to fill the seven pitches. Once complete, it fires piercing notes to the lawn music. Limit one.	可直接种植。点击草坪上飘出的音符，收集七种不同的音。集齐后，节庆万寿菊会跟随背景音乐的主旋律发射穿透音符。全场限一株。
+Plant directly. Collect all seven notes to start the song. Notes circle the flower, then chase and pierce zombies, even when the music is off. Limit one.	可直接种植。集齐七种音符后，万寿菊开始歌唱。音符绕花飞舞，随后追击并穿透僵尸。关闭音乐也能持续攻击。全场限一株。
 Waits for sun to land, then collects it from its own tile and the eight around it. Each sun keeps its full value.	阳光落稳后，自动收取自身和周围八格内的阳光。每颗阳光按原面值入账。
 Each lily makes sun fall more often and adds value to every new sun from the sky. The first five lilies count.	每株祈阳百合都能让天空更频繁地掉落阳光，还能提高新落下的每颗阳光的面值。最多叠加五株。
 Plant on a Sun Pitcher. Click the pitcher to charge and fire. Each burst of three shots costs 5 sun. It stops if it runs out of sun or targets.	由阳光猪笼草升级。点击笼身，蓄力后连续开火。每组三发消耗 5 阳光。阳光不足或没有目标时停火。
