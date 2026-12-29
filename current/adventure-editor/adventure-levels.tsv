@@ -748,8 +748,17 @@ wave	5	0	2	2	4	4
 wave	6	0	0	2	2	4	4
 wave	10	1	0	0	0	2	2	2	4	4	4
 board	5	0
-level	10002	55	4	175	4	131	0	1	0	0	1	0	Roof Wind 11-2 (Placeholder)
+level	10002	55	4	175	4	131	0	10	10	0	1	0	Under Red Umbrellas
 wave	1	0
+wave	2	0	0
+wave	3	0	0	2
+wave	4	0	0	2	2
+wave	4	0	0	2	115
+wave	5	0	0	2	2	4
+wave	6	0	0	0	2	2	4
+wave	6	0	0	2	2	4	115
+wave	7	0	0	0	2	2	4	4
+wave	12	1	0	0	0	0	2	2	2	4	4	115	115
 board	5	0
 level	10003	55	4	175	4	123	0	1	0	0	1	0	Roof Wind 11-3 (Placeholder)
 wave	1	0
