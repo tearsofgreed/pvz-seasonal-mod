@@ -319,10 +319,10 @@ diff --git a/ConstEnums.h b/ConstEnums.h
      ZOMBATAR_BACKGROUND_CRAZYDAVE,
 diff --git a/Lawn/AdventureEditor.cpp b/Lawn/AdventureEditor.cpp
 new file mode 100644
-index 0000000..c9cc5f5
+index 0000000..fd91ab3
 --- /dev/null
 +++ b/Lawn/AdventureEditor.cpp
-@@ -0,0 +1,530 @@
+@@ -0,0 +1,561 @@
 +#include "AdventureEditor.h"
 +#include "ChickZombie.h"
 +#include "CatrinaZombie.h"
@@ -823,23 +823,54 @@ index 0000000..c9cc5f5
 +    return nullptr;
 +}
 +
++// Resolve the button and its destination together. Keep replays out of the
++// pending-level search: finishing the last level must still return to the menu.
++const AdventureEditorLevel* GetAdventureEntryLevel(const LawnApp& theApp)
++{
++    const auto* player = theApp.mPlayerInfo;
++    if (!player) return nullptr;
++    if (const auto* pending = theApp.GetPendingAdventureEditorLevel())
++        return pending;
++    if (player->GetLevel() == AdventureEditorLevel::LAST_MOD_SLOT && !GetAdventureEditorPreviewId())
++    {
++        // The localized route ends at 10-5. Only replay a finale in the loaded table.
++        const auto* finale = FindAdventureEditorLevel(AdventureEditorLevel::LAST_ROOF_WIND_SLOT);
++        if (!finale && !FindAdventureEditorLevel(AdventureEditorLevel::FIRST_ROOF_WIND_SLOT))
++            finale = FindAdventureEditorLevel(AdventureEditorLevel::LAST_HALLOWEEN_SLOT);
++        if (finale && player->HasCompletedEditorLevel(finale->mId))
++            return finale;
++    }
++    return FindAdventureEditorOverride(player->GetLevel());
++}
++
++bool GetAdventureStageNumbers(const AdventureEditorLevel& theLevel, int& theChapter, int& theStage)
++{
++    using Level = AdventureEditorLevel;
++    struct Chapter { int number, first, last; };
++    static constexpr Chapter chapters[] = {
++        {6, 6002, 6006},
++        {7, Level::FIRST_MOD_SLOT, Level::LAST_MOD_SLOT},
++        {8, 7001, 7005},
++        {9, Level::FIRST_EASTER_SLOT, Level::LAST_EASTER_SLOT},
++        {10, Level::FIRST_HALLOWEEN_SLOT, Level::LAST_HALLOWEEN_SLOT},
++        {11, Level::FIRST_ROOF_WIND_SLOT, Level::LAST_ROOF_WIND_SLOT},
++    };
++    for (const auto& chapter : chapters)
++    {
++        if (theLevel.mId < chapter.first || theLevel.mId > chapter.last) continue;
++        theChapter = chapter.number;
++        theStage = theLevel.mId - chapter.first + 1;
++        return true;
++    }
++    return false;
++}
++
 +SexyString GetAdventureEditorStageLabel(const AdventureEditorLevel& theLevel)
 +{
 +    if (theLevel.mId == PeaTrip::Level) return _S(" TRIP");
-+    constexpr int FirstUndeadSlot = 7001;
-+    constexpr int LastUndeadSlot = 7005;
-+    if (theLevel.mId >= 6002 && theLevel.mId <= 6006)
-+        return StrFormat(_S(" 6-%d"), theLevel.mId - 6001);
-+    if (theLevel.IsModSlot())
-+        return StrFormat(_S(" 7-%d"), theLevel.mId - 50);
-+    if (theLevel.mId >= FirstUndeadSlot && theLevel.mId <= LastUndeadSlot)
-+        return StrFormat(_S(" 8-%d"), theLevel.mId - FirstUndeadSlot + 1);
-+    if (theLevel.IsEasterChapter())
-+        return StrFormat(_S(" 9-%d"), theLevel.mId - AdventureEditorLevel::FIRST_EASTER_SLOT + 1);
-+    if (theLevel.mId >= AdventureEditorLevel::FIRST_HALLOWEEN_SLOT && theLevel.mId <= AdventureEditorLevel::LAST_HALLOWEEN_SLOT)
-+        return StrFormat(_S(" 10-%d"), theLevel.mId - AdventureEditorLevel::FIRST_HALLOWEEN_SLOT + 1);
-+    if (theLevel.mId >= AdventureEditorLevel::FIRST_ROOF_WIND_SLOT && theLevel.mId <= AdventureEditorLevel::LAST_ROOF_WIND_SLOT)
-+        return StrFormat(_S(" 11-%d"), theLevel.mId - AdventureEditorLevel::FIRST_ROOF_WIND_SLOT + 1);
++    int chapter, stage;
++    if (GetAdventureStageNumbers(theLevel, chapter, stage))
++        return StrFormat(_S(" %d-%d"), chapter, stage);
 +    int anOrder = 0;
 +    for (const auto& aLevel : AdventureLevels())
 +    {
@@ -855,10 +886,10 @@ index 0000000..c9cc5f5
 +}
 diff --git a/Lawn/AdventureEditor.h b/Lawn/AdventureEditor.h
 new file mode 100644
-index 0000000..34a2b94
+index 0000000..30bc2d0
 --- /dev/null
 +++ b/Lawn/AdventureEditor.h
-@@ -0,0 +1,56 @@
+@@ -0,0 +1,58 @@
 +#pragma once
 +
 +#include "../ConstEnums.h"
@@ -914,6 +945,8 @@ index 0000000..34a2b94
 +bool HasEarlierAdventureReward(int theLevel, SeedType theSeed);
 +bool HasCompletedAdventureReward(const class PlayerInfo& theProfile, SeedType theSeed);
 +int GetAdventureEditorPreviewId();
++const AdventureEditorLevel* GetAdventureEntryLevel(const class LawnApp& theApp);
++bool GetAdventureStageNumbers(const AdventureEditorLevel& theLevel, int& theChapter, int& theStage);
 +SexyString GetAdventureEditorStageLabel(const AdventureEditorLevel& theLevel);
 diff --git a/Lawn/Board.cpp b/Lawn/Board.cpp
 --- a/Lawn/Board.cpp
@@ -28139,7 +28172,7 @@ index 3669d25..314cd30 100644
          }
  
 diff --git a/Lawn/Widget/GameSelector.cpp b/Lawn/Widget/GameSelector.cpp
-index fe6573e..edcf13d 100644
+index fe6573e..d77b407 100644
 --- a/Lawn/Widget/GameSelector.cpp
 +++ b/Lawn/Widget/GameSelector.cpp
 @@ -1,4 +1,5 @@
@@ -28265,7 +28298,278 @@ index fe6573e..edcf13d 100644
  	Graphics gOptionsButton(*g);
  	if (mOptionsButton->mVisible)
  	{
-@@ -1245,6 +1268,7 @@ void GameSelector::Update()
+@@ -937,158 +960,115 @@
+ #endif
+-
++
+-	for (int i = 0; i < 3; i++)
++	for (int i = 0; i < 3; i++)
+-		mApp->ReanimationGet(mFlowerReanimID[i])->Draw(g);
++		mApp->ReanimationGet(mFlowerReanimID[i])->Draw(g);
+-
++
+-	if (mApp->mPlayerInfo != nullptr)
++	if (mApp->mPlayerInfo != nullptr)
+-	{
++	{
+-		if (!mApp->IsIceDemo() && !mShowStartButton)
++		if (!mApp->IsIceDemo() && !mShowStartButton)
+-		{
++		{
+-			int aOffsetX, aOffsetY;
++			int aOffsetX, aOffsetY;
+-			if (mAdventureButton->mIsDown && mAdventureButton->mIsOver)
++			if (mAdventureButton->mIsDown && mAdventureButton->mIsOver)
+-			{
++			{
+-				aOffsetX = 1;
++				aOffsetX = 1;
+-				aOffsetY = 1;
++				aOffsetY = 1;
+-			}
++			}
+-			else
++			else
+-			{
++			{
+-				aOffsetX = 0;
++				aOffsetX = 0;
+-				aOffsetY = 0;
++				aOffsetY = 0;
+-			}
++			}
+-
++
+-			Reanimation* aSelectorReanim = mApp->ReanimationGet(mSelectorReanimID);
++			Reanimation* aSelectorReanim = mApp->ReanimationGet(mSelectorReanimID);
+-			int aRightIdx = aSelectorReanim->FindTrackIndex("SelectorScreen_BG_Right");
++			int aRightIdx = aSelectorReanim->FindTrackIndex("SelectorScreen_BG_Right");
+-			ReanimatorTransform aTransform;
++			ReanimatorTransform aTransform;
+-			aSelectorReanim->GetCurrentTransform(aRightIdx, &aTransform);
++			aSelectorReanim->GetCurrentTransform(aRightIdx, &aTransform);
+-			float aTransAreaX = aTransform.mTransX + aOffsetX;
++			float aTransAreaX = aTransform.mTransX + aOffsetX;
+-			float aTransAreaY = aTransform.mTransY + aOffsetY;
++			float aTransAreaY = aTransform.mTransY + aOffsetY;
+-			float aTransSubX = aTransAreaX;
++			float aTransSubX = aTransAreaX;
+-			float aTransSubY = aTransAreaY;
++			float aTransSubY = aTransAreaY;
+-
++
++			int aStage, aSub;
++			const auto* entry = GetAdventureEntryLevel(*mApp);
++			if (!entry || !GetAdventureStageNumbers(*entry, aStage, aSub))
++			{
++				aStage = ClampInt((abs(mLevel) - 1) / 10 + 1, 1, 6);
++				aSub = abs(mLevel) - (aStage - 1) * 10;
+-			int aStage;
+-			if (mLevel >= 0) {
+-				aStage = ClampInt((mLevel - 1) / 10 + 1, 1, 6);  // 大关
+-			}
+-			else {
+-				aStage = ClampInt((mLevel - 1) / 10 + 1, -6, -1);
+-			}
+-
+-			int aSub;
+-			if (aStage == 6) {
+-				aSub = abs(mLevel) - (6 - 1) * 10;
+-			}
+-			else {
+-				aSub = abs(mLevel) - (abs(aStage) - 1) * 10;
+-			}
++			}
+-			//int aSub = mLevel - (aStage - 1) * 10;  // 小关
+-			if (mApp->IsTrialStageLocked() && (mLevel >= 25 || mApp->HasFinishedAdventure()))
++			if (mApp->IsTrialStageLocked() && (mLevel >= 25 || mApp->HasFinishedAdventure()))
+-			{
++			{
+-				aStage = 3;
++				aStage = 3;
+-				aSub = 4;
++				aSub = 4;
+-			}
++			}
+-			else
++			else
+-			{
++			{
+-				if (aStage == 1)
++				if (aStage == 1)
+-				{
++				{
+-					aTransAreaY += 1.0f;
++					aTransAreaY += 1.0f;
+-				}
++				}
+-				else if (aStage == 4)
++				else if (aStage == 4)
+-				{
++				{
+-					aTransAreaX -= 1.0f;
++					aTransAreaX -= 1.0f;
+-				}
++				}
+-				if (aSub == 3)
++				if (aSub == 3)
+-				{
++				{
+-					aTransSubX -= 1.0f;
++					aTransSubX -= 1.0f;
+-				}
++				}
+-			}
++			}
+-
++
+-			g->PushState();
++			g->PushState();
+-			g->mTransY += mScrollOffset;
++			g->mTransY += mScrollOffset;
+-			g->SetColorizeImages(true);
++			g->SetColorizeImages(true);
+-			g->SetColor(mAdventureButton->mColors[ButtonWidget::COLOR_BKG]);
++			g->SetColor(mAdventureButton->mColors[ButtonWidget::COLOR_BKG]);
+ #ifdef _GOTY
++			constexpr float chapterTop = 47.f, stageLeft = 509.f;
++#else
++			constexpr float chapterTop = 125.f, stageLeft = 504.f;
++#endif
++			// LEVEL and the separator are painted on the stone. Fit the narrow
++			// leading 1 beside the units digit, following the slope of the lettering.
++			const float chapterY = aTransAreaY + chapterTop;
++			if (aStage >= 10)
+-			// @Patoke: changed positions for GOTY adventure icon
+-			TodDrawImageCelF(g, Sexy::IMAGE_SELECTORSCREEN_LEVELNUMBERS, aTransAreaX + 486.0f, aTransAreaY + 47.f, abs(aStage), 0);  // 绘制大关数
+-			if (aSub < 10)
+-			{
++			{
++				const float x = aTransAreaX + 484.f;
++				TodDrawImageCelF(g, Sexy::IMAGE_SELECTORSCREEN_LEVELNUMBERS, x, chapterY, aStage / 10, 0);
++				const float unitsWidth = aStage == 10 ? 0.78f : 1.f;
++				TodDrawImageCelScaledF(g, Sexy::IMAGE_SELECTORSCREEN_LEVELNUMBERS, x + 7.f, chapterY + 1.f, aStage % 10, 0, unitsWidth, 1.f);
+-				TodDrawImageCelF(g, Sexy::IMAGE_SELECTORSCREEN_LEVELNUMBERS, aTransSubX + 509.f, aTransSubY + 50.f, abs(aSub), 0);
+-			}
++			}
+-			/*else if (aSub >= 10)
+-			{
+-				TodDrawImageCelF(g, Sexy::IMAGE_SELECTORSCREEN_LEVELNUMBERS, aTransSubX + 509.f, aTransSubY + 50.f, 1, 0);
+-				TodDrawImageCelF(g, Sexy::IMAGE_SELECTORSCREEN_LEVELNUMBERS, aTransSubX + 518.f, aTransSubY + 51.f, 0, 0);
+-			}*/
+-			else
++			else
+-			{
++			{
++				TodDrawImageCelF(g, Sexy::IMAGE_SELECTORSCREEN_LEVELNUMBERS, aTransAreaX + 486.f, chapterY, abs(aStage), 0);
+-				int count = 0;
+-				int tempSub = abs(aSub);
+-
+-				while (tempSub > 0) {
+-					tempSub /= 10;
+-					count++;
+-				}
+-
+-				if (aSub == 0) {
+-					count = 1;
+-				}
+-
+-				for (int _i = 0; _i < count; _i++) {
+-					int digit = (aSub / (int)pow(10, count - _i - 1)) % 10;
+-
+-					TodDrawImageCelF(g, Sexy::IMAGE_SELECTORSCREEN_LEVELNUMBERS, aTransSubX + 509.f + 9 * _i, aTransSubY + 50.f + _i, digit, 0);
+-				}
+-			}
++			}
++			const float subX = aTransSubX + stageLeft, subY = aTransSubY + chapterTop + 3.f;
++			// Native chapters still have a tenth level.
++			if (aSub >= 10)
+-#else
+-			TodDrawImageCelF(g, Sexy::IMAGE_SELECTORSCREEN_LEVELNUMBERS, aTransAreaX + 486.0f, aTransAreaY + 125.0f, aStage, 0);  // ���ƴ����
+-			if (aSub < 10)
+-			{
++			{
++				TodDrawImageCelF(g, Sexy::IMAGE_SELECTORSCREEN_LEVELNUMBERS, subX, subY, aSub / 10, 0);
++				TodDrawImageCelF(g, Sexy::IMAGE_SELECTORSCREEN_LEVELNUMBERS, subX + 9.f, subY + 1.f, aSub % 10, 0);
+-				TodDrawImageCelF(g, Sexy::IMAGE_SELECTORSCREEN_LEVELNUMBERS, aTransSubX + 504.0f, aTransSubY + 128.0f, aSub, 0);
+-			}
++			}
+-			/*else if (aSub == 10)
+-			{
+-				TodDrawImageCelF(g, Sexy::IMAGE_SELECTORSCREEN_LEVELNUMBERS, aTransSubX + 504.0f, aTransSubY + 128.0f, 1, 0);
+-				TodDrawImageCelF(g, Sexy::IMAGE_SELECTORSCREEN_LEVELNUMBERS, aTransSubX + 513.0f, aTransSubY + 129.0f, 0, 0);
+-			}*/
+-			else
++			else
+-			{
++			{
++				TodDrawImageCelF(g, Sexy::IMAGE_SELECTORSCREEN_LEVELNUMBERS, subX, subY, abs(aSub), 0);
+-				int count = 0;
+-				int tempSub = abs(aSub);
+-
+-				while (tempSub > 0) {
+-					tempSub /= 10;
+-					count++;
+-				}
+-
+-				if (aSub == 0) {
+-					count = 1;
+-				}
+-
+-				for (int _i = 0; _i < count; _i++) {
+-					int digit = (aSub / (int)pow(10, count - _i - 1)) % 10;
+-
+-					TodDrawImageCelF(g, Sexy::IMAGE_SELECTORSCREEN_LEVELNUMBERS, aTransSubX + 504.0f + 9 * _i, aTransSubY + 128.0f + _i, digit, 0);
+-				}
+-			}
++			}
+-#endif
+-			g->PopState();
++			g->PopState();
+-		}
++		}
+-
++
+-
++
+-		if (mZenGardenButton->mVisible && mApp->mZenGarden->PlantsNeedWater())
++		if (mZenGardenButton->mVisible && mApp->mZenGarden->PlantsNeedWater())
+-		{
++		{
+-			g->DrawImage(Sexy::IMAGE_PLANTSPEECHBUBBLE, mZenGardenButton->mX + 106 - mApp->mDDInterface->mWideScreenOffsetX, mZenGardenButton->mY + 36 - mApp->mDDInterface->mWideScreenOffsetY);
++			g->DrawImage(Sexy::IMAGE_PLANTSPEECHBUBBLE, mZenGardenButton->mX + 106 - mApp->mDDInterface->mWideScreenOffsetX, mZenGardenButton->mY + 36 - mApp->mDDInterface->mWideScreenOffsetY);
+-			g->DrawImage(Sexy::IMAGE_WATERDROP, mZenGardenButton->mX + 123 - mApp->mDDInterface->mWideScreenOffsetX, mZenGardenButton->mY + 45 - mApp->mDDInterface->mWideScreenOffsetY);
++			g->DrawImage(Sexy::IMAGE_WATERDROP, mZenGardenButton->mX + 123 - mApp->mDDInterface->mWideScreenOffsetX, mZenGardenButton->mY + 45 - mApp->mDDInterface->mWideScreenOffsetY);
+-		}
++		}
+-	}
++	}
+-
++
+-
++
+-	Reanimation* aSelectorReanim = mApp->ReanimationGet(mSelectorReanimID);
++	Reanimation* aSelectorReanim = mApp->ReanimationGet(mSelectorReanimID);
+-	int aLeftIdx = aSelectorReanim->FindTrackIndex("SelectorScreen_BG_Left");
++	int aLeftIdx = aSelectorReanim->FindTrackIndex("SelectorScreen_BG_Left");
+-	ReanimatorTransform aTransformLeft;
++	ReanimatorTransform aTransformLeft;
+-	aSelectorReanim->GetCurrentTransform(aLeftIdx, &aTransformLeft);
++	aSelectorReanim->GetCurrentTransform(aLeftIdx, &aTransformLeft);
+-
++
+-	if (mHasTrophy)
++	if (mHasTrophy)
+-	{
++	{
+-		float theX = aTransformLeft.mTransX + 10.0f;
++		float theX = aTransformLeft.mTransX + 10.0f;
+-		float theY = aTransformLeft.mTransY + 390.0f;
++		float theY = aTransformLeft.mTransY + 390.0f;
+-
++
+ #ifdef _HAS_ACHIEVEMENTS
+@@ -1245,6 +1225,7 @@ void GameSelector::Update()
  		mQuitButton->SetOffset(aNewX + 5, aNewY + 5);
  		mHelpButton->SetOffset(aNewX, aNewY + 30);
  		mStoreButton->SetOffset(aNewX, aNewY);
@@ -28273,7 +28577,7 @@ index fe6573e..edcf13d 100644
  		mAlmanacButton->SetOffset(aNewX, aNewY);
  		mZenGardenButton->SetOffset(aNewX, aNewY);
  		mSurvivalButton->SetOffset(aNewX, aNewY);
-@@ -1316,7 +1340,7 @@ void GameSelector::Update()
+@@ -1316,7 +1297,7 @@ void GameSelector::Update()
  				mApp->PreNewGame(GameMode::GAMEMODE_CHALLENGE_ICE, false);
  				return;
  			}
@@ -28282,7 +28586,7 @@ index fe6573e..edcf13d 100644
  			{
  				mApp->PreNewGame(GameMode::GAMEMODE_INTRO, false);
  				return;
-@@ -1335,7 +1359,12 @@ void GameSelector::Update()
+@@ -1335,7 +1316,12 @@ void GameSelector::Update()
  				mApp->mZenGarden->SetupForZenTutorial();
  				return;
  			}
@@ -28296,7 +28600,7 @@ index fe6573e..edcf13d 100644
  			
  			return;
  		}
-@@ -1424,6 +1453,7 @@ void GameSelector::Update()
+@@ -1424,6 +1410,7 @@ void GameSelector::Update()
  			mOptionsButton->mMouseVisible = true;
  			mQuitButton->mMouseVisible = true;
  			mStoreButton->mMouseVisible = true;
@@ -28304,7 +28608,7 @@ index fe6573e..edcf13d 100644
  			mAlmanacButton->mMouseVisible = true;
  			mChangeUserButton->mMouseVisible = true;
  #ifdef _HAS_ZOMBATAR
-@@ -1555,7 +1585,8 @@ void GameSelector::Update()
+@@ -1555,7 +1542,8 @@ void GameSelector::Update()
  	TrackButton(mQuitButton, "SelectorScreen_BG_Right", 644.0f, 469.0f);
  	TrackButton(mHelpButton, "SelectorScreen_BG_Right", 576.0f, 458.0f);
  	TrackButton(mAlmanacButton, "SelectorScreen_BG_Right", 256.0f, 387.0f);
@@ -28314,7 +28618,7 @@ index fe6573e..edcf13d 100644
  #ifdef _HAS_UNLOCK
  	TrackButton(mUnlockButton, "SelectorScreen_BG_Right", 629, 301);
  #endif
-@@ -1636,6 +1667,7 @@ void GameSelector::AddedToManager(WidgetManager* theWidgetManager)
+@@ -1636,6 +1624,7 @@ void GameSelector::AddedToManager(WidgetManager* theWidgetManager)
  	theWidgetManager->AddWidget(mQuitButton);
  	theWidgetManager->AddWidget(mHelpButton);
  	theWidgetManager->AddWidget(mStoreButton);
@@ -28322,7 +28626,7 @@ index fe6573e..edcf13d 100644
  	theWidgetManager->AddWidget(mAlmanacButton);
  	theWidgetManager->AddWidget(mSurvivalButton);
  	theWidgetManager->AddWidget(mZenGardenButton);
-@@ -1674,6 +1706,7 @@ void GameSelector::RemovedFromManager(WidgetManager* theWidgetManager)
+@@ -1674,6 +1663,7 @@ void GameSelector::RemovedFromManager(WidgetManager* theWidgetManager)
  	theWidgetManager->RemoveWidget(mQuitButton);
  	theWidgetManager->RemoveWidget(mHelpButton);
  	theWidgetManager->RemoveWidget(mStoreButton);
@@ -28330,7 +28634,7 @@ index fe6573e..edcf13d 100644
  	theWidgetManager->RemoveWidget(mAlmanacButton);
  	theWidgetManager->RemoveWidget(mSurvivalButton);
  	theWidgetManager->RemoveWidget(mZenGardenButton);
-@@ -1706,6 +1739,7 @@ void GameSelector::OrderInManagerChanged()
+@@ -1706,6 +1696,7 @@ void GameSelector::OrderInManagerChanged()
  	mWidgetManager->PutInfront(mOverlayWidget, this);
  	mWidgetManager->PutInfront(mAlmanacButton, this);
  	mWidgetManager->PutInfront(mStoreButton, this);
@@ -28338,7 +28642,7 @@ index fe6573e..edcf13d 100644
  	mWidgetManager->PutInfront(mHelpButton, this);
  	mWidgetManager->PutInfront(mQuitButton, this);
  	mWidgetManager->PutInfront(mOptionsButton, this);
-@@ -1739,6 +1773,27 @@ void GameSelector::OrderInManagerChanged()
+@@ -1739,6 +1730,27 @@ void GameSelector::OrderInManagerChanged()
  //0x44BE60
  void GameSelector::KeyDown(KeyCode theKey)
  {
@@ -28366,7 +28670,7 @@ index fe6573e..edcf13d 100644
  	if (mApp->mKonamiCheck->Check(theKey))
  	{
  		mApp->mTodCheatKeys = !mApp->mTodCheatKeys;
-@@ -2045,6 +2100,9 @@ void GameSelector::ButtonDepress(int theId)
+@@ -2045,6 +2057,9 @@ void GameSelector::ButtonDepress(int theId)
  	case GameSelector::GameSelector_ChangeUser:
  		mApp->DoUserDialog();
  		break;
@@ -28376,7 +28680,7 @@ index fe6573e..edcf13d 100644
  	case GameSelector::GameSelector_Store:
  	{
  		StoreScreen* aStore = mApp->ShowStoreScreen();
-@@ -2311,6 +2369,7 @@ void GameSelector::DisableButtons(bool isDisabled){
+@@ -2311,6 +2326,7 @@ void GameSelector::DisableButtons(bool isDisabled){
  	mHelpButton->SetDisabled(isDisabled);
  	mChangeUserButton->SetDisabled(isDisabled);
  	mStoreButton->SetDisabled(isDisabled);
@@ -33138,14 +33442,14 @@ diff --git a/LawnApp.cpp b/LawnApp.cpp
  
 +	if (theGameMode == GAMEMODE_ADVENTURE)
 +	{
-+		if (const auto* aLevel = GetPendingAdventureEditorLevel())
++		if (const auto* aLevel = GetAdventureEntryLevel(*this))
 +		{
-+			StartAdventureEditorLevel(*aLevel, true);
-+			return;
-+		}
-+		if (const auto* aLevel = FindAdventureEditorOverride(mPlayerInfo->GetLevel()))
-+		{
-+			StartAdventureEditorLevel(*aLevel, theLookForSavedGame);
++			const bool replay = !aLevel->IsModSlot() && mPlayerInfo->HasCompletedEditorLevel(aLevel->mId);
++			// Inserted levels resume their own save. Replays start with a clean board.
++			const bool resume = aLevel->IsModSlot() ? theLookForSavedGame : !replay;
++			StartAdventureEditorLevel(*aLevel, resume);
++			if (replay && mBoard)
++				mBoard->mIsReplay = true;
 +			return;
 +		}
 +	}

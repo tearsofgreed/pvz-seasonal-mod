@@ -119,23 +119,7 @@ index e71e3c2..d7615e4 100644
  		SDL_Quit();
  
  		if (mDRM)
-@@ -1188,6 +1192,15 @@ void LawnApp::PreNewGame(GameMode theGameMode, bool theLookForSavedGame)
- 			StartAdventureEditorLevel(*aLevel, true);
- 			return;
- 		}
-+		if (ChineseCampaign::Enabled() && mPlayerInfo->HasCompletedEditorLevel(AdventureEditorLevel::LAST_HALLOWEEN_SLOT))
-+		{
-+			if (const auto* aFinale = FindAdventureEditorLevel(AdventureEditorLevel::LAST_HALLOWEEN_SLOT))
-+			{
-+				StartAdventureEditorLevel(*aFinale, false);
-+				if (mBoard) mBoard->mIsReplay = true;
-+				return;
-+			}
-+		}
- 		if (const auto* aLevel = FindAdventureEditorOverride(mPlayerInfo->GetLevel()))
- 		{
- 			StartAdventureEditorLevel(*aLevel, theLookForSavedGame);
-@@ -2356,6 +2369,12 @@ static void UnlockOriginalGameProgress(LawnApp& theApp, PlayerInfo& theProfile)
+@@ -2356,6 +2360,12 @@ static void UnlockOriginalGameProgress(LawnApp& theApp, PlayerInfo& theProfile)
  
  static void InitializeModAdventureProfile(LawnApp& theApp, PlayerInfo& theProfile)
  {
@@ -148,7 +132,7 @@ index e71e3c2..d7615e4 100644
  	UnlockOriginalGameProgress(theApp, theProfile);
  	theProfile.SetLevel(AdventureEditorLevel::FIRST_MOD_SLOT);
  	theProfile.mEarnedAchievements[(int)AchievementId::HomeSecurity] = true;
-@@ -2901,6 +2920,10 @@ void LawnApp::CheckForGameEnd()
+@@ -2901,6 +2911,10 @@ void LawnApp::CheckForGameEnd()
  			{
  				ShowAwardScreen(AwardType::AWARD_FORLEVEL, true);
  			}
