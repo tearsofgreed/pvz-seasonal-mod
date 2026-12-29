@@ -43903,7 +43903,7 @@ diff --git a/Lawn/HalloweenDraw.inl b/Lawn/HalloweenDraw.inl
 new file mode 100644
 --- /dev/null
 +++ b/Lawn/HalloweenDraw.inl
-@@ -0,0 +1,491 @@
+@@ -0,0 +1,505 @@
 +// Halloween V6: one pose table shared by the three characters. Images live on LawnApp.
 +// Include after the normal Zombie.cpp headers, at global scope.
 +#pragma once
@@ -44216,29 +44216,35 @@ new file mode 100644
 +        part.d = sn * c + cs * part.d;
 +    }
 +
-+    // Three short involuntary contractions. Each release leaves the head lower
-+    // and the wrists looser. The trailing cloth responds last, without a rebound.
++    // Short attacks, a rigid hold, then a forward collapse. The hips never spring up.
++    // Neck, jaw, wrists, knees and cloth arrive at the pose on different ticks.
 +    inline void LastBreath(Zombie& z, Graphics& fx, float t, float cx, float ground, float scale, int alpha)
 +    {
 +        if (alpha <= 0) return;
 +        const auto tense = [](float s)
 +        {
-+            return Pulse(s, 0.f, 8.f, 11.f, 20.f)
-+                + .72f * Pulse(s, 24.f, 30.f, 33.f, 45.f)
-+                + .47f * Pulse(s, 55.f, 61.f, 64.f, 74.f);
++            return Pulse(s, 1.f, 6.f, 12.f, 19.f)
++                + .78f * Pulse(s, 24.f, 29.f, 34.f, 43.f)
++                + .56f * Pulse(s, 54.f, 59.f, 64.f, 73.f);
 +        };
-+        const float stiff = tense(t), wrist = tense(t - 3.f);
++        const float stiff = tense(t), elbow = tense(t - 2.f), wrist = tense(t - 3.f);
++        const float release = Pulse(t, 13.f, 19.f, 21.f, 27.f)
++                            + .78f * Pulse(t, 36.f, 43.f, 46.f, 55.f)
++                            + .56f * Pulse(t, 66.f, 74.f, 78.f, 89.f);
 +        const float slack = .19f * Ramp(t, 11.f, 24.f) + .24f * Ramp(t, 33.f, 53.f)
 +                          + .57f * Ramp(t, 64.f, 93.f);
-+        const float sink = 20.f * slack + 4.f * Ramp(t, 86.f, 114.f) - 1.4f * stiff;
-+        const float lean = .105f * stiff - .11f * slack;
++        const float sink = 20.f * slack + 4.f * Ramp(t, 86.f, 114.f) + 2.5f * stiff;
++        const float lean = .43f * stiff - .11f * slack - .12f * release;
++        // The first snap can reach the top of row one before the usual edge
++        // correction has settled. Give the hair just enough room during that turn.
++        ground += (std::max)(0.f, 190.f * scale - (z.mY + ground)) * Ramp(t, 0.f, 4.f);
 +        const auto& pack = Art();
 +        const auto& death = pack.clips[2];
 +        const Frame* rest = pack.ready ? death.At(0, false) : nullptr;
 +        // Keep mouth, teeth and jaw registered by borrowing the complete face
-+        // from the first ten poses, well before the old clip ejects its teeth.
-+        const float gape = .95f * tense(t - 2.f) + .58f * slack;
-+        const Frame* face = death.At(int(36.f * gape + .5f), false);
++        // through pose 13. Pose 14 is the last one before the original release.
++        const float gape = Unit(tense(t - 4.f) + .38f * slack);
++        const Frame* face = death.At(int(52.f * gape + .5f), false);
 +        auto usable = [&](const Frame* frame)
 +        {
 +            if (!frame || frame->layers.size() != 20 || frame->layers[18].index != pack.teeth) return false;
@@ -44264,7 +44270,7 @@ new file mode 100644
 +                TurnPart(p, {sample.x, sample.y}, align);
 +                p.x += skull.x - sample.x;
 +                p.y += skull.y - sample.y;
-+                TurnPart(p, {87.10f, 70.05f}, .234f * tense(t - 1.f) - .30f * slack);
++                TurnPart(p, {87.10f, 70.05f}, .46f * tense(t - 1.f) - .30f * slack - .17f * release);
 +            }
 +            else if ((i >= 8 && i <= 10) || (i >= 13 && i <= 15))
 +            {
@@ -44272,20 +44278,28 @@ new file mode 100644
 +                const int joint = i - (isNear ? 13 : 8); // upper arm, hand, forearm
 +                if (joint == 1)
 +                    TurnPart(p, isNear ? XY{96.31f, 108.44f} : XY{52.47f, 106.36f},
-+                             (isNear ? .21f : .12f) * wrist - .29f * slack);
++                             (isNear ? .41f : .36f) * wrist - .29f * slack - .27f * release);
 +                if (joint != 0)
 +                    TurnPart(p, isNear ? XY{118.03f, 103.51f} : XY{74.30f, 102.01f},
-+                             (isNear ? .38f : .19f) * tense(t - 2.f) - (isNear ? .79f : .43f) * slack);
++                             (isNear ? 1.18f : .24f) * elbow - (isNear ? .79f : .43f) * slack
++                             - (isNear ? .51f : .34f) * release);
 +                TurnPart(p, isNear ? XY{114.85f, 82.07f} : XY{88.02f, 85.22f},
-+                         (isNear ? -.19f : .15f) * stiff + (isNear ? .16f : -.23f) * slack);
++                         (isNear ? -.68f : .27f) * stiff + (isNear ? .16f : -.23f) * slack);
 +            }
 +            else if (i == 0)
-+                TurnPart(p, {106.32f, 75.73f}, -.22f * tense(t - 6.f) + .48f * Ramp(t, 23.f, 109.f));
++                TurnPart(p, {106.32f, 75.73f}, -.11f * stiff - .35f * tense(t - 6.f)
++                         + .48f * Ramp(t, 23.f, 109.f));
 +            else if (i >= 2 && i <= 7)
 +            {
 +                const bool isNear = i >= 5;
++                // Each leg is drawn shoe / shin / thigh. Fold the knee before the
++                // hip and counter the chest rotation to keep the pelvis suspended.
++                if (i != 4 && i != 7)
++                    TurnPart(p, isNear ? XY{116.99f, 132.73f} : XY{84.26f, 123.67f},
++                             (isNear ? -.39f : .31f) * tense(t - 5.f));
 +                TurnPart(p, isNear ? XY{115.25f, 112.13f} : XY{100.06f, 110.34f},
-+                         (isNear ? -.10f : .14f) * tense(t - 4.f) + (isNear ? .18f : -.19f) * slack);
++                         -.32f * stiff + (isNear ? -.17f : .24f) * tense(t - 3.f)
++                         + (isNear ? .18f : -.19f) * slack);
 +            }
 +            TurnPart(p, {104.f, 105.f}, lean);
 +            Matrix(fx, z.mApp->mHalloweenArt[p.index], cx + (p.x - Anchor[0]) * scale,

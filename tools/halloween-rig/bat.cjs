@@ -149,15 +149,15 @@ function bitePose(t){
 }
 function bite(g,t){const b=bitePose(t-Math.floor(t));body(g,b);attached(g,b)}
 // 帧 8 掉头、26 躯干着地，对应游戏第 32、104 刻。
-const detach=8,land=26;
+const detach=8,headLand=18,land=26;
 function fallPose(k){
   // 只剩最后一次不完整的振翅。失去升力后，脚和翼尖滞后于胸口。
   const p=TAU*.01*Math.min(k,8),f=7*p+.12*sin(2*p);
-  const b=base(p,f),shock=pulse(0,3,8,k),u=unit((k-6)/(land-6));
+  const b=base(p,f),start=base(0,0),shock=pulse(0,3,8,k),u=unit((k-6)/(land-6));
   b.x+=3.7*shock+20*ramp(2,28,k);
-  b.y=mix(b.y-4*shock,182,u*u);
+  b.y=mix(start.y+3*ramp(0,detach,k),182,u*u);
   b.r=mix(b.r+.17*shock,-.97,ramp(5,27,k))-.055*pulse(24,27,31,k);
-  b.hx-=1.6*shock;b.hy-=1.8*shock;b.hr-=.19*shock;b.jaw-=.14*shock;
+  b.hx-=1.6*shock;b.hy=start.hy+2.4*ramp(0,detach,k);b.hr-=.19*shock;b.jaw-=.14*shock;
   b.flail=.46*pulse(3,10,19,k)-.18*pulse(12,19,26,k);
   b.flick=-.14*shock;
   b.fold=ramp(7,27,k);b.drop=ramp(10,29,k);
@@ -167,11 +167,11 @@ function fallPose(k){
 function lostHead(k){
   const h=fallPose(detach),x0=h.x+size*(h.hx*cos(h.r)-h.hy*sin(h.r)),
     y0=h.y+size*(h.hx*sin(h.r)+h.hy*cos(h.r));
-  // 头沿脱离瞬间的局部锚点落下，短暂侧滚后停住。
-  const u=unit((k-detach)/(27-detach)),v=unit((k-27)/6),skid=v*(2-v);
-  const x=mix(x0,72,u)-4*skid,y=mix(y0,181,u*u)-36*u*(1-u)+1.6*skid;
+  // 头从颈部直接加速下落。触地后只侧滚，补偿转角造成的轮廓变化。
+  const u=unit((k-detach)/(headLand-detach)),v=unit((k-headLand)/6),skid=v*(2-v);
+  const x=mix(x0,72,u)-4*skid,y=mix(y0,181,u*u)+1.6*skid;
   return {x,y,r:mix(h.r+h.hr,-1.02,u)-.22*skid,jaw:mix(h.jaw,-.14,u)+.07*skid,
-    f:h.f+1.7*u,flick:h.flick*(1-u)-.12*pulse(25,28,33,k)};
+    f:h.f+1.7*u,flick:h.flick*(1-u)-.12*pulse(headLand-2,headLand+1,headLand+6,k)};
 }
 function death(g,t){
   const k=t*80,b=fallPose(k);body(g,b);

@@ -122,7 +122,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 ## 最近更新
 
-- **2026-12-29 · [伯爵试玩](current/Start-Count-Test.cmd)**　按 3 观察缩小后的蝙蝠。它失速后收翼坠地，头向前短滚。按 0 可看伯爵抽搐三次、垂头化烟，最后掉下一副假牙。
+- **2026-12-29 · [伯爵试玩](current/Start-Count-Test.cmd)**　按 3 看食尸鬼和蝙蝠。它们的头从颈部向前掉落，贴地短滚。按 0 看伯爵猛然后仰、双臂抽紧，三次抽搐后垂头化烟，只落下一副假牙。
 
 - **2026-12-29 · [万寿菊](current/Start-FestivalMarigold-Test.cmd)**　通关 8-4 获得。集齐七种音符后，20 枚音符沿着五线谱绕花飞舞，接连飞出追击僵尸。每秒平均发射 12 枚，关闭音乐也能攻击。试玩时先种下金卡万寿菊，按数字键 1～7，再点击收集七种音符。
 

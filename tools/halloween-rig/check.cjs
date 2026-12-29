@@ -73,8 +73,32 @@ function draw(g,frame,opacity=1) {
   }
 }
 
+// Read the skull from the exported rig. An ear, jaw or tongue can rotate
+// independently, so the whole silhouette is a poor measure of upward motion.
+function checkDrop(clips,images,role,release,land) {
+  const head = images.get(role+'-head.png');
+  const y = clips.get(role+'_death').map(({draws},i)=>{
+    const layer = draws.find(d=>d.sprite===head);
+    assert(layer,role+' missing head at frame '+i);
+    const [,b,,d,,ty] = layer.matrix;
+    return ty+(b*head.width+d*head.height)/2;
+  });
+  for (let i=release;i<=land;i++) {
+    assert(y[i]>=y[i-1],role+' head rises before landing at frame '+i);
+  }
+  assert(y[land]-y[release]>60,role+' head has not fallen to the lawn');
+  // A small change in the support radius is expected as the head rolls.
+  let lowest=y[land];
+  for (let i=land+1;i<y.length;i++) {
+    lowest=Math.max(lowest,y[i]);
+    assert(lowest-y[i]<1,role+' head rebounds at frame '+i);
+  }
+}
+
 async function check() {
   const {clips,images,rgba,size} = await read();
+  checkDrop(clips,images,'bat',8,18);
+  checkDrop(clips,images,'ghoul',15,23);
   const c = createCanvas(260,260), g = c.getContext('2d');
   let total=0, maxDraws=0;
   for (const [name,frames] of clips) {

@@ -169,8 +169,8 @@ const release=14.4;
 function dying(f){
  const p=pose(...track(f,[
  // 帧，胸、转角、髋。先后仰，再向前迈出一步，屈膝后重心坠落。
-  [0,129,128.6,lean0,134,156.6],[7,133,125,.065,135,155],[12,137,128,.15,137,157],
-  [release,135,130,.082,136,158],[21,127,137,-.145,132,164],
+  [0,129,128.6,lean0,134,156.6],[7,132,130,.065,135,157],[12,134,132,.105,137,158],
+  [release,134,133,.082,136,158],[21,127,137,-.145,132,164],
   [30,126,132,-.17,128,159],[34,123,142,-.24,125,167],[37,115,144,-.31,123,169],
   [43,117,138,-.16,126,165],[49,119,135,-.08,129,163],
   [54,116,146,-.48,130,172],[58,110,161,-1.07,132,178],
@@ -218,9 +218,9 @@ function dying(f){
 function attached(f,p){
  const [lift,tilt,jaw,tongue]=track(f,[
   [0,1.3*sin(-.74),.05+.04*sin(-.95),-.02+.05*sin(-1.25),-.17+.11*sin(-.72)],
-  [7,-1.8,.14,-.22,.02],[12,1.1,.18,-.34,-.11],[release,-1,.12,-.3,-.21]
+  [7,1.6,.075,-.22,.02],[12,3.1,.02,-.34,-.11],[release,4,-.09,-.3,-.21]
  ]);
- return {neck:p.local(-14,-18+lift),tilt,jaw,tongue};
+ return {neck:p.local(-14-10*ease(f/release),-18+lift),tilt,jaw,tongue};
 }
 const center=pt(-9,-14);
 function headSupport(tilt,jaw,tongue){
@@ -229,32 +229,23 @@ function headSupport(tilt,jaw,tongue){
   turn(-.2,0,tilt).y+support('jaw',.87,0,29.44,13.8,a),
   turn(-17,4.6,a).y+support('tongue',.46,.17,9,15.5,a+tongue))-h.y;
 }
+// 头颌和舌头一起沿当前姿势掉下。以头心为转轴，落地后按轮廓贴地侧滚。
+const headLand=23;
 function spin(f){
  return track(f,[
-  [release,.12,-.30,-.21],[22,-.23,-.49,.21],[33,-.79,-.21,-.43],
-  [38,-1.06,-.09,-.22],[40,-1.17,.008,-.04],[45,-1.45,-.12,.23],
-  [50,-1.62,-.02,-.07],[55,-1.76,-.053,-.22],[62,-1.86,-.05,-.14],[68,-1.84,-.05,-.17]
+  [release,-.09,-.30,-.21],[17,-.31,-.49,.12],[20,-.67,-.31,-.24],
+  [headLand,-1.13,-.09,-.23],[25,-1.32,.008,-.04],
+  [29,-1.53,-.08,-.20],[33,-1.55,-.055,-.17]
  ]);
 }
 function falling(f){
  const start=attached(release,dying(release));
  const c=add(start.neck,turn(center.x,center.y,start.tilt));
  const [tilt,jaw,tongue]=spin(f);
- const ground=k=>floor-headSupport(...spin(k));
- let x,y;
- if(f<38){
-  const u=(f-release)/(38-release);
-  x=mix(c.x,47,u);y=mix(c.y,ground(38),u)-297*u*(1-u);
- }else if(f<50){
-  const u=(f-38)/12;
-  x=mix(47,34,u);y=mix(ground(38),ground(50),u)-56*u*(1-u);
- }else if(f<55){
-  const u=(f-50)/5;
-  x=mix(34,30,u);y=mix(ground(50),ground(55),u)-10.8*u*(1-u);
- }else{
-  x=30-2.4*ease((f-55)/7)+.5*ease((f-62)/6);y=ground(f);
- }
- y=min(y,floor-headSupport(tilt,jaw,tongue));
+ const u=limit((f-release)/(headLand-release)),v=limit((f-headLand)/6);
+ const x=mix(c.x,53,u)-9*v*(2-v);
+ const y=f<headLand?mix(c.y,floor-headSupport(...spin(headLand)),u*u)
+                    :floor-headSupport(tilt,jaw,tongue);
  return {neck:add(pt(x,y),turn(-center.x,-center.y,tilt)),tilt,jaw,tongue};
 }
 function death(g,t){
