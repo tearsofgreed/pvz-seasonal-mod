@@ -665,6 +665,11 @@ Copy-HoneydewArt
 Copy-TrapAndArumArt
 Copy-CanopyZombieArt
 Copy-MusicianArt
+$umbrellaDir = Join-Path $binDir 'extension/images/umbrella'
+[IO.Directory]::CreateDirectory($umbrellaDir) | Out-Null
+foreach ($part in 1..4) {
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot "art/umbrella/$part.png") -Destination $umbrellaDir -Force
+}
 $boatDir = Join-Path $binDir 'extension/images/eggboat'
 [IO.Directory]::CreateDirectory($boatDir) | Out-Null
 foreach ($part in 1..15) {

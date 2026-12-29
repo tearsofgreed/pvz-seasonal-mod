@@ -1,0 +1,11 @@
+PVZ-ADVENTURE 2
+level	91071	0	4	5000	0	-1	0	8	0	0	0	0	Umbrella Zombie
+wave	1	115
+wave	2	0	115
+wave	2	115	115
+wave	3	0	2	115
+wave	3	0	115	115
+wave	4	0	2	115	115
+wave	4	2	4	115	115
+wave	5	0	2	115	115	115
+board	5	0
