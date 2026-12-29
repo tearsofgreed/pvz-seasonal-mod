@@ -170,6 +170,9 @@ Click the mortar, then a tile to aim. Plant a Bamboo Firecracker on it to load a
 [RABBIT_ZOMBIE]	兔子僵尸
 [SANTA_SLEIGH_ZOMBIE]	圣诞老人僵尸
 [CHRISTMAS_IMP]	圣诞地精僵尸
+[EGG_BOAT]	彩蛋划艇僵尸
+Easter Egg Boat	彩蛋划艇僵尸
+Two ducky tube zombies ride a wheeled eggshell into the pool. Only the front rider bites until the shell breaks.	两只泳圈僵尸乘坐带轮子的彩蛋船入水。破壳前只有前排啃咬，破壳后各自行动。
 [UNDEAD_MUSICIAN]	亡灵乐手僵尸
 Undead Musician	亡灵乐手僵尸
 Stops to play after walking. Each grave, including temporary ones, releases a new backup dancer. Remove graves to silence the crowd.	每走一段路就停下来吹号，每座墓碑都会钻出一只新伴舞，临时墓碑也不例外。提前清除墓碑可以减少伴舞。
