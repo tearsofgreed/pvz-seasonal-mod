@@ -1,15 +1,19 @@
 # 方括号内为资源键，其余为界面中的固定原文。使用 UTF-8，制表符分隔。
+Honeydew Vine	甜瓜藤
+Rolls a melon into the first ground zombie in its lane. Gains speed downhill.	甜瓜沿本行滚动，下坡时加速，撞到第一只地面僵尸就会裂开。
+He grew his own launch ramp. It doubles as a leaf.	他自己长出了一条发射滑道。平时也当叶子用。
+Melons roll faster downhill and break on the first ground zombie they hit. From a Trellis, they drop straight down before rolling forward.	甜瓜在下坡时越滚越快，撞到第一只地面僵尸就会裂开。种在支架上时，甜瓜先竖直落地，再向前滚。
 Coconut Palm	滚椰树
 Plant on a Lily Pad to hit Snorkel Zombies underwater.	种在睡莲上，椰子入水后能击中潜水中的僵尸。
-Coconuts roll on land and float on water. Once afloat, they can hit submerged Snorkel Zombies. Each coconut breaks on its first hit.	椰子在陆地上滚动，在水中漂行。入水后可以击中潜在水下的潜水僵尸，撞到第一只目标就会裂开。
+Coconuts roll on land and break on the first hit. Plant on a Lily Pad to float them across the pool and hit Snorkel Zombies even underwater.	椰子沿地面滚动，撞到第一只僵尸就会裂开。把滚椰树种在睡莲上，椰子便能漂过水面，连潜入水下的僵尸也能打中。
 Every coconut is packed for a long voyage. Most only make it across the pool.	每颗椰子都为远航备足了行李。大多数只漂到了泳池对岸。
 Triplaris	蓼树
 Click the tree when a small whirlwind gathers around the blades.	叶片旁卷起小气旋时，点击蓼树放风。
-Stores 1200 shots, even Dandelion seeds in calm air. Charges in 6s (3x3) or 3s in headwinds (5x5). Click for a 6s tailwind that blows away Balloon Zombies. Limit one.	卷入种子、棉絮和旋叶，最多 1200 发。无风也能收取蒲公英种子。平时 3×3，6 秒蓄满。逆风 5×5，3 秒蓄满。点击蓄满的蓼树吹起 6 秒顺风，吹走全场空中的气球僵尸。限种一株。
+Stores up to 1200 seeds, cotton puffs and leaves. Headwinds double the charge rate and widen his reach. When a whirlwind forms, click to fire a six-second gust that blows balloons away. Limit one.	卷入蒲公英种子、棉絮和旋叶，合计最多 1200 发。平时 3×3，6 秒蓄满。逆风 5×5，3 秒蓄满。叶旁出现小气旋后，点树放出存弹，吹起 6 秒顺风，吹走空中的气球僵尸。限种一株。
 He saves every gust for a rainy day. His friends prefer a windy one.	他把每一阵风都攒起来，以备不时之需。朋友们倒盼着天天刮风。
 Cocklebur	苍耳草
 Burrs stick to zombies and boost rolling fruit.	苍耳持续扎伤经过的僵尸，还能强化滚过的甜瓜和椰子。
-Burrs stay on passing walkers and keep hurting them. Rolling melons and coconuts pick up burrs for extra damage.	苍耳黏上经过的步行僵尸，持续造成伤害。甜瓜和椰子滚过时也能带上苍耳，增加撞击伤害。
+Plant on bare ground. Burrs keep hurting regular, Flag, Conehead and Buckethead Zombies as they walk away. Rolling melons and coconuts carry burrs for extra damage.	种在坚实地面上。苍耳会黏住普通、旗帜、路障和铁桶僵尸，走远了还会扎疼它们。滚过的甜瓜和椰子也能带上苍耳，增加撞击伤害。
 He gets around quite a bit for a plant that never leaves the ground.	他从没离开过草坪，倒是去过不少地方。
 Water Caltrop	菱角
 Fires spinning nuts that pierce enemies and return at the lawn's edge.	菱角旋转穿透僵尸，飞到场地边缘后折返。
@@ -21,15 +25,15 @@ Fires right in calm weather. During strong winds, fires downwind across three la
 Blover gave him a trim last fall. The neighbors are still raking.	去年秋天，三叶草帮他修了修头发。邻居们到现在还没扫完落叶。
 Titan Arum	巨魔芋
 Lures one walker from each adjacent lane into its own.	每次开花从上下相邻两行各引来至多一只步行僵尸。
-Blooms when walkers approach in adjacent lanes. Lures at most one from each side, then rests for six seconds. Cannot lure vehicles or Gargantuars.	邻路僵尸走近时开花，把两侧各一只步行僵尸引入本行，间隔六秒。车辆和巨人不受影响。
+Lures up to one walker from each adjacent lane. His scent drifts right in calm air. In strong winds it reaches farther, but only downwind. Vehicles and giants ignore it.	从上下相邻两行各引来至多一只步行僵尸。平时香气向右飘，大风天只飘向下风处，能传得更远。车辆和巨人不受影响。
 He was promised a quiet table for one. Somehow the neighbors always turn up for dinner.	他说想安静地吃顿独食，可一到饭点，左右邻居总会闻着味儿来。
 Snap Trap	捕兽草
 Holds and bites one zombie until it dies. Rearms immediately.	夹住一只僵尸，持续啃咬至死，松开后立即复位。
-Holds one ground zombie and bites until it dies. Opens immediately after a kill. Vehicles crush it.	夹住一只地面僵尸，持续啃咬至死。松开就能再夹，车辆会把它压扁。
+Clamps down on one ground zombie, holding it still and biting until it dies. Ready to bite again as soon as the jaws open. Vehicles crush it.	夹住一只地面僵尸，让它动弹不得，持续啃咬直到它倒下。夹子一张开就能再夹。车辆会把它压扁。
 Everyone says to chew slowly. He prefers to let go and get straight to the next bite.	大家都劝他细嚼慢咽。他只想着松口再夹下一只。
 Venus Flytrap	捕蝇草
 Bites passing zombies. Vehicles crush it.	群咬走过的僵尸，会被车辆压扁。
-A ground trap that bites every zombie walking over it. The five traps snap together. Vehicles roll right over it without losing a tire.	贴地生长，五只夹子合拢时，会咬到上面走过的所有僵尸。车辆会把它压扁，轮胎安然无恙。
+The five mouths snap together. They bite all passing walkers but never hold them still. Vehicles crush the plant without losing a tire.	五张嘴一起合拢，咬伤走过的所有地面僵尸，但不会把它们夹住。车辆能把它压扁，轮胎却安然无恙。
 They all agree on when to bite. Whose turn it is to floss is still under discussion.	什么时候咬，五张嘴从来没有过分歧。至于今天轮到谁剔牙，它们还在讨论。
 Bee Orchid	蜂兰
 Click to aim. Each kill picks a random target in the nearby 3x3.	先点蜂兰再选目标。击杀后随机追击目标周围九格内的僵尸。
@@ -176,13 +180,13 @@ Click the mortar, then a tile to aim. Plant a Bamboo Firecracker on it to load a
 [CHRISTMAS_IMP]	圣诞地精僵尸
 [UMBRELLA_ZOMBIE]	撑伞僵尸
 Umbrella Zombie	撑伞僵尸
-His umbrella blocks attacks from above. Straight shots slip under it. Wind toward the house speeds him up until the umbrella breaks.	伞能挡住从上方落下的攻击。平射可以直接打到他。风吹向房子时他会加速，伞破后恢复普通步速。
+His umbrella blocks hits from above. Straight shots slip under it. Wind toward the house speeds him up until the umbrella breaks.	伞能挡住从上方落下的攻击，平射可以从伞下穿过。风吹向房子时，他会加速前进，直到伞被打破。
 [EGG_BOAT]	彩蛋划艇僵尸
 Easter Egg Boat	彩蛋划艇僵尸
-Two ducky tube zombies ride a wheeled eggshell into the pool. Only the front rider bites until the shell breaks.	两只泳圈僵尸乘坐带轮子的彩蛋船入水。破壳前只有前排啃咬，破壳后各自行动。
+Two riders roll into the pool in a wheeled eggshell. Only the front one bites until the shell breaks and they split up.	两只泳圈僵尸坐着带轮子的蛋壳驶入泳池。只有前排会啃咬。打破蛋壳，两只僵尸就会分头行动。
 [UNDEAD_MUSICIAN]	亡灵乐手僵尸
 Undead Musician	亡灵乐手僵尸
-Stops to play after walking. Each grave, including temporary ones, releases a new backup dancer. Remove graves to silence the crowd.	每走一段路就停下来吹号，每座墓碑都会钻出一只新伴舞，临时墓碑也不例外。提前清除墓碑可以减少伴舞。
+Each time he stops to play, every grave sends up a dancer. Even temporary graves count. Dig them up before his next solo.	每次停步吹号，场上每座墓碑都会钻出一只伴舞僵尸，临时墓碑也算。趁他下次吹号前吃掉墓碑。
 [MARIGOLD_CANOPY_ZOMBIE]	抬花篷僵尸
 [MENU_BUTTON]	菜单
 [DIALOG_WARNING]	提示
@@ -462,8 +466,10 @@ Stops to play after walking. Each grave, including temporary ones, releases a ne
 [CRAZY_DAVE_2306]	你得……呃……踢他的……
 Mod Adventure!	节日冒险！
 Mod Plants	新增植物
+MOD PLANTS	新增植物
 Original Plants	原版植物
 Mod Zombies	新增僵尸
+MOD ZOMBIES	新增僵尸
 Original Zombies	原版僵尸
 Easter Egg Pult	彩蛋投手
 Halloween Lantern	万圣节南瓜灯
@@ -522,7 +528,7 @@ Fires piercing spores. Tap the cap three times quickly to free its spirit. Each 
 Awake, it blocks zombies. Asleep, it fires piercing spores.	醒着时阻挡僵尸，睡着时发射穿透孢子。
 Grow five Sun-Praying Lilies. Upgrade one and consume the rest to double sun made by plants. Limit one.	至少种五株祈阳百合。升级其中一株会消耗其余全部，植物产出的阳光面值翻倍。限一株。
 Upgrade a Sun Pitcher. Click to fire. Each burst costs 5 sun.	种在阳光猪笼草上。点击启动连射，每组消耗 5 阳光。
-She sings when another zombie and a grave share her lane. A normal zombie rises from the grave for each zombie lost while she sings.	同排存在其他僵尸和墓碑时会唱歌。唱歌期间，同排每死去一只敌对僵尸便从墓碑唤起一只普通僵尸。
+In 8-5 her song spreads graves from one lane to three, then five. Each grave replaces its fallen zombie. Dig it up to stop the encore.	在 8-5，她的歌声从中间一行扩到三行，最后传遍五行。每座墓碑派出的僵尸一倒下，下一只就会爬出来。吃掉墓碑就能让它谢幕。
 [CLICK_TO_START]	点击开始
 [ENTER_YOUR_NAME]	请输入名字
 [ENTER_UNIQUE_PLAYER_NAME]	这个名字已被使用，请换一个。
@@ -568,9 +574,9 @@ Fast Forward	加速
 Normal Speed	正常速度
 Canopy Zombies	抬花篷僵尸
 Runs toward your plants and jumps over low obstacles. Tall blockers can break its antlers and stop the leap.	会奔跑并跳过低矮障碍。高坚果等高障碍能撞断鹿角、阻止它跳跃。
-Two zombies carry a flower canopy that shields ground zombies underneath from lobbed shots. Attacking the canopy can break the cover.	两只僵尸抬着花篷，掩护篷下的地面僵尸抵挡抛射。击破花篷就能解除掩护。
-Rushes down a land lane in a group of five to eight. Its speed matches a Football Zombie, and its toughness matches a Conehead Zombie.	每批五到八只，沿同一条陆路冲锋。跑速相当于橄榄球僵尸，耐久相当于路障僵尸。
-Flies over plants while its chick costume is intact. When the costume breaks, it falls, gets up, and attacks from the ground.	小鸡头套完好时会飞过植物。头套破损后坠地，起身后步行啃咬。
+Their canopy shelters walkers underneath from lobbed shots. Break the cover or shoot under it.	花篷会替下方的地面僵尸挡住抛射。打破花篷，或用平射从篷下穿过去。
+Races down one land lane in groups of five to eight. As fast as a Football Zombie and as tough as a Conehead.	五到八只结伴冲进同一条陆路。跑得和橄榄球僵尸一样快，耐久相当于路障僵尸。
+Flies over plants in a chick suit. Knock him out of the sky and he'll get up and bite on foot.	穿着小鸡装从植物头顶飞过。打坏小鸡装，他就会坠地，爬起来后改为步行啃咬。
 He keeps a tally of the eggs. The hens keep a separate tally of the ones he owes them.	他每天都记下投出了多少颗蛋。母鸡们另有一本账。
 Every Halloween she goes out alone and comes home with a few bright little friends.	每年万圣夜，她都独自出门。回家时，身后总跟着几盏小灯。
 The upstairs neighbors keep asking for a bigger mailbox. The downstairs neighbors want a skylight.	楼上的住户想要个大邮箱。楼下的投手只想开扇天窗。
@@ -620,21 +626,21 @@ On quiet days he pays a little visit to the neighbors.	没风的日子，他最�
 His neighbors used to complain about the noise. Then he discovered fireworks.	邻居本来嫌他发射竹笋太吵。后来他学会了放爆竹，大家又开始怀念竹笋。
 She barely moves a petal and the whole back row stands to attention.	红掌从不提高嗓门。花穗轻轻一摆，后排就全体立正了。
 Dragon Pearl Guide	龙珠旗手
-Carries the pearl ahead of the dragon. Watch the flag to see which lane the dragon will enter.	高举龙珠走在舞龙车队前面。留意旗手所在的行，就能预判龙头从哪里进场。
+Watch the flag. The dragon will follow the pearl into the same lane.	留意龙珠旗手所在的行，舞龙车队会跟着龙珠从这一行进场。
 Dragon Dance Crew	舞龙车队
-Crushes plants in its lane. Hit the driver through the opening behind the head to force a retreat. In the three-dragon battle, each head keeps its remaining health.	沿路碾压植物。瞄准龙头后方破洞里的司机，击倒他就能逼退车队。三头舞龙战中，每颗龙头再次进场时保留剩余耐久。
+Aim through the gap behind the head. Knock out the driver to force a retreat. Each dragon keeps its damage when it returns.	瞄准龙头后方破洞里的司机。击倒他，就能逼退碾压植物的车队。三头舞龙战中，每颗龙头再次进场时都保留剩余耐久。
 Gift Imp	圣诞地精僵尸
-Carries a present full of coins. The box bursts when he falls, leaving your plants unharmed.	抱着装满钱币的礼盒。倒下时礼盒炸开，不会伤害植物。
-The sleigh protects Santa. Break the antlers of his last reindeer to wreck the sleigh. Attack while he is stunned, before he escapes and returns in another lane.	乘车时受到雪橇保护。打掉最后一只拉车鹿的角，雪橇就会炸毁。趁他眩晕时攻击，否则他会逃走并换行返回。
+The boxes burst without hurting plants. In a group of six, just one box holds the coins for the whole group.	倒下时礼盒炸开，不会伤害植物。六只结伴时，整队的钱币都装在其中一个礼盒里。
+Break the last reindeer's antlers to wreck the sleigh. Hit Santa while he's stunned, before he escapes to another lane.	雪橇护着圣诞老人。打掉最后一只拉车鹿的角，雪橇就会炸毁。趁他眩晕时攻击，否则他会逃走，换一行再来。
 Snowmobile Zombie	雪地摩托僵尸
 Speeds up on ice and crushes plants without leaving an ice trail. Moss, Spikeweed and Spikerock wreck the snowmobile.	在冰上加速，碾压植物但不留冰道。苔藓、地刺和地刺王都能击毁摩托。
 Rabbit Burrow Lord	兔子洞穴领主
-Burrows under your defenses and surfaces to eat. Strike while he is above ground. As he weakens, he starts leaping between lanes.	从地下接近植物，出土后啃食。趁他露面时攻击。耐久降低后，他会跳到其他行。
-Runs toward your plants and jumps over low obstacles. Tall plants break its antlers without taking impact damage. Once back on its feet, it bites normally.	奔跑时跃过低矮障碍。撞上高大植物会断角，撞击不伤植物。起身后恢复正常啃食。
+Digs under your defenses. Strike when he comes up to eat. As he weakens, watch for leaps between lanes.	从地下绕过防线，趁他钻出地面啃食时攻击。受伤后，他还会跳到别的行。
+Leaps over low plants. A tall plant snaps his antlers without taking damage. When he gets up, he bites.	奔跑时跃过矮小的植物。撞上高大植物会断角，撞击不伤植物。等他爬起来，就要当心他的牙了。
 Firecracker Cart Zombie	炮仗车僵尸
-Lobs firecrackers at the back of your defenses. Each blast hits nearby plants. An Umbrella Leaf can bounce the firecracker away before it goes off.	向后排投掷炮仗，爆炸会波及周围植物。叶子保护伞可以弹开炮仗。
+Lobs firecrackers at your back rows. Each blast hits nearby plants. Umbrella Leaf can bounce them away.	把炮仗抛向后排，爆炸会波及周围的植物。叶子保护伞能把炮仗弹走。
 Lion Dance Zombies	舞狮僵尸
-Three zombies carry one lion. Break its sturdy head, or aim through the torn cloth at the middle carrier to bring the whole costume down.	三只僵尸合抬一头狮子。击破狮头，或瞄准破洞里的中排僵尸，就能拆散整队。
+Break the lion's head or hit a carrier through the torn cloth. Lose one dancer and the whole team splits up.	击破狮头，或瞄准破洞里的舞狮队员。只要有一名队员倒下，整队就会散架。
 Awake, it guards like a Wall-nut. Asleep, it trades toughness for piercing spores. Use Sleep Bean or Coffee Bean to switch roles.	醒着时像坚果一样耐咬。入睡后耐久降低，改为发射穿透孢子。用瞌睡豆让它入睡，用咖啡豆叫醒它。
 Royal Water Lily unlocks after the Wind chapter. Not available yet.	通关大风关卡后可购买王莲，目前暂未开放。
 Unlock Mistletoe Trellis first to buy Thorn Trellis.	先解锁槲寄生支架，才能购买荆棘支架。
@@ -645,17 +651,17 @@ Click the plant, then a spot. Her flower tracks the nearest zombie to that spot.
 My eyes are up here. The pair you were watching never moved.	“我的眼睛在上面。”蜂兰眨了眨眼。你一直盯着的那一对，纹丝没动。
 Plant on an Umbrella Leaf. Click the base and choose a tile to guard a 3x3 area around it. Use the same base to send it elsewhere.	由叶子保护伞升级。点击底座，再点目标格，保护以该格为中心的九宫格。想换地方，仍然点击原来的底座。
 Click the mortar, then a tile. Empty tubes keep firing shoots there. Load up to three Bamboo Firecrackers. Each new aim fires one loaded shell.	点击竹炮，再选择目标格。空筒会持续向那里发射竹笋。把爆竹种在竹炮上，最多装三枚。每次重新瞄准会发射一枚已装填的爆竹。
-Directs Bamboo Firecrackers, Cob Cannons, Golden Bamboo Mortars and idle Bee Orchids. You can still aim by hand. Limit one.	自动指挥爆竹、玉米加农炮、黄金间碧竹和空闲的蜂兰。你仍可手动选点，自己的指令优先。全场限一株。
-Plant directly on a frozen tile. Give Moss time to melt the ice, then use the cleared space for another plant.	直接种在冻格上。等苔藓融掉脚下的冰，它也会一起消失。空出来的格子就能重新种植了。
+Directs Bamboo Firecrackers, Cob Cannons, Golden Bamboo Mortars and idle Bee Orchids. Also starts Sun Corona Pitchers, which still spend sun. Hand aiming takes priority. Limit one.	自动指挥爆竹、玉米加农炮、黄金间碧竹和空闲的蜂兰，也会启动日冕猪笼草，开火照常消耗阳光。手动瞄准优先。全场限一株。
+Plant on ice. Moss hurts zombies that step on it, then disappears when the ice melts. Plant something new on the cleared tile.	直接种在冰上，踩上来的僵尸会受伤。冰融化时，苔藓也会消失，空出的格子就能重新种植了。
 Click high or low to plant or dig. X-RAY shows the ground. On top, straight shots only hit flyers. Below, the roof blocks lobbed shots. Removing the frame loses its top plants.	种植和铲除都分上下半格。点透视按钮可看下层。上层直射只打本行空中目标，下层投手会被顶板挡住。拆掉支架，上层植物也会消失。
 Tall enough to stop a vault, but no tougher than an ordinary plant. Put some firepower behind it.	长得够高，能挡住试图翻越它的僵尸。它只有普通植物的耐久，记得在后面安排火力。
 Plant on a Snow Fir. It still stops vaulting zombies and now sends stars after targets on the ground and in the air. Limit one.	由雪杉升级，仍能拦住试图翻越的僵尸，还会发射一群追踪星星，攻击地面和空中的目标。全场限一株。
 Plant on a Trellis. Plants already on its platform stay put. Each berry produces a small sun.	由普通支架升级，原先种在台面上的植物会保留。枝上的每颗白果都能产出一份小阳光。
 Upgrade a Trellis without disturbing its tenants. The frame has Wall-nut toughness. Zombies hurt themselves when they bite it.	由普通支架升级，保留台面植物。支架拥有坚果的耐久，僵尸直接啃咬支架时会被刺伤。
 Fires through zombies and hides when they get close. Tap the cap three times quickly to free its spirit. Each tap hurts it and can be fatal. It sleeps when the spirit returns.	发射穿透孢子，僵尸靠近时会躲起来。快速连点三次伞盖可释放灵魂。每次点击都扣耐久，残血时可能把它敲死。灵魂归来后本体会入睡。
-Plant on an awake mushroom to put it to sleep. Coffee Bean wakes it again.	种在清醒的蘑菇身上，让它重新入睡。白天和夜里都能用。想叫醒它，就给它一颗咖啡豆。
-Starts asleep day or night. Use Sleep Bean for another bubble. Load one Cherry Bomb, Jalapeno, Ice-shroom or Doom-shroom. Click the bubble or let a zombie bite it to trigger the plant.	昼夜种下都在睡觉，破泡后用瞌睡豆再次入睡。泡里能装一株樱桃炸弹、火爆辣椒、寒冰菇或毁灭菇。点击气泡，或等僵尸咬破它，就会触发装进去的植物。
-Plant directly. Collect all seven notes to start the song. Notes circle the flower, then chase and pierce zombies, even when the music is off. Limit one.	可直接种植。集齐七种音符后，万寿菊开始歌唱。音符绕花飞舞，随后追击并穿透僵尸。关闭音乐也能持续攻击。全场限一株。
+Puts an awake mushroom to sleep, day or night. Also helps Dream Lantern Sprout grow another bubble. Use Coffee Bean to wake either one.	白天和夜里都能让清醒的蘑菇入睡，也能让破泡后的梦灯芽睡出一个新梦泡。想叫醒它们，就用咖啡豆。
+Starts asleep. Load a Cherry Bomb, Jalapeno, Ice-shroom or Doom-shroom. A click, bite or Coffee Bean sets it off. Sleep Bean renews the bubble. Doom-shroom destroys all plants on this tile.	昼夜种下都在睡觉。梦泡可装一株樱桃炸弹、火爆辣椒、寒冰菇或毁灭菇。点击、僵尸啃咬或咖啡豆都能破泡引爆。用瞌睡豆再造梦泡。小心，毁灭菇会炸掉整格植物并留下弹坑。
+Plant her first. Click notes from Dreamsong Shroom, Scarlet Waxcap and Dream Lantern Sprout. With all seven kinds, she fires piercing homing notes even on mute. Limit one.	先种下万寿菊，再点击梦谣菇、绯红湿伞和梦灯芽放出的音符。别漏掉偶尔出现的紫色音符。集齐七种后，音符会追击并穿透僵尸，关掉音乐也能攻击。全场限一株。
 Waits for sun to land, then collects it from its own tile and the eight around it. Each sun keeps its full value.	阳光落稳后，自动收取自身和周围八格内的阳光。每颗阳光按原面值入账。
 Each lily makes sun fall more often and adds value to every new sun from the sky. The first five lilies count.	每株祈阳百合都能让天空更频繁地掉落阳光，还能提高新落下的每颗阳光的面值。最多叠加五株。
 Plant on a Sun Pitcher. Click the pitcher to charge and fire. Each burst of three shots costs 5 sun. It stops if it runs out of sun or targets.	由阳光猪笼草升级。点击笼身，蓄力后连续开火。每组三发消耗 5 阳光。阳光不足或没有目标时停火。
@@ -663,13 +669,13 @@ Plant on a Melon-pult. Every egg holds a surprise. An unlucky landing can destro
 With at least five Sun-Praying Lilies, upgrade one. All the others are consumed, even extras. Sun made by plants doubles in value. Limit one.	场上至少要有五株祈阳百合。任选一株升级，其余祈阳百合会全部消失，多种的也不例外。植物新产出的阳光面值翻倍。全场限一株。
 Put a Pumpkin around a Plantern and plant the lantern there. It follows the nearest unfrozen threat to your house, lighting the fog as it goes. Limit one.	先给灯笼草套上南瓜罩，再把这张卡种在同一层的同一格。它会追踪离房子最近且未被冻结的僵尸，沿途照亮雾区。全场限一盏。
 Builds up green wisps on its branches and releases them in a volley. The wisps light the fog and can hit flying zombies.	枝梢会逐渐蓄起绿色鬼火，蓄满后自动齐射。枝头和飞行中的鬼火都能照亮雾区，还能攻击空中的僵尸。
-Plant in an empty pool tile without a Lily Pad. Waterborne zombies pass through it, but slow down while crossing that tile.	直接种在泳池的空水格里，无需睡莲。水中的僵尸可以穿过它，但经过这一格时会慢下来。
+Plant in open water without a Lily Pad. Slows swimmers as they pass through. At night, a zombie that dies while slowed by this plant leaves a pink wisp.	直接种在空水格里，无需睡莲。水中的僵尸穿过它时会减速。夜里，被它减速的僵尸倒下时会留下一团粉色鬼火。
 Aim a row of pea shooters through its flame. The bloom lights the haze and sends out wandering blue flames at night.	把它种在豌豆射手前方，让豌豆穿过花冠上的火焰。它会照亮雾区，夜间还会放出游荡的青火。
 Burns for 20 seconds. While it burns, it lights the haze and makes wisps faster and stronger. Extra flames do not multiply the bonus.	种下后燃烧 20 秒，照亮周围的雾区，让鬼火飞得更快、打得更疼。同时点燃多株也不会叠加强化效果。
 Sends explosive cotton puffs down its lane with the wind.	放出顺风沿本行飘动的棉絮，碰到僵尸就会爆炸。
-Cotton puffs drift with the wind along their lane and burst on contact with zombies. Check the wind direction before planting.	棉絮会顺着风沿本行飘动，碰到僵尸就会爆炸。种下前先看看风向，别让棉絮飘错了方向。
+In calm air, puffs drift around the plant and into nearby lanes. In a breeze they follow the wind along this lane. Each puff bursts on contact with a zombie.	无风时，棉絮在棉花周围九格内飘动。起风后，棉絮只沿本行顺风飘，碰到僵尸就会炸开。
 Wind carries 8 seeds that explode on landing. In calm weather, a Triplaris vortex can collect all 8 directly. Dandelion then disappears.	遇风撒出 8 颗种子，落地后爆炸。无风时，位于蓼树气旋内的蒲公英会直接交出 8 颗种子。每株只能撒种一次，撒完消失。
-Arrange four empty Lily Pads in a square. Plant on one to join all four into a platform big enough for a Cob Cannon.	把四株睡莲种成田字形，保持上方空置。任选一株升级，四株就会连成一座能承托玉米加农炮的大平台。
+Plant on one of four empty Lily Pads arranged in a square. The new platform supports a Cob Cannon, Spikeweed, Spikerock, Venus Flytrap or Snap Trap on water.	把四株空睡莲种成田字形，任选一株升级。连成的平台能承托玉米加农炮，还能让地刺、地刺王、捕蝇草和捕兽草在水面扎根。
 Hey, neighbor! Miss me?	嘿，邻居！想我了吗？
 How'd I get away from that Bungee Zombie?	你问我是怎么从蹦极僵尸手里逃出来的？
 Heh heh... What do you think that cord was made of? ELASTIC!	嘿嘿……你猜那根绳子为什么叫弹力绳？
@@ -709,3 +715,34 @@ The wind up here keeps changing. First left, then right!	这屋顶上的风可�
 Your Cotton sure likes hitching a ride on the breeze.	你的棉花倒是挺喜欢搭顺风车的。
 And if the wind's blowing the wrong way... remember Blover?	至于风向不合心意的时候……还记得三叶草吗？
 click to continue	点击继续
+All three asked to be the head.	报名时，三个人填的志愿都是狮头。
+He lights the fuse, then looks for his earplugs.	他每次都是点完引线，才开始找耳塞。
+Once he went back for his hat. So did the dragon.	有一回，他回头去捡帽子。龙也跟着回去了。
+The reverse gear was a last-minute addition.	倒车挡是第一次排练之后才装的。
+He still ducks under doorways in July.	到了七月，他进门还会下意识地低头。
+They all shook their boxes before setting out.	出发前，他们各自把盒子贴在耳边晃了晃。
+His list has two columns. Both say 'brains.'	他的清单分成了两栏。左边写着脑子，右边也是。
+Neither remembers who invited all these guests.	谁也不记得请过篷底下这么多客人。
+His audience always rises to the occasion.	他的听众总会站起来跳舞。哪怕刚刚躺下。
+She can hear a missed cue six feet underground.	隔着六尺厚的土，她也听得出谁慢了半拍。
+He learned to fly before he learned to land.	飞行课他拿了满分。降落那天他请假了。
+Each thought the other had packed the oars.	他们都以为对方带了桨。
+He labels every tunnel 'Shortcut.'	他的地道口都钉着同一块牌子，上面写着“近路”。
+Vampire Count	吸血鬼伯爵
+You can hit the Count in the dark. He strengthens zombies at first. As he weakens, he turns them into Ghouls, then Ghouls and Bats in pairs.	伯爵在暗处也能被击中。他先强化僵尸，受伤后改把普通僵尸变成食尸鬼，最后还能同时变出一只蝙蝠。
+By day his fangs sleep in a glass by the coffin.	白天，他的尖牙睡在棺材边的玻璃杯里。
+Ghoul	食尸鬼
+The Count turns a regular zombie into this tough walker. In the haze he passes through plants. Light him up to hurt him.	伯爵把普通僵尸变成了耐打的食尸鬼。雾霭里他会穿过植物，照亮他才能造成伤害。
+His old tie fits around his wrist now.	他还留着从前的领带。现在戴在手腕上正合适。
+Vampire Bat	蝙蝠
+When the Count is weak, a Bat appears alongside a Ghoul. In the haze, light it up for anti-air fire or blow it away with Blover.	伯爵虚弱时会同时变出蝙蝠和食尸鬼。雾霭里先照亮蝙蝠，再用对空植物攻击，也可以用三叶草把它吹走。
+When he looks at a house, he only checks the ceiling.	看房时，他只看天花板。
+He checks the forecast for falling corn.	他只关心天气预报里那句“局部地区有玉米”。
+Sail Zombies	拉帆僵尸
+The sail blocks straight shots across three lanes. Lob over it or use Titan Arum to lure both carriers into one lane. The sail folds up.	两只僵尸合撑的帆能挡住三行平射。抛射可以越过帆布。用巨魔芋把两只引到同一行，帆就会收起。
+Both insist they're the captain. Neither has seen a boat.	两只都坚持自己是船长。至于船，谁也没见过。
+Shutter Siege Engine	卷帘攻城机
+All five lanes share one machine. Wind blowing left drives it forward and blocks replanting behind it. Wind blowing right stops it and launches Imps.	五行共用一台攻城机。风往左吹，它碾着植物推进，压过的格子无法补种。风往右吹，它停下蓄压，弹射小鬼。
+The Imps were promised a window seat.	报名时，小鬼们听说能坐靠窗的位置。
+He keeps a snow globe in the glove box.	手套箱里有一只水晶球，里面一直在下雪。
+The sound of tearing lettuce starts the race.	没人记得发令枪响过。他们听见撕菜叶的声音就跑了。

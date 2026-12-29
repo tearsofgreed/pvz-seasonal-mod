@@ -25714,7 +25714,7 @@ index bb9f432..9a039fb 100644
      inline void         SetLevel(int theLevel) { mLevel = theLevel; }
      /*inline*/ void     ResetChallengeRecord(GameMode theGameMode);
 diff --git a/Lawn/System/ReanimationLawn.cpp b/Lawn/System/ReanimationLawn.cpp
-index 6288072..932c557 100644
+index 6288072..a22b383 100644
 --- a/Lawn/System/ReanimationLawn.cpp
 +++ b/Lawn/System/ReanimationLawn.cpp
 @@ -1,5 +1,10 @@
@@ -25980,7 +25980,7 @@ index 6288072..932c557 100644
  	}
  	else if (theSeedType == SeedType::SEED_EXPLODE_O_NUT)
  	{
-@@ -432,12 +455,70 @@ MemoryImage* ReanimatorCache::MakeCachedPlantFrame(SeedType theSeedType, DrawVar
+@@ -432,12 +455,72 @@ MemoryImage* ReanimatorCache::MakeCachedPlantFrame(SeedType theSeedType, DrawVar
  		}
  	}
  
@@ -25998,6 +25998,8 @@ index 6288072..932c557 100644
 +	aZombie.ZombieInitialize(0, theType, false, nullptr, Zombie::ZOMBIE_WAVE_UI);
 +	if (theType == ZOMBIE_RABBIT)
 +		aZombie.PlayZombieReanim("anim_walk", ReanimLoopType::REANIM_LOOP, 0, 18.f);
++	// Leave room for the uphill carrier's head above the sail.
++	if (theType == ZOMBIE_SAIL) theY += 18;
 +	aZombie.mPosX = aZombie.mX = theX;
 +	aZombie.mPosY = aZombie.mY = theY;
 +	aZombie.UpdateReanim();
@@ -26052,7 +26054,7 @@ index 6288072..932c557 100644
  MemoryImage* ReanimatorCache::MakeCachedZombieFrame(ZombieType theZombieType)
  {
  	int maxWidth = 200;
-@@ -447,15 +528,44 @@ MemoryImage* ReanimatorCache::MakeCachedZombieFrame(ZombieType theZombieType)
+@@ -447,15 +530,44 @@ MemoryImage* ReanimatorCache::MakeCachedZombieFrame(ZombieType theZombieType)
  	if (theZombieType == ZombieType::ZOMBIE_CACHED_POLEVAULTER_WITH_POLE)	maxWidth = 250;
  	if (theZombieType == ZombieType::ZOMBIE_BUNGEE) maxHeight = 810;
  
@@ -26103,7 +26105,7 @@ index 6288072..932c557 100644
  
  	ZombieType aUseZombieType = theZombieType;
  	if (theZombieType == ZombieType::ZOMBIE_CACHED_POLEVAULTER_WITH_POLE)
-@@ -631,13 +741,17 @@ MemoryImage* ReanimatorCache::MakeCachedZombieFrame(ZombieType theZombieType)
+@@ -631,13 +743,17 @@ MemoryImage* ReanimatorCache::MakeCachedZombieFrame(ZombieType theZombieType)
  		}
  		aMemoryGraphics.SetLinearBlend(true);
  
@@ -26128,7 +26130,7 @@ index 6288072..932c557 100644
  	}
  #ifdef _HAS_NEW_DANCERS
  	else if (theZombieType == ZombieType::ZOMBIE_DANCER)
-@@ -749,7 +863,7 @@ MemoryImage* ReanimatorCache::MakeCachedZombieFrame(ZombieType theZombieType)
+@@ -749,7 +865,7 @@ MemoryImage* ReanimatorCache::MakeCachedZombieFrame(ZombieType theZombieType)
  		DrawReanimatorFrame(&aMemoryGraphics, aPosX, aPosY, aZombieDef.mReanimationType, aTrackName, DrawVariation::VARIATION_NORMAL, DrawFilterVariation::FILTERVARIATION_NONE, DrawBitVariation::BITVARIATION_NONE);
  	}
  
@@ -26137,7 +26139,7 @@ index 6288072..932c557 100644
  
  	return ConvertSDL3ImageToMemoryImage(aMemoryImage);
  }
-@@ -762,8 +876,8 @@ void ReanimatorCache::ReanimatorCacheInitialize()
+@@ -762,8 +878,8 @@ void ReanimatorCache::ReanimatorCacheInitialize()
  		mPlantImages[i] = nullptr;
  	for (int i = 0; i < LawnMowerType::NUM_MOWER_TYPES; i++)
  		mLawnMowers[i] = nullptr;
@@ -26148,7 +26150,7 @@ index 6288072..932c557 100644
  }
  
  //0x46FED0
-@@ -779,8 +893,8 @@ void ReanimatorCache::ReanimatorCacheDispose()
+@@ -779,8 +895,8 @@ void ReanimatorCache::ReanimatorCacheDispose()
  	}
  	for (int i = 0; i < LawnMowerType::NUM_MOWER_TYPES; i++)
  		delete mLawnMowers[i];
@@ -26159,7 +26161,7 @@ index 6288072..932c557 100644
  }
  
  
-@@ -806,6 +920,8 @@ void ReanimatorCache::DrawCachedPlant(Graphics* g, float thePosX, float thePosY,
+@@ -806,6 +922,8 @@ void ReanimatorCache::DrawCachedPlant(Graphics* g, float thePosX, float thePosY,
  		if (aImage == nullptr)
  		{
  			aImage = MakeCachedPlantFrame(theSeedType, theDrawVariation, theFilterVariation, theDrawBitVariation);
@@ -26168,7 +26170,7 @@ index 6288072..932c557 100644
  			ReanimCacheImageVariation aNewImageVariation;
  			aNewImageVariation.mSeedType = theSeedType;
  			aNewImageVariation.mDrawVariation = theDrawVariation;
-@@ -831,6 +947,8 @@ void ReanimatorCache::DrawCachedPlant(Graphics* g, float thePosX, float thePosY,
+@@ -831,6 +949,8 @@ void ReanimatorCache::DrawCachedPlant(Graphics* g, float thePosX, float thePosY,
  		if (aImage == nullptr)
  		{
  			aImage = MakeCachedPlantFrame(theSeedType, DrawVariation::VARIATION_NORMAL, theFilterVariation, theDrawBitVariation);
@@ -26177,7 +26179,7 @@ index 6288072..932c557 100644
  			ReanimCacheImageVariation aNewImageVariation;
  			aNewImageVariation.mSeedType = theSeedType;
  			aNewImageVariation.mDrawVariation = DrawVariation::VARIATION_NORMAL;
-@@ -856,6 +974,8 @@ void ReanimatorCache::DrawCachedPlant(Graphics* g, float thePosX, float thePosY,
+@@ -856,6 +976,8 @@ void ReanimatorCache::DrawCachedPlant(Graphics* g, float thePosX, float thePosY,
  		if (aImage == nullptr)
  		{
  			aImage = MakeCachedPlantFrame(theSeedType, DrawVariation::VARIATION_NORMAL, theFilterVariation, theDrawBitVariation);
@@ -26186,7 +26188,7 @@ index 6288072..932c557 100644
  			ReanimCacheImageVariation aNewImageVariation;
  			aNewImageVariation.mSeedType = theSeedType;
  			aNewImageVariation.mDrawVariation = DrawVariation::VARIATION_NORMAL;
-@@ -874,6 +994,8 @@ void ReanimatorCache::DrawCachedPlant(Graphics* g, float thePosX, float thePosY,
+@@ -874,6 +996,8 @@ void ReanimatorCache::DrawCachedPlant(Graphics* g, float thePosX, float thePosY,
  			mPlantImages[(int)theSeedType] = aImage;
  		}
  	}
@@ -26195,7 +26197,7 @@ index 6288072..932c557 100644
  
  	int aOffsetX, aOffsetY, aWidth, aHeight;
  	GetPlantImageSize(theSeedType, aOffsetX, aOffsetY, aWidth, aHeight);
-@@ -917,15 +1039,61 @@ void ReanimatorCache::DrawCachedMower(Graphics* g, float thePosX, float thePosY,
+@@ -917,15 +1041,61 @@ void ReanimatorCache::DrawCachedMower(Graphics* g, float thePosX, float thePosY,
  	
  	if (mLawnMowers[(int)theMowerType] == nullptr)
  		mLawnMowers[(int)theMowerType] = MakeCachedMowerFrame(theMowerType);
@@ -27118,7 +27120,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
 +++ b/Lawn/Widget/AlmanacDialog.cpp
 --- a/Lawn/Widget/AlmanacDialog.cpp
 +++ b/Lawn/Widget/AlmanacDialog.cpp
-@@ -15,6 +15,203 @@
+@@ -15,6 +15,258 @@
  #include "../../SexyAppFramework/WidgetManager.h"
  #include "../../Sexy.TodLib/Reanimator.h"
  #include "../../SexyAppFramework/Font.h"
@@ -27129,11 +27131,15 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
 +namespace
 +{
 +	constexpr std::array ModZombies = {
-+        ZOMBIE_LION_DANCE, ZOMBIE_FIRECRACKER_CART, ZOMBIE_PEARL_GUIDE, ZOMBIE_DRAGON_DANCE,
-+        ZOMBIE_REINDEER, ZOMBIE_GIFT_IMP, ZOMBIE_SANTA, ZOMBIE_CANOPY, ZOMBIE_UNDEAD_MUSICIAN, ZOMBIE_CATRINA, ZOMBIE_CHICK, ZOMBIE_EGG_BOAT, ZOMBIE_RABBIT_LORD,
-+        // No standalone wave in the current campaign. Keep these grouped by festival.
-+        ZOMBIE_SNOWMOBILE, ZOMBIE_RABBIT, ZOMBIE_UMBRELLA, ZOMBIE_SAIL
-+    };
++		ZOMBIE_LION_DANCE, ZOMBIE_FIRECRACKER_CART, ZOMBIE_PEARL_GUIDE, ZOMBIE_DRAGON_DANCE,
++		ZOMBIE_REINDEER, ZOMBIE_GIFT_IMP, ZOMBIE_SANTA,
++		ZOMBIE_CANOPY, ZOMBIE_UNDEAD_MUSICIAN, ZOMBIE_CATRINA,
++		ZOMBIE_CHICK, ZOMBIE_EGG_BOAT, ZOMBIE_RABBIT_LORD,
++		ZOMBIE_VAMPIRE_COUNT, ZOMBIE_GHOUL, ZOMBIE_VAMPIRE_BAT,
++		ZOMBIE_UMBRELLA, ZOMBIE_SAIL, ZOMBIE_SHUTTER,
++		// No standalone wave in the current campaign.
++		ZOMBIE_SNOWMOBILE, ZOMBIE_RABBIT
++	};
 +	constexpr int VanillaZombieCount = ZOMBIE_BOSS + 1;
 +
 +	bool IsModSeed(SeedType theSeedType)
@@ -27152,13 +27158,13 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
 +		switch (theSeed)
 +		{
 +		case SEED_TITAN_ARUM:
-+			return { _S("Blooms when walkers approach in adjacent lanes. Lures at most one from each side, then rests for six seconds. Cannot lure vehicles or Gargantuars."),
++			return { _S("Lures up to one walker from each adjacent lane. His scent drifts right in calm air. In strong winds it reaches farther, but only downwind. Vehicles and giants ignore it."),
 +				_S("He was promised a quiet table for one. Somehow the neighbors always turn up for dinner.") };
 +		case SEED_COCKLEBUR:
-+			return { _S("Burrs stay on passing walkers and keep hurting them. Rolling melons and coconuts pick up burrs for extra damage."),
++			return { _S("Plant on bare ground. Burrs keep hurting regular, Flag, Conehead and Buckethead Zombies as they walk away. Rolling melons and coconuts carry burrs for extra damage."),
 +				_S("He gets around quite a bit for a plant that never leaves the ground.") };
 +		case SEED_TRIPLARIS:
-+			return { _S("Stores 1200 shots, even Dandelion seeds in calm air. Charges in 6s (3x3) or 3s in headwinds (5x5). Click for a 6s tailwind that blows away Balloon Zombies. Limit one."),
++			return { _S("Stores up to 1200 seeds, cotton puffs and leaves. Headwinds double the charge rate and widen his reach. When a whirlwind forms, click to fire a six-second gust that blows balloons away. Limit one."),
 +				_S("He saves every gust for a rainy day. His friends prefer a windy one.") };
 +		case SEED_CALTROP:
 +			return { _S("Plant on water to fire right, or on the bank to fire across the pool. Nuts turn back at the lawn's edge and can hit each zombie once each way."),
@@ -27167,16 +27173,16 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
 +			return { _S("Fires right in calm weather. During strong winds, fires downwind across three lanes in turn. Each leaf hits up to three times. Blover can start a gust."),
 +				_S("Blover gave him a trim last fall. The neighbors are still raking.") };
 +		case SEED_COCONUT:
-+			return { _S("Coconuts roll on land and float on water. Once afloat, they can hit submerged Snorkel Zombies. Each coconut breaks on its first hit."),
++			return { _S("Coconuts roll on land and break on the first hit. Plant on a Lily Pad to float them across the pool and hit Snorkel Zombies even underwater."),
 +				_S("Every coconut is packed for a long voyage. Most only make it across the pool.") };
 +		case SEED_HONEYDEW:
-+			return { _S("Drops a melon that rolls faster downhill and breaks on the first ground zombie."),
++			return { _S("Melons roll faster downhill and break on the first ground zombie they hit. From a Trellis, they drop straight down before rolling forward."),
 +				_S("He grew his own launch ramp. It doubles as a leaf.") };
 +		case SEED_SNAP_TRAP:
-+			return { _S("Holds one ground zombie and bites until it dies. Opens immediately after a kill. Vehicles crush it."),
++			return { _S("Clamps down on one ground zombie, holding it still and biting until it dies. Ready to bite again as soon as the jaws open. Vehicles crush it."),
 +				_S("Everyone says to chew slowly. He prefers to let go and get straight to the next bite.") };
 +		case SEED_VENUS_FLYTRAP:
-+			return { _S("A ground trap that bites every zombie walking over it. The five traps snap together. Vehicles roll right over it without losing a tire."),
++			return { _S("The five mouths snap together. They bite all passing walkers but never hold them still. Vehicles crush the plant without losing a tire."),
 +				_S("They all agree on when to bite. Whose turn it is to floss is still under discussion.") };
 +		case SEED_BEE_ORCHID:
 +			return { _S("Click the plant, then a spot. Her flower tracks the nearest zombie to that spot. Each kill picks a random target in the 3x3 around the victim. Aim again to switch."),
@@ -27191,7 +27197,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
 +			return { _S("Click high or low to plant or dig. X-RAY shows the ground. On top, straight shots only hit flyers. Below, the roof blocks lobbed shots. Removing the frame loses its top plants."),
 +				_S("The upstairs neighbors keep asking for a bigger mailbox. The downstairs neighbors want a skylight.") };
 +		case SEED_MOSS:
-+			return { _S("Plant directly on a frozen tile. Give Moss time to melt the ice, then use the cleared space for another plant."),
++			return { _S("Plant on ice. Moss hurts zombies that step on it, then disappears when the ice melts. Plant something new on the cleared tile."),
 +				_S("He loves bare feet. Bare feet have mixed feelings about him.") };
 +		case SEED_SNOW_FIR:
 +			return { _S("Tall enough to stop a vault, but no tougher than an ordinary plant. Put some firepower behind it."),
@@ -27218,7 +27224,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
 +			return { _S("With at least five Sun-Praying Lilies, upgrade one. All the others are consumed, even extras. Sun made by plants doubles in value. Limit one."),
 +				_S("Since she moved in, Sun Corona has stopped asking for a bigger cannon.") };
 +		case SEED_SLEEP_BEAN:
-+			return { _S("Plant on an awake mushroom to put it to sleep. Coffee Bean wakes it again."),
++			return { _S("Puts an awake mushroom to sleep, day or night. Also helps Dream Lantern Sprout grow another bubble. Use Coffee Bean to wake either one."),
 +				_S("He has never finished a bedtime story. He considers that a five-star review.") };
 +		case SEED_DREAMSONG:
 +			return { _S("Awake, it guards like a Wall-nut. Asleep, it trades toughness for piercing spores. Use Sleep Bean or Coffee Bean to switch roles."),
@@ -27227,16 +27233,16 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
 +			return { _S("Fires through zombies and hides when they get close. Tap the cap three times quickly to free its spirit. Each tap hurts it and can be fatal. It sleeps when the spirit returns."),
 +				_S("One knock is polite. Three knocks wake the whole cemetery.") };
 +		case SEED_DREAM_LANTERN:
-+			return { _S("Starts asleep day or night. Use Sleep Bean for another bubble. Load one Cherry Bomb, Jalapeno, Ice-shroom or Doom-shroom. Click the bubble or let a zombie bite it to trigger the plant."),
++			return { _S("Starts asleep. Load a Cherry Bomb, Jalapeno, Ice-shroom or Doom-shroom. A click, bite or Coffee Bean sets it off. Sleep Bean renews the bubble. Doom-shroom destroys all plants on this tile."),
 +				_S("She asked for a quiet wake-up call. Nobody told the Cherry Bomb.") };
 +		case SEED_FESTIVAL_MARIGOLD:
-+			return { _S("Plant directly. Collect all seven notes to start the song. Notes circle the flower, then chase and pierce zombies, even when the music is off. Limit one."),
++			return { _S("Plant her first. Click notes from Dreamsong Shroom, Scarlet Waxcap and Dream Lantern Sprout. With all seven kinds, she fires piercing homing notes even on mute. Limit one."),
 +				_S("She says the best music lives somewhere between a dream and the moment you wake up.") };
 +		case SEED_GHOSTFIRE:
 +			return { _S("Aim a row of pea shooters through its flame. The bloom lights the haze and sends out wandering blue flames at night."),
 +				_S("She offered a chilly visitor a warm welcome. He is still standing there.") };
 +		case SEED_WATER_GHOST:
-+			return { _S("Plant in an empty pool tile without a Lily Pad. Waterborne zombies pass through it, but slow down while crossing that tile."),
++			return { _S("Plant in open water without a Lily Pad. Slows swimmers as they pass through. At night, a zombie that dies while slowed by this plant leaves a pink wisp."),
 +				_S("At night, swimmers sometimes leave a little pink light behind.") };
 +		case SEED_BAMBOO_FIRECRACKER:
 +			return { _S("Click a tile within two seconds to aim the blast. Wait too long and the firecracker lands at random."),
@@ -27254,16 +27260,16 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
 +			return { _S("Plant on an Umbrella Leaf. Click the base and choose a tile to guard a 3x3 area around it. Use the same base to send it elsewhere."),
 +				_S("She keeps one eye on the sky. The other watches the landing.") };
 +		case SEED_COTTON:
-+			return { _S("Cotton puffs drift with the wind along their lane and burst on contact with zombies. Check the wind direction before planting."),
++			return { _S("In calm air, puffs drift around the plant and into nearby lanes. In a breeze they follow the wind along this lane. Each puff bursts on contact with a zombie."),
 +				_S("On quiet days he pays a little visit to the neighbors.") };
 +		case SEED_GOLDEN_BAMBOO:
 +			return { _S("Click the mortar, then a tile. Empty tubes keep firing shoots there. Load up to three Bamboo Firecrackers. Each new aim fires one loaded shell."),
 +				_S("His neighbors used to complain about the noise. Then he discovered fireworks.") };
 +		case SEED_ANTHURIUM_RADAR:
-+			return { _S("Directs Bamboo Firecrackers, Cob Cannons, Golden Bamboo Mortars and idle Bee Orchids. You can still aim by hand. Limit one."),
++			return { _S("Directs Bamboo Firecrackers, Cob Cannons, Golden Bamboo Mortars and idle Bee Orchids. Also starts Sun Corona Pitchers, which still spend sun. Hand aiming takes priority. Limit one."),
 +				_S("She barely moves a petal and the whole back row stands to attention.") };
 +		case SEED_ROYAL_WATER_LILY:
-+			return { _S("Arrange four empty Lily Pads in a square. Plant on one to join all four into a platform big enough for a Cob Cannon."),
++			return { _S("Plant on one of four empty Lily Pads arranged in a square. The new platform supports a Cob Cannon, Spikeweed, Spikerock, Venus Flytrap or Snap Trap on water."),
 +				_S("He asks guests to wipe their feet. The prickly ones are excused.") };
 +		default:
 +			return {};
@@ -27272,48 +27278,99 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
 +
 +	struct ModZombieEntry
 +	{
-+		SexyString mName;
-+		SexyString mDescription;
++		const SexyChar* mName;
++		const SexyChar* mRules;
++		const SexyChar* mStory;
 +	};
 +
 +	ModZombieEntry GetModZombieEntry(ZombieType theType)
 +	{
 +		switch (theType)
 +		{
-+		case ZOMBIE_PEARL_GUIDE:
-+			return { _S("Dragon Pearl Guide"), _S("Carries the pearl ahead of the dragon. Watch the flag to see which lane the dragon will enter.") };
-+		case ZOMBIE_DRAGON_DANCE:
-+			return { _S("Dragon Dance Crew"), _S("Crushes plants in its lane. Hit the driver through the opening behind the head to force a retreat. In the three-dragon battle, each head keeps its remaining health.") };
-+		case ZOMBIE_GIFT_IMP:
-+			return { _S("Gift Imp"), _S("Carries a present full of coins. The box bursts when he falls, leaving your plants unharmed.") };
-+		case ZOMBIE_SANTA:
-+			return { _S("Santa Zombie"), _S("The sleigh protects Santa. Break the antlers of his last reindeer to wreck the sleigh. Attack while he is stunned, before he escapes and returns in another lane.") };
-+		case ZOMBIE_SNOWMOBILE:
-+			return { _S("Snowmobile Zombie"), _S("Speeds up on ice and crushes plants without leaving an ice trail. Moss, Spikeweed and Spikerock wreck the snowmobile.") };
-+		case ZOMBIE_RABBIT_LORD:
-+			return { _S("Rabbit Burrow Lord"), _S("Burrows under your defenses and surfaces to eat. Strike while he is above ground. As he weakens, he starts leaping between lanes.") };
-+		case ZOMBIE_REINDEER:
-+			return { _S("Reindeer Zombie"), _S("Runs toward your plants and jumps over low obstacles. Tall plants break its antlers without taking impact damage. Once back on its feet, it bites normally.") };
-+		case ZOMBIE_FIRECRACKER_CART:
-+			return { _S("Firecracker Cart Zombie"), _S("Lobs firecrackers at the back of your defenses. Each blast hits nearby plants. An Umbrella Leaf can bounce the firecracker away before it goes off.") };
 +		case ZOMBIE_LION_DANCE:
-+			return { _S("Lion Dance Zombies"), _S("Three zombies carry one lion. Break its sturdy head, or aim through the torn cloth at the middle carrier to bring the whole costume down.") };
-+		case ZOMBIE_EGG_BOAT:
-+            return { _S("Easter Egg Boat"), _S("Two ducky tube zombies ride a wheeled eggshell into the pool. Only the front rider bites until the shell breaks.") };
-+        case ZOMBIE_SAIL:
-+            return { _S("Sail Zombies"), _S("A pair holds one sail across three lanes. It blocks straight shots. Lob over the top, break the sail, or use a Titan Arum between the carriers to draw both into one lane.") };
-+        case ZOMBIE_UMBRELLA:
-+            return { _S("Umbrella Zombie"), _S("His umbrella blocks attacks from above. Straight shots slip under it. Wind toward the house speeds him up until the umbrella breaks.") };
-+        case ZOMBIE_UNDEAD_MUSICIAN:
-+            return { _S("Undead Musician"), _S("Stops to play after walking. Each grave, including temporary ones, releases a new backup dancer. Remove graves to silence the crowd.") };
-+        case ZOMBIE_CANOPY:
-+			return { _S("Canopy Zombies"), _S("Two zombies carry a flower canopy that shields ground zombies underneath from lobbed shots. Attacking the canopy can break the cover.") };
-+		case ZOMBIE_RABBIT:
-+			return { _S("Rabbit Zombie"), _S("Rushes down a land lane in a group of five to eight. Its speed matches a Football Zombie, and its toughness matches a Conehead Zombie.") };
-+		case ZOMBIE_CHICK:
-+			return { _S("Chick Zombie"), _S("Flies over plants while its chick costume is intact. When the costume breaks, it falls, gets up, and attacks from the ground.") };
++			return { _S("Lion Dance Zombies"),
++				_S("Break the lion's head or hit a carrier through the torn cloth. Lose one dancer and the whole team splits up."),
++				_S("All three asked to be the head.") };
++		case ZOMBIE_FIRECRACKER_CART:
++			return { _S("Firecracker Cart Zombie"),
++				_S("Lobs firecrackers at your back rows. Each blast hits nearby plants. Umbrella Leaf can bounce them away."),
++				_S("He lights the fuse, then looks for his earplugs.") };
++		case ZOMBIE_PEARL_GUIDE:
++			return { _S("Dragon Pearl Guide"),
++				_S("Watch the flag. The dragon will follow the pearl into the same lane."),
++				_S("Once he went back for his hat. So did the dragon.") };
++		case ZOMBIE_DRAGON_DANCE:
++			return { _S("Dragon Dance Crew"),
++				_S("Aim through the gap behind the head. Knock out the driver to force a retreat. Each dragon keeps its damage when it returns."),
++				_S("The reverse gear was a last-minute addition.") };
++		case ZOMBIE_REINDEER:
++			return { _S("Reindeer Zombie"),
++				_S("Leaps over low plants. A tall plant snaps his antlers without taking damage. When he gets up, he bites."),
++				_S("He still ducks under doorways in July.") };
++		case ZOMBIE_GIFT_IMP:
++			return { _S("Gift Imp"),
++				_S("The boxes burst without hurting plants. In a group of six, just one box holds the coins for the whole group."),
++				_S("They all shook their boxes before setting out.") };
++		case ZOMBIE_SANTA:
++			return { _S("Santa Zombie"),
++				_S("Break the last reindeer's antlers to wreck the sleigh. Hit Santa while he's stunned, before he escapes to another lane."),
++				_S("His list has two columns. Both say 'brains.'") };
++		case ZOMBIE_CANOPY:
++			return { _S("Canopy Zombies"),
++				_S("Their canopy shelters walkers underneath from lobbed shots. Break the cover or shoot under it."),
++				_S("Neither remembers who invited all these guests.") };
++		case ZOMBIE_UNDEAD_MUSICIAN:
++			return { _S("Undead Musician"),
++				_S("Each time he stops to play, every grave sends up a dancer. Even temporary graves count. Dig them up before his next solo."),
++				_S("His audience always rises to the occasion.") };
 +		case ZOMBIE_CATRINA:
-+			return { _S("Madam Catrina"), _S("She sings when another zombie and a grave share her lane. A normal zombie rises from the grave for each zombie lost while she sings.") };
++			return { _S("Madam Catrina"),
++				_S("In 8-5 her song spreads graves from one lane to three, then five. Each grave replaces its fallen zombie. Dig it up to stop the encore."),
++				_S("She can hear a missed cue six feet underground.") };
++		case ZOMBIE_CHICK:
++			return { _S("Chick Zombie"),
++				_S("Flies over plants in a chick suit. Knock him out of the sky and he'll get up and bite on foot."),
++				_S("He learned to fly before he learned to land.") };
++		case ZOMBIE_EGG_BOAT:
++			return { _S("Easter Egg Boat"),
++				_S("Two riders roll into the pool in a wheeled eggshell. Only the front one bites until the shell breaks and they split up."),
++				_S("Each thought the other had packed the oars.") };
++		case ZOMBIE_RABBIT_LORD:
++			return { _S("Rabbit Burrow Lord"),
++				_S("Digs under your defenses. Strike when he comes up to eat. As he weakens, watch for leaps between lanes."),
++				_S("He labels every tunnel 'Shortcut.'") };
++		case ZOMBIE_VAMPIRE_COUNT:
++			return { _S("Vampire Count"),
++				_S("You can hit the Count in the dark. He strengthens zombies at first. As he weakens, he turns them into Ghouls, then Ghouls and Bats in pairs."),
++				_S("By day his fangs sleep in a glass by the coffin.") };
++		case ZOMBIE_GHOUL:
++			return { _S("Ghoul"),
++				_S("The Count turns a regular zombie into this tough walker. In the haze he passes through plants. Light him up to hurt him."),
++				_S("His old tie fits around his wrist now.") };
++		case ZOMBIE_VAMPIRE_BAT:
++			return { _S("Vampire Bat"),
++				_S("When the Count is weak, a Bat appears alongside a Ghoul. In the haze, light it up for anti-air fire or blow it away with Blover."),
++				_S("When he looks at a house, he only checks the ceiling.") };
++		case ZOMBIE_UMBRELLA:
++			return { _S("Umbrella Zombie"),
++				_S("His umbrella blocks hits from above. Straight shots slip under it. Wind toward the house speeds him up until the umbrella breaks."),
++				_S("He checks the forecast for falling corn.") };
++		case ZOMBIE_SAIL:
++			return { _S("Sail Zombies"),
++				_S("The sail blocks straight shots across three lanes. Lob over it or use Titan Arum to lure both carriers into one lane. The sail folds up."),
++				_S("Both insist they're the captain. Neither has seen a boat.") };
++		case ZOMBIE_SHUTTER:
++			return { _S("Shutter Siege Engine"),
++				_S("All five lanes share one machine. Wind blowing left drives it forward and blocks replanting behind it. Wind blowing right stops it and launches Imps."),
++				_S("The Imps were promised a window seat.") };
++		case ZOMBIE_SNOWMOBILE:
++			return { _S("Snowmobile Zombie"),
++				_S("Speeds up on ice and crushes plants without leaving an ice trail. Moss, Spikeweed and Spikerock wreck the snowmobile."),
++				_S("He keeps a snow globe in the glove box.") };
++		case ZOMBIE_RABBIT:
++			return { _S("Rabbit Zombie"),
++				_S("Races down one land lane in groups of five to eight. As fast as a Football Zombie and as tough as a Conehead."),
++				_S("The sound of tearing lettuce starts the race.") };
 +		default:
 +			return {};
 +		}
@@ -27322,15 +27379,105 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  
  bool gZombieDefeated[NUM_ZOMBIE_TYPES] = { false };
  
-@@ -29,6 +226,7 @@ AlmanacDialog::AlmanacDialog(LawnApp* theApp) : LawnDialog(theApp, DIALOG_ALMANA
+@@ -29,57 +281,69 @@ AlmanacDialog::AlmanacDialog(LawnApp* theApp) : LawnDialog(theApp, DIALOG_ALMANA
  	mPlant = nullptr;
  	mDrawStandardBack = false;
  	mScrollAmount = 0;
 +	mShowingModEntries = false;
  	TodLoadResources("DelayLoad_Almanac");
  	for (int i = 0; i < LENGTH(mZombiePerfTest); i++) mZombiePerfTest[i] = nullptr;
- 	LawnDialog::Resize(0, 0, BOARD_WIDTH, BOARD_HEIGHT);
-@@ -80,6 +278,17 @@ AlmanacDialog::AlmanacDialog(LawnApp* theApp) : LawnDialog(theApp, DIALOG_ALMANA
++	mApp->CenterDialog(this, BOARD_WIDTH, BOARD_HEIGHT);
+-	LawnDialog::Resize(0, 0, BOARD_WIDTH, BOARD_HEIGHT);
+-
++
+-	mCloseButton = new GameButton(AlmanacDialog::ALMANAC_BUTTON_CLOSE);
++	mCloseButton = new GameButton(AlmanacDialog::ALMANAC_BUTTON_CLOSE);
+-	mCloseButton->SetLabel(_S("[CLOSE_BUTTON]"));
++	mCloseButton->SetLabel(_S("[CLOSE_BUTTON]"));
+-	mCloseButton->mButtonImage = Sexy::IMAGE_ALMANAC_CLOSEBUTTON;
++	mCloseButton->mButtonImage = Sexy::IMAGE_ALMANAC_CLOSEBUTTON;
+-	mCloseButton->mOverImage = Sexy::IMAGE_ALMANAC_CLOSEBUTTONHIGHLIGHT;
++	mCloseButton->mOverImage = Sexy::IMAGE_ALMANAC_CLOSEBUTTONHIGHLIGHT;
+-	mCloseButton->mDownImage = nullptr;
++	mCloseButton->mDownImage = nullptr;
+-	mCloseButton->SetFont(Sexy::FONT_BRIANNETOD12);
++	mCloseButton->SetFont(Sexy::FONT_BRIANNETOD12);
+-	Color aColor = Color(42, 42, 90);
++	Color aColor = Color(42, 42, 90);
+-	mCloseButton->mColors[ButtonWidget::COLOR_LABEL] = aColor;
++	mCloseButton->mColors[ButtonWidget::COLOR_LABEL] = aColor;
+-	mCloseButton->mColors[ButtonWidget::COLOR_LABEL_HILITE] = aColor;
++	mCloseButton->mColors[ButtonWidget::COLOR_LABEL_HILITE] = aColor;
+-	mCloseButton->Resize(676, 567, 89, 26);
++	mCloseButton->Resize(676, 567, 89, 26);
+-	mCloseButton->mParentWidget = this;
++	mCloseButton->mParentWidget = this;
+-	mCloseButton->mTextOffsetX = -8;
++	mCloseButton->mTextOffsetX = -8;
+-	mCloseButton->mTextOffsetY = 1;
++	mCloseButton->mTextOffsetY = 1;
+-
++
+-	mIndexButton = new GameButton(AlmanacDialog::ALMANAC_BUTTON_INDEX);
++	mIndexButton = new GameButton(AlmanacDialog::ALMANAC_BUTTON_INDEX);
+-	mIndexButton->SetLabel(_S("[ALMANAC_INDEX]"));
++	mIndexButton->SetLabel(_S("[ALMANAC_INDEX]"));
+-	mIndexButton->mButtonImage = Sexy::IMAGE_ALMANAC_INDEXBUTTON;
++	mIndexButton->mButtonImage = Sexy::IMAGE_ALMANAC_INDEXBUTTON;
+-	mIndexButton->mOverImage = Sexy::IMAGE_ALMANAC_INDEXBUTTONHIGHLIGHT;
++	mIndexButton->mOverImage = Sexy::IMAGE_ALMANAC_INDEXBUTTONHIGHLIGHT;
+-	mIndexButton->mDownImage = nullptr;
++	mIndexButton->mDownImage = nullptr;
+-	mIndexButton->SetFont(Sexy::FONT_BRIANNETOD12);
++	mIndexButton->SetFont(Sexy::FONT_BRIANNETOD12);
+-	mIndexButton->mColors[ButtonWidget::COLOR_LABEL] = aColor;
++	mIndexButton->mColors[ButtonWidget::COLOR_LABEL] = aColor;
+-	mIndexButton->mColors[ButtonWidget::COLOR_LABEL_HILITE] = aColor;
++	mIndexButton->mColors[ButtonWidget::COLOR_LABEL_HILITE] = aColor;
+-	mIndexButton->Resize(32, 567, 164, 26);
++	mIndexButton->Resize(32, 567, 164, 26);
+-	mIndexButton->mParentWidget = this;
++	mIndexButton->mParentWidget = this;
+-	mIndexButton->mTextOffsetX = 8;
++	mIndexButton->mTextOffsetX = 8;
+-	mIndexButton->mTextOffsetY = 1;
++	mIndexButton->mTextOffsetY = 1;
+-
++
+-	mPlantButton = new GameButton(AlmanacDialog::ALMANAC_BUTTON_PLANT);
++	mPlantButton = new GameButton(AlmanacDialog::ALMANAC_BUTTON_PLANT);
+-	mPlantButton->SetLabel(_S("[VIEW_PLANTS]"));
++	mPlantButton->SetLabel(_S("[VIEW_PLANTS]"));
+-	mPlantButton->mButtonImage = Sexy::IMAGE_SEEDCHOOSER_BUTTON;
++	mPlantButton->mButtonImage = Sexy::IMAGE_SEEDCHOOSER_BUTTON;
+-	mPlantButton->mOverImage = nullptr;
++	mPlantButton->mOverImage = nullptr;
+-	mPlantButton->mDownImage = nullptr;
++	mPlantButton->mDownImage = nullptr;
+-	mPlantButton->mDisabledImage = Sexy::IMAGE_SEEDCHOOSER_BUTTON_DISABLED;
++	mPlantButton->mDisabledImage = Sexy::IMAGE_SEEDCHOOSER_BUTTON_DISABLED;
+-	mPlantButton->mOverOverlayImage = Sexy::IMAGE_SEEDCHOOSER_BUTTON_GLOW;
++	mPlantButton->mOverOverlayImage = Sexy::IMAGE_SEEDCHOOSER_BUTTON_GLOW;
+-	mPlantButton->SetFont(Sexy::FONT_DWARVENTODCRAFT18YELLOW);
++	mPlantButton->SetFont(Sexy::FONT_DWARVENTODCRAFT18YELLOW);
+-	mPlantButton->mColors[ButtonWidget::COLOR_LABEL] = Color::White;
++	mPlantButton->mColors[ButtonWidget::COLOR_LABEL] = Color::White;
+-	mPlantButton->mColors[ButtonWidget::COLOR_LABEL_HILITE] = Color::White;
++	mPlantButton->mColors[ButtonWidget::COLOR_LABEL_HILITE] = Color::White;
+-	mPlantButton->Resize(130, 345, 156, 42);
++	mPlantButton->Resize(130, 345, 156, 42);
+-	mPlantButton->mTextOffsetY = -1;
++	mPlantButton->mTextOffsetY = -1;
+-	mPlantButton->mParentWidget = this;
++	mPlantButton->mParentWidget = this;
+-
++
+-	mZombieButton = new GameButton(AlmanacDialog::ALMANAC_BUTTON_ZOMBIE);
++	mZombieButton = new GameButton(AlmanacDialog::ALMANAC_BUTTON_ZOMBIE);
+-	mZombieButton->SetLabel(_S("[VIEW_ZOMBIES]"));
++	mZombieButton->SetLabel(_S("[VIEW_ZOMBIES]"));
+-	mZombieButton->Resize(487, 345, 210, 48);
++	mZombieButton->Resize(487, 345, 210, 48);
  	mZombieButton->mDrawStoneButton = true;
  	mZombieButton->mParentWidget = this;
  
@@ -27348,7 +27495,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  	mScrollbar = new ScrollbarWidget(mApp, ScrollbarMode::VERTICAL);
  	mScrollbar->SetDisabled(true);
  
-@@ -95,6 +304,8 @@ AlmanacDialog::~AlmanacDialog()
+@@ -95,6 +359,8 @@ AlmanacDialog::~AlmanacDialog()
  	if (mIndexButton)	delete mIndexButton;
  	if (mPlantButton)	delete mPlantButton;
  	if (mZombieButton)	delete mZombieButton;
@@ -27357,7 +27504,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  	if (mScrollbar)		delete mScrollbar;
  	ClearPlantsAndZombies();
  	mFollowersList.clear();
-@@ -152,14 +363,18 @@ void AlmanacDialog::RemovedFromManager(WidgetManager* theWidgetManager)
+@@ -152,14 +418,18 @@ void AlmanacDialog::RemovedFromManager(WidgetManager* theWidgetManager)
  void AlmanacDialog::SetupPlant()
  {
  	ClearPlantsAndZombies();
@@ -27377,7 +27524,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  
  	mPlant = new Plant();
  	mPlant->mBoard = nullptr;
-@@ -174,11 +389,37 @@ void AlmanacDialog::SetupZombie()
+@@ -174,11 +444,37 @@ void AlmanacDialog::SetupZombie()
  {
  	ClearPlantsAndZombies();
  
@@ -27420,7 +27567,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  
  	if (mSelectedZombie == ZombieType::ZOMBIE_BOBSLED)
  	{
-@@ -210,7 +451,26 @@ void AlmanacDialog::SetupZombie()
+@@ -210,7 +506,26 @@ void AlmanacDialog::SetupZombie()
  void AlmanacDialog::SetPage(AlmanacPage thePage)
  {
  	mOpenPage = thePage;
@@ -27447,7 +27594,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  
  	if (mOpenPage == AlmanacPage::ALMANAC_PAGE_INDEX)
  	{
-@@ -249,12 +509,20 @@ void AlmanacDialog::SetPage(AlmanacPage thePage)
+@@ -249,12 +564,20 @@ void AlmanacDialog::SetPage(AlmanacPage thePage)
  void AlmanacDialog::ShowPlant(SeedType theSeedType)
  {
  	mSelectedSeed = theSeedType;
@@ -27469,7 +27616,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  	SetPage(ALMANAC_PAGE_ZOMBIES);
  }
  
-@@ -265,8 +533,19 @@ void AlmanacDialog::Update()
+@@ -265,8 +588,21 @@ void AlmanacDialog::Update()
  	mIndexButton->Update();
  	mPlantButton->Update();
  	mZombieButton->Update();
@@ -27480,6 +27627,8 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
 +	{
 +		// The Almanac has no Board. Advance only the visual clocks, never combat or spawning.
 +		++mZombie->mZombieAge;
++		if (mSelectedZombie == ZOMBIE_VAMPIRE_COUNT || mSelectedZombie == ZOMBIE_GHOUL || mSelectedZombie == ZOMBIE_VAMPIRE_BAT)
++			mZombie->mAnimCounter = (mZombie->mAnimCounter + 1) % 400;
 +		if (mSelectedZombie == ZOMBIE_SNOWMOBILE)
 +			mZombie->mSummonCounter = (mZombie->mSummonCounter + 10) % 4200;
 +		if (mSelectedZombie == ZOMBIE_SANTA || mSelectedZombie == ZOMBIE_REINDEER || mSelectedZombie == ZOMBIE_CHICK)
@@ -27490,7 +27639,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  	for (Zombie* aZombie : mZombiePerfTest)
  	{
  		if (aZombie)
-@@ -277,7 +556,12 @@ void AlmanacDialog::Update()
+@@ -277,16 +613,21 @@ void AlmanacDialog::Update()
  
  	for (Zombie* aZombie : mFollowersList)
  	{
@@ -27504,16 +27653,21 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  	}
  	mScrollbar->Update();
  
-@@ -286,7 +570,7 @@ void AlmanacDialog::Update()
- 		int aMouseX = mApp->mWidgetManager->mLastMouseX;
- 		int aMouseY = mApp->mWidgetManager->mLastMouseY;
+-	if (mApp->mWidgetManager->mOverWidget)
++	if (mApp->mWidgetManager->mOverWidget)
+-	{
++	{
++		int aMouseX = mApp->mWidgetManager->mLastMouseX - mX;
++		int aMouseY = mApp->mWidgetManager->mLastMouseY - mY;
+-		int aMouseX = mApp->mWidgetManager->mLastMouseX;
+-		int aMouseY = mApp->mWidgetManager->mLastMouseY;
  		if (SeedHitTest(aMouseX, aMouseY) != SeedType::SEED_NONE || ZombieHitTest(aMouseX, aMouseY) != ZombieType::ZOMBIE_INVALID ||
 -			mCloseButton->IsMouseOver() || mIndexButton->IsMouseOver() || mPlantButton->IsMouseOver() || mZombieButton->IsMouseOver() || mScrollbar->isThumbOver())
 +			mCloseButton->IsMouseOver() || mIndexButton->IsMouseOver() || mPlantButton->IsMouseOver() || mZombieButton->IsMouseOver() || mModEntriesButton->IsMouseOver() || mScrollbar->isThumbOver())
  		{
  			mApp->SetCursor(CURSOR_HAND);
  		}
-@@ -309,9 +593,21 @@ void AlmanacDialog::Update()
+@@ -309,9 +650,21 @@ void AlmanacDialog::Update()
  	MarkDirty();
  }
  
@@ -27537,14 +27691,15 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  }
  
  //0x401E70
-@@ -341,14 +637,14 @@ void AlmanacDialog::DrawIndex(Graphics* g)
+@@ -341,14 +694,14 @@ void AlmanacDialog::DrawIndex(Graphics* g)
  void AlmanacDialog::DrawPlants(Graphics* g)
  {
  	g->DrawImage(Sexy::IMAGE_ALMANAC_PLANTBACK, 0, 0);
 -	TodDrawString(g, _S("[SUBURBAN_ALMANAC_PLANTS]"), BOARD_WIDTH / 2, 48, Sexy::FONT_HOUSEOFTERROR20, Color(213, 159, 43), DrawStringJustification::DS_ALIGN_CENTER);
 +	TodDrawString(g, mShowingModEntries ? _S("MOD PLANTS") : _S("[SUBURBAN_ALMANAC_PLANTS]"), BOARD_WIDTH / 2, 48, Sexy::FONT_HOUSEOFTERROR20, Color(213, 159, 43), DrawStringJustification::DS_ALIGN_CENTER);
  
- 	SeedType aSeedMouseOn = SeedHitTest(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY);
++	SeedType aSeedMouseOn = SeedHitTest(mApp->mWidgetManager->mLastMouseX - mX, mApp->mWidgetManager->mLastMouseY - mY);
+-	SeedType aSeedMouseOn = SeedHitTest(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY);
 -	for (SeedType aSeedType = SeedType::SEED_PEASHOOTER; aSeedType < NUM_ALMANAC_SEEDS; aSeedType = (SeedType)(aSeedType + 1))
 +	for (SeedType aSeedType = SeedType::SEED_PEASHOOTER; aSeedType < NUM_SEED_TYPES; aSeedType = (SeedType)(aSeedType + 1))
  	{
@@ -27555,7 +27710,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  		{
  			if (aSeedType == SeedType::SEED_IMITATER)
  			{
-@@ -365,8 +661,7 @@ void AlmanacDialog::DrawPlants(Graphics* g)
+@@ -365,8 +718,7 @@ void AlmanacDialog::DrawPlants(Graphics* g)
  		}
  	}
  
@@ -27565,7 +27720,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  	{
  		bool aNight = mSelectedSeed == SeedType::SEED_SEASHROOM;
  		g->DrawImage(aNight ? Sexy::IMAGE_ALMANAC_GROUNDNIGHTPOOL : Sexy::IMAGE_ALMANAC_GROUNDPOOL, 521, 107);
-@@ -393,23 +688,40 @@ void AlmanacDialog::DrawPlants(Graphics* g)
+@@ -393,23 +745,40 @@ void AlmanacDialog::DrawPlants(Graphics* g)
  	{
  		g->PushState();
  		mPlant->BeginDraw(g);
@@ -27610,7 +27765,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  			_S("{KEYWORD}{WAIT_TIME}: {STAT}{WAIT_TIME_LENGTH}"), 
  			_S("{WAIT_TIME_LENGTH}"),
  			aPlantDef.mRefreshTime == 750 ? _S("[WAIT_TIME_SHORT]") : aPlantDef.mRefreshTime == 3000 ? _S("[WAIT_TIME_LONG]") : _S("[WAIT_TIME_VERY_LONG]")
-@@ -420,13 +732,81 @@ void AlmanacDialog::DrawPlants(Graphics* g)
+@@ -420,13 +789,86 @@ void AlmanacDialog::DrawPlants(Graphics* g)
  }
  
  //0x402C00
@@ -27646,6 +27801,11 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
 +	// The full running stride extends past both sides of the crouched pose.
 +	if (mSelectedZombie == ZOMBIE_RABBIT)
 +		mPreviewBounds = Rect(184, 142, 384, 394);
++	// Frame the full float and wingbeat cycles, including the lowest foot and wing tips.
++	else if (mSelectedZombie == ZOMBIE_VAMPIRE_COUNT)
++		mPreviewBounds = Rect(192, 132, 354, 356);
++	else if (mSelectedZombie == ZOMBIE_VAMPIRE_BAT)
++		mPreviewBounds = Rect(215, 168, 284, 218);
 +	// Measure once per selection. Keep the framing steady as the pose changes.
 +	if (!mPreviewBounds.mWidth)
 +	{
@@ -27688,13 +27848,14 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
 -	TodDrawString(g, _S("[SUBURBAN_ALMANAC_ZOMBIES]"), BOARD_WIDTH / 2, 54, Sexy::FONT_DWARVENTODCRAFT24, Color(0, 196, 0), DS_ALIGN_CENTER);
 +	TodDrawString(g, mShowingModEntries ? _S("MOD ZOMBIES") : _S("[SUBURBAN_ALMANAC_ZOMBIES]"), BOARD_WIDTH / 2, 54, Sexy::FONT_DWARVENTODCRAFT24, Color(0, 196, 0), DS_ALIGN_CENTER);
  
- 	ZombieType aZombieMouseOn = ZombieHitTest(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY);
++	ZombieType aZombieMouseOn = ZombieHitTest(mApp->mWidgetManager->mLastMouseX - mX, mApp->mWidgetManager->mLastMouseY - mY);
+-	ZombieType aZombieMouseOn = ZombieHitTest(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY);
 -	for (int i = 0; i < NUM_ALMANAC_ZOMBIES; i++)
 +	for (int i = 0; i < GetZombieEntryCount(); i++)
  	{
  		ZombieType aZombieType = GetZombieType(i);
  		int aPosX, aPosY;
-@@ -450,60 +830,67 @@ void AlmanacDialog::DrawZombies(Graphics* g)
+@@ -450,60 +892,67 @@ void AlmanacDialog::DrawZombies(Graphics* g)
  					g->SetColorizeImages(false);
  				}
  
@@ -27812,13 +27973,31 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  				g->PushState();
  				g->SetLinearBlend(false);
  				g->DrawImage(Sexy::IMAGE_ALMANAC_ZOMBIEWINDOW2, aPosX, aPosY);
-@@ -521,9 +908,14 @@ void AlmanacDialog::DrawZombies(Graphics* g)
+@@ -521,9 +970,31 @@ void AlmanacDialog::DrawZombies(Graphics* g)
  		}
  	}
  
 -	g->DrawImage(mZombie->mZombieType == ZombieType::ZOMBIE_ZAMBONI || mZombie->mZombieType == ZombieType::ZOMBIE_BOBSLED ?
-+	g->DrawImage(mSelectedZombie == ZOMBIE_ZAMBONI || mSelectedZombie == ZOMBIE_BOBSLED || mSelectedZombie == ZOMBIE_REINDEER ?
- 		Sexy::IMAGE_ALMANAC_GROUNDICE : Sexy::IMAGE_ALMANAC_GROUNDDAY, 518, 110);
++	auto* ground = Sexy::IMAGE_ALMANAC_GROUNDDAY;
++	switch (mSelectedZombie)
++	{
++	case ZOMBIE_ZAMBONI: case ZOMBIE_BOBSLED: case ZOMBIE_REINDEER:
++	case ZOMBIE_GIFT_IMP: case ZOMBIE_SANTA: case ZOMBIE_SNOWMOBILE:
++		ground = Sexy::IMAGE_ALMANAC_GROUNDICE;
++		break;
++	case ZOMBIE_CANOPY: case ZOMBIE_UNDEAD_MUSICIAN: case ZOMBIE_CATRINA:
++	case ZOMBIE_VAMPIRE_COUNT: case ZOMBIE_GHOUL: case ZOMBIE_VAMPIRE_BAT:
++		ground = Sexy::IMAGE_ALMANAC_GROUNDNIGHT;
++		break;
++	case ZOMBIE_UMBRELLA: case ZOMBIE_SAIL: case ZOMBIE_SHUTTER:
++		ground = Sexy::IMAGE_ALMANAC_GROUNDROOF;
++		break;
++	case ZOMBIE_EGG_BOAT:
++		ground = Sexy::IMAGE_ALMANAC_GROUNDPOOL;
++		break;
++	}
++	g->DrawImage(ground, 518, 110);
+-		Sexy::IMAGE_ALMANAC_GROUNDICE : Sexy::IMAGE_ALMANAC_GROUNDDAY, 518, 110);
 -	if (mZombie && !ZombieHasSilhouette(mZombie->mZombieType))
 +	if (mShowingModEntries)
 +	{
@@ -27829,7 +28008,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  	{
  		int followerID = 0;
  		for (Zombie* aFolllower : mFollowersList) {
-@@ -535,7 +927,7 @@ void AlmanacDialog::DrawZombies(Graphics* g)
+@@ -535,7 +1006,7 @@ void AlmanacDialog::DrawZombies(Graphics* g)
  				aFolllower->BeginDraw(g);
  				g->SetClipRect(-42 - 50 * followerID, -51, 197, 187);
  				if (aFolllower->mZombieType != ZombieType::ZOMBIE_BUNGEE && aFolllower->mZombieType != ZombieType::ZOMBIE_BOSS &&
@@ -27838,7 +28017,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  					aFolllower->DrawShadow(g);
  				if (followerID == 1) {
  					ZombieDrawPosition aDrawPos;
-@@ -557,12 +949,13 @@ void AlmanacDialog::DrawZombies(Graphics* g)
+@@ -557,12 +1028,13 @@ void AlmanacDialog::DrawZombies(Graphics* g)
  		case ZombieType::ZOMBIE_FOOTBALL:		g->TranslateF(-10, 0);		break;
  		case ZombieType::ZOMBIE_BALLOON:		g->TranslateF(0, -20);		break;
  		case ZombieType::ZOMBIE_BUNGEE:			g->TranslateF(15, 0);		break;
@@ -27853,14 +28032,46 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  			mZombie->DrawShadow(g);
  		mZombie->Draw(g);
  
-@@ -577,14 +970,21 @@ void AlmanacDialog::DrawZombies(Graphics* g)
+@@ -577,14 +1049,48 @@ void AlmanacDialog::DrawZombies(Graphics* g)
  	g->DrawImage(Sexy::IMAGE_ALMANAC_ZOMBIECARD, 455, 78);
  
++	if (mShowingModEntries)
++	{
++		const auto entry = GetModZombieEntry(mSelectedZombie);
++		TodDrawString(g, TodStringTranslate(entry.mName), 613, 362, Sexy::FONT_DWARVENTODCRAFT18GREENINSET,
++			Color(190, 255, 235, 255), DS_ALIGN_CENTER);
++		const auto rules = TodStringTranslate(entry.mRules);
++		const auto story = TodStringTranslate(entry.mStory);
++		Font* font = Sexy::FONT_BRIANNETOD12;
++		const Color blue(40, 50, 90), brown(92, 69, 52);
++		Rect box(484, 377, 258, 158);
++		// Measure translated text at the same width used for the final draw.
++		auto height = [&](const SexyString& text) {
++			return TodDrawStringWrappedHelper(g, text, box, font, blue, DS_ALIGN_LEFT, false);
++		};
++		constexpr int gap = 8;
++		if (height(rules) + gap + height(story) > box.mHeight)
++			box.mWidth -= 10;
++		const int storyTop = height(rules) + gap;
++		const int contentHeight = storyTop + height(story);
++		mScrollbar->mScrollRange = max(0, contentHeight - box.mHeight);
++		mScrollbar->SetDisabled(mScrollbar->mScrollRange == 0);
++		mScrollbar->Resize(738, box.mY, 8, box.mHeight);
++		mScrollbar->mViewport = box;
++
++		g->PushState();
++		g->SetClipRect(box);
++		g->mTransY -= mScrollbar->mScrollValue;
++		TodDrawStringWrapped(g, rules, box, font, blue, DS_ALIGN_LEFT);
++		box.mY += storyTop;
++		TodDrawStringWrapped(g, story, box, font, brown, DS_ALIGN_LEFT);
++		g->PopState();
++		return;
++	}
++
  	ZombieDefinition& aZombieDef = GetZombieDefinition(mSelectedZombie);
 -	SexyString aName = ZombieHasSilhouette(mSelectedZombie) ? _S("???") : StrFormat(_S("[%s]"), aZombieDef.mZombieName);
-+	const ModZombieEntry aModEntry = mShowingModEntries ? GetModZombieEntry(mSelectedZombie) : ModZombieEntry{};
-+	SexyString aName = mShowingModEntries ? aModEntry.mName :
-+		ZombieHasSilhouette(mSelectedZombie) ? _S("???") : StrFormat(_S("[%s]"), aZombieDef.mZombieName);
++	SexyString aName = ZombieHasSilhouette(mSelectedZombie) ? _S("???") : StrFormat(_S("[%s]"), aZombieDef.mZombieName);
  	TodDrawString(g, aName, 613, 362, Sexy::FONT_DWARVENTODCRAFT18GREENINSET, Color(190, 255, 235, 255), DS_ALIGN_CENTER);
  
  	SexyString aHeader;
@@ -27868,16 +28079,59 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  
  	DrawStringJustification aAlign;
 -	if (ZombieHasDescription(mSelectedZombie))
-+	if (mShowingModEntries)
-+	{
-+		aDescription = aModEntry.mDescription;
-+		aAlign = DS_ALIGN_LEFT;
-+	}
-+	else if (ZombieHasDescription(mSelectedZombie))
++	if (ZombieHasDescription(mSelectedZombie))
  	{
  		aHeader = TodStringTranslate(StrFormat(_S("[%s_HEADER]"), aZombieDef.mZombieName));
  		aDescription = TodStringTranslate(StrFormat(_S("[%s_DESCRIPTION]"), aZombieDef.mZombieName));
-@@ -661,6 +1061,7 @@ void AlmanacDialog::Draw(Graphics* g)
+@@ -641,26 +1147,36 @@
+ {
++	// Hide the adjacent selector panels outside the book on widescreen displays.
++	if (mX > 0 || mY > 0)
++	{
++		g->PushState();
++		g->ClearClipRect();
++		g->SetColor(Color(23, 22, 34));
++		g->FillRect(-mX, -mY, mApp->mWidth, mApp->mHeight);
++		g->PopState();
++	}
+-	g->SetLinearBlend(true);
++	g->SetLinearBlend(true);
+-	switch (mOpenPage)
++	switch (mOpenPage)
+-	{
++	{
+-	case AlmanacPage::ALMANAC_PAGE_INDEX:	DrawIndex(g);	break;
++	case AlmanacPage::ALMANAC_PAGE_INDEX:	DrawIndex(g);	break;
+-	case AlmanacPage::ALMANAC_PAGE_PLANTS:	DrawPlants(g);	break;
++	case AlmanacPage::ALMANAC_PAGE_PLANTS:	DrawPlants(g);	break;
+-	case AlmanacPage::ALMANAC_PAGE_ZOMBIES:	DrawZombies(g);	break;
++	case AlmanacPage::ALMANAC_PAGE_ZOMBIES:	DrawZombies(g);	break;
+-	}
++	}
+-
++
+-	for (Zombie* aZombie : mZombiePerfTest)
++	for (Zombie* aZombie : mZombiePerfTest)
+-	{
++	{
+-		if (aZombie)
++		if (aZombie)
+-		{
++		{
+-			g->PushState();
++			g->PushState();
+-			aZombie->Draw(g);
++			aZombie->Draw(g);
+-			g->PopState();
++			g->PopState();
+-		}
++		}
+-	}
++	}
+-
++
+-	mCloseButton->Draw(g);
++	mCloseButton->Draw(g);
  	mIndexButton->Draw(g);
  	mPlantButton->Draw(g);
  	mZombieButton->Draw(g);
@@ -27885,7 +28139,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  
  	if (!mScrollbar->mDisabled)
  	{
-@@ -676,14 +1077,22 @@ void AlmanacDialog::Draw(Graphics* g)
+@@ -676,14 +1192,22 @@ void AlmanacDialog::Draw(Graphics* g)
  
  void AlmanacDialog::GetSeedPosition(SeedType theSeedType, int& x, int& y)
  {
@@ -27912,7 +28166,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  			x -= 52;
  	}
  }
-@@ -693,9 +1102,9 @@ SeedType AlmanacDialog::SeedHitTest(int x, int y)
+@@ -693,9 +1217,9 @@ SeedType AlmanacDialog::SeedHitTest(int x, int y)
  {
  	if (mMouseVisible && mOpenPage == AlmanacPage::ALMANAC_PAGE_PLANTS)
  	{
@@ -27924,7 +28178,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  			{
  				int aSeedX, aSeedY;
  				GetSeedPosition(aSeedType, aSeedX, aSeedY);
-@@ -720,6 +1129,9 @@ bool AlmanacDialog::ZombieHasSilhouette(ZombieType theZombieType)
+@@ -720,6 +1244,9 @@ bool AlmanacDialog::ZombieHasSilhouette(ZombieType theZombieType)
  //0x403A10
  bool AlmanacDialog::ZombieIsShown(ZombieType theZombieType)
  {
@@ -27934,7 +28188,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  	// 试玩模式下，仅展示潜水僵尸及其之前出现的僵尸
  	if (mApp->IsTrialStageLocked() && theZombieType > ZombieType::ZOMBIE_SNORKEL)
  		return false;
-@@ -773,7 +1185,13 @@ bool AlmanacDialog::ZombieHasDescription(ZombieType theZombieType)
+@@ -773,7 +1300,13 @@ bool AlmanacDialog::ZombieHasDescription(ZombieType theZombieType)
  
  void AlmanacDialog::GetZombiePosition(ZombieType theZombieType, int& x, int& y)
  {
@@ -27949,7 +28203,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  		x = 192, y = 486;
  	else
  	{
-@@ -792,7 +1210,7 @@ ZombieType AlmanacDialog::ZombieHitTest(int x, int y)
+@@ -792,7 +1325,7 @@ ZombieType AlmanacDialog::ZombieHitTest(int x, int y)
  {
  	if (mMouseVisible && mOpenPage == AlmanacPage::ALMANAC_PAGE_ZOMBIES)
  	{
@@ -27958,7 +28212,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  		{
  			ZombieType aZombieType = GetZombieType(i);
  			if (aZombieType != ZombieType::ZOMBIE_INVALID && ZombieIsShown(aZombieType))
-@@ -814,12 +1232,17 @@ void AlmanacDialog::MouseUp(int x, int y, int theClickCount)
+@@ -814,12 +1347,17 @@ void AlmanacDialog::MouseUp(int x, int y, int theClickCount)
  	else if (mZombieButton->IsMouseOver())	SetPage(ALMANAC_PAGE_ZOMBIES);
  	else if (mCloseButton->IsMouseOver())	mApp->KillAlmanacDialog();
  	else if (mIndexButton->IsMouseOver())	SetPage(ALMANAC_PAGE_INDEX);
@@ -27977,7 +28231,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  		mApp->PlaySample(Sexy::SOUND_TAP);
  	if (mZombieButton->IsMouseOver())
  		mApp->PlaySample(Sexy::SOUND_GRAVEBUTTON);
-@@ -874,4 +1297,4 @@ void AlmanacDialog::AddedToManager(WidgetManager* theWidgetManager)
+@@ -874,4 +1412,4 @@ void AlmanacDialog::AddedToManager(WidgetManager* theWidgetManager)
  
  void AlmanacDialog::OrderInManagerChanged()
  {
@@ -45063,7 +45317,7 @@ diff --git a/Lawn/ShutterBoss.h b/Lawn/ShutterBoss.h
 new file mode 100644
 --- /dev/null
 +++ b/Lawn/ShutterBoss.h
-@@ -0,0 +1,210 @@
+@@ -0,0 +1,220 @@
 +#pragma once
 +#include "ShutterLink.h"
 +
@@ -45234,6 +45488,16 @@ new file mode 100644
 +    inline void Render(Zombie& z, Sexy::Graphics& g)
 +    {
 +        using namespace ShutterPaint;
++        if (z.mFromWave == Zombie::ZOMBIE_WAVE_UI)
++        {
++            // The book has one actor and no roof, passengers or combat clock.
++            const float time = 7.f + .01f*z.mZombieAge;
++            constexpr float beam = 530.f;
++            const ShutterPaint::Pose pose{time, beam, LaunchX+150-beam, -1, 1, 1, 0, 2.35f*time,
++                2.35f, 0, time, 0, true, 0, -4, 0};
++            ShutterPaint::Draw(z, g, pose);
++            return;
++        }
 +        if (!z.IsOnBoard() || z.mRow != Pilot) return;
 +        Sexy::Graphics board(g);
 +        board.Translate(-z.mX, -z.mY);
@@ -45881,7 +46145,7 @@ diff --git a/Lawn/ShutterMachinery.h b/Lawn/ShutterMachinery.h
 new file mode 100644
 --- /dev/null
 +++ b/Lawn/ShutterMachinery.h
-@@ -0,0 +1,484 @@
+@@ -0,0 +1,492 @@
 +#pragma once
 +
 +// Included by ShutterPaint.h after the shared canvas and cab.
@@ -46344,6 +46608,14 @@ new file mode 100644
 +    if(!z.mApp || !g.mDestImage || g.mClipRect.mWidth<=0 || g.mClipRect.mHeight<=0) return;
 +    PaintBatch batch(z,g);
 +    Canvas c(batch);
++    const bool portrait = z.mFromWave == Zombie::ZOMBIE_WAVE_UI;
++    if (portrait)
++    {
++        // Fit the working assembly, without distant roof anchors, on both book surfaces.
++        c.translate(150.f+120.f,34.f);
++        c.scale(.4f,.4f);
++        c.translate(-680.f,-300.f);
++    }
 +    // Both launchers are outside the frame until the anchor jaws bite.
 +    if(f.t <= Shutter::Install*.01f && f.approach>0)
 +    {
@@ -46357,13 +46629,13 @@ new file mode 100644
 +    curtain.d=(std::max)(0.f,Shutter::StartX+150.f-f.x);
 +    Machine::Curtain(rear,curtain);
 +    Machine::Spool(rear,curtain);
-+    Machine::Cables(c,f);
++    if (!portrait) Machine::Cables(c,f);
 +    const Machine::Pump::Layout pump(curtain.x);
 +    Machine::Pump::Pipes(rear,pump);
 +    Machine::Beam(c,f);
 +    Machine::Pump::Mechanism(rear,curtain,pump);
 +    Machine::Flag(rear,f);
-+    Machine::TileDust(c,f);
++    if (!portrait) Machine::TileDust(c,f);
 +}
 +}
 diff --git a/Lawn/ShutterAttack.h b/Lawn/ShutterAttack.h
@@ -47381,7 +47653,7 @@ diff --git a/Lawn/SailDraw.h b/Lawn/SailDraw.h
 new file mode 100644
 --- /dev/null
 +++ b/Lawn/SailDraw.h
-@@ -0,0 +1,184 @@
+@@ -0,0 +1,200 @@
 +#pragma once
 +
 +#include "Sail.h"
@@ -47426,16 +47698,10 @@ new file mode 100644
 +        return t*t*(3.f - 2.f*t);
 +    }
 +
-+    inline void Banner(const Canvas& c, Zombie& owner, Zombie& mate, float open)
++    inline void Banner(const Canvas& c, Zombie& owner, Zombie* upper, Point a, Point b, float open)
 +    {
-+        // Traverse from the uphill staff to the downhill one. Only one of
-+        // the two carriers paints this surface, before either body is drawn.
-+        Zombie* upper = owner.mPosY < mate.mPosY ? &owner : &mate;
-+        Zombie* lower = upper == &owner ? &mate : &owner;
-+        const Point a(Sail::GripX(upper) - owner.mX, Sail::GripY(upper) - owner.mY);
-+        const Point b(Sail::GripX(lower) - owner.mX, Sail::GripY(lower) - owner.mY);
 +        const Point delta = b - a;
-+        const float phase = owner.mBoard->mMainCounter * .045f;
++        const float phase = (owner.mBoard ? owner.mBoard->mMainCounter : owner.mZombieAge) * .045f;
 +        auto surface = [&](float u, float v) {
 +            const float pinned = 4.f * v * (1.f - v);
 +            const float bend = Sail::Bend(upper, v);
@@ -47500,27 +47766,13 @@ new file mode 100644
 +        }
 +    }
 +
-+    inline void Draw(Zombie& z, Reanimation& body, Sexy::Graphics& g)
++    inline void Carrier(const Canvas& c, Reanimation& body, Point grip, float open, bool folded)
 +    {
-+        const bool selection = !z.IsOnBoard();
-+        Zombie* mate = selection ? nullptr : Sail::Partner(&z);
-+        const Canvas c{g, static_cast<Sexy::Image*>(z.mApp->mSailArt)};
-+        if ((!mate && !selection) || !c.atlas || body.mReanimationType != REANIM_ZOMBIE)
-+        {
-+            body.DrawRenderGroup(&g, RENDER_GROUP_NORMAL);
-+            return;
-+        }
-+        const Point grip(Sail::GripX(&z) - z.mX, Sail::GripY(&z) - z.mY);
-+        const float open = mate ? Spread(z, *mate) : 0.f;
++        auto& g = c.g;
 +        g.PushState();
 +        g.SetColorizeImages(true);
-+        g.SetColor(Sexy::Color(255, 255, 255, body.mColorOverride.mAlpha));
-+        // Use the board's render sort (including its same-row tiebreaker).
-+        if (mate && (z.mRenderOrder < mate->mRenderOrder ||
-+                     (z.mRenderOrder == mate->mRenderOrder && &z < mate)))
-+            Banner(c, z, *mate, open);
 +        g.SetColor(body.mColorOverride);
-+        if (selection)
++        if (folded)
 +            c.Part(170,126,42,56,grip + Point(15.f,-23.f));
 +
 +        // Solve the elbow from the live shoulder and the pole. Both sleeve
@@ -47564,5 +47816,41 @@ new file mode 100644
 +                Pose(hand->GetWidth() * .5f - 9.f, hand->GetHeight() * .5f - 12.f));
 +            g.PopState();
 +        }
++    }
++
++    inline void Draw(Zombie& z, Reanimation& body, Sexy::Graphics& g)
++    {
++        const bool selection = !z.IsOnBoard();
++        Zombie* mate = selection ? nullptr : Sail::Partner(&z);
++        const Canvas c{g, static_cast<Sexy::Image*>(z.mApp->mSailArt)};
++        if ((!mate && !selection) || !c.atlas || body.mReanimationType != REANIM_ZOMBIE)
++        {
++            body.DrawRenderGroup(&g, RENDER_GROUP_NORMAL);
++            return;
++        }
++        auto grip = [&](Zombie* actor) {
++            return Point(Sail::GripX(actor) - z.mX, Sail::GripY(actor) - z.mY);
++        };
++        const bool portrait = z.mFromWave == Zombie::ZOMBIE_WAVE_UI;
++        const Point offset(Sail::Spacing, -68.f);
++        const float open = mate ? Spread(z, *mate) : portrait ? 1.f : 0.f;
++        g.PushState();
++        g.SetColorizeImages(true);
++        g.SetColor(Sexy::Color(255, 255, 255, body.mColorOverride.mAlpha));
++        if (portrait)
++        {
++            // Reuse the walking pose at both ends of a short diagonal. No Board links.
++            Banner(c, z, &z, grip(&z) + offset, grip(&z), open);
++            g.TranslateF(offset.x, offset.y);
++            Carrier(c, body, grip(&z), open, false);
++        }
++        else if (mate && (z.mRenderOrder < mate->mRenderOrder ||
++                     (z.mRenderOrder == mate->mRenderOrder && &z < mate)))
++        {
++            Zombie* upper = z.mPosY < mate->mPosY ? &z : mate;
++            Banner(c, z, upper, grip(upper), grip(upper == &z ? mate : &z), open);
++        }
++        g.PopState();
++        Carrier(c, body, grip(&z), open, selection && !portrait);
 +    }
 +}

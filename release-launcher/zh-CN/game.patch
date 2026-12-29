@@ -529,7 +529,8 @@ index 68acb41..d0477d3 100644
      if (theSeedType == SEED_COCONUT)
          return TodStringTranslate(_S("Coconut Palm"));
      if (theSeedType == SEED_HONEYDEW)
-         return _S("Honeydew Vine");
+-        return _S("Honeydew Vine");
++        return ChineseCampaign::Text(_S("Honeydew Vine"));
      if (theSeedType == SEED_SNAP_TRAP)
          return TodStringTranslate(_S("Snap Trap"));
      if (theSeedType == SEED_VENUS_FLYTRAP)
