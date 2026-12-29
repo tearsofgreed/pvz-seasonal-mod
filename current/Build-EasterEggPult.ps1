@@ -678,6 +678,9 @@ foreach ($part in 1..15) {
 Copy-LionDanceArt
 Copy-FirecrackerCartArt
 Copy-RabbitLordArt
+$halloween = Join-Path $binDir 'extension/images/halloween-count'
+[IO.Directory]::CreateDirectory($halloween) | Out-Null
+Copy-Item -Path (Join-Path $PSScriptRoot 'art/halloween-count/*') -Destination $halloween -Force
 Copy-SnowmobileArt
 Copy-DragonDanceArt
 Copy-RabbitZombieArt
