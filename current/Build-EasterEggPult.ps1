@@ -495,7 +495,7 @@ function Copy-HoneydewArt {
     }
 }
 function Copy-TrapAndArumArt {
-    foreach ($plant in 'snap-trap', 'venus-flytrap', 'titan-arum', 'windmill-palm', 'caltrop') {
+    foreach ($plant in 'snap-trap', 'venus-flytrap', 'titan-arum', 'windmill-palm', 'caltrop', 'cocklebur') {
         $source = Join-Path $PSScriptRoot "art/$plant"
         $dest = Join-Path $binDir "extension/images/$plant"
         [IO.Directory]::CreateDirectory($dest) | Out-Null

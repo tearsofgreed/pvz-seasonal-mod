@@ -520,7 +520,7 @@ index 68acb41..d0477d3 100644
  #include "ScarletWaxcap.h"
  #include "DreamLantern.h"
  #include "Dandelion.h"
-@@ -10429,79 +10430,79 @@ int Plant::GetCost(SeedType theSeedType, SeedType theImitaterType)
+@@ -10429,81 +10430,81 @@ int Plant::GetCost(SeedType theSeedType, SeedType theImitaterType)
  SexyString Plant::GetNameString(SeedType theSeedType, SeedType theImitaterType)
  {
      if (theSeedType == SeedType::SEED_EASTER_EGG_PULT)
@@ -538,6 +538,8 @@ index 68acb41..d0477d3 100644
          return TodStringTranslate(_S("Windmill Palm"));
      if (theSeedType == SEED_TRIPLARIS)
          return TodStringTranslate(_S("Triplaris"));
+     if (theSeedType == SEED_COCKLEBUR)
+         return TodStringTranslate(_S("Cocklebur"));
      if (theSeedType == SEED_CALTROP)
          return TodStringTranslate(_S("Water Caltrop"));
      if (theSeedType == SEED_COCONUT)

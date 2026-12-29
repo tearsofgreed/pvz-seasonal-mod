@@ -11,6 +11,7 @@
 | 试玩蓼树 | 打开[逆风试玩](current/Start-Triplaris-Wind-Test.cmd)或[无风试玩](current/Start-Triplaris-Calm-Test.cmd)，无风时也能看到蓼树直接卷走相邻蒲公英的 8 颗种子。红叶附近卷起一股明显的小气旋时，用空手左键点风轮或树干，即可向右放风。 |
 | 试玩支架落果 | 双击 [Start-Trellis-Fruit-Test.cmd](current/Start-Trellis-Fruit-Test.cmd)，第 2 行甜瓜藤、第 4 行滚椰树已种在支架上。拿前两张卡点这两株右边空支架的上半部可自己试种。 |
 | 试玩另一侧的屋顶 | 双击 [Start-DownhillRoof-Test.cmd](current/Start-DownhillRoof-Test.cmd)。左上角依次是甜瓜藤（Honeydew Vine）和滚椰树（Coconut Palm）。种进左三列的空花盆，观察果实越过第四列后加速。 |
+| 试玩苍耳草 | 双击 [Start-Cocklebur-Test.cmd](current/Start-Cocklebur-Test.cmd)，对比地刺、持续黏伤、甜瓜和椰子的挂刺伤害。 |
 | 试玩菱角 | 双击 [Start-Caltrop-Test.cmd](current/Start-Caltrop-Test.cmd)，看上岸、下岸和水中三株菱角分别向下、向上和向右旋射。水中不需要睡莲。 |
 | 试玩水上滚椰树 | [大型泳池](current/Start-LargePool-Test.cmd)第六张卡是滚椰树，第二列已有睡莲。[普通泳池](current/Start-Caltrop-Test.cmd)先种第四张睡莲，再种第九张滚椰树。 |
 | 查看滚果美术 | [两株的分件与图集](docs/美术与资源.md#滚果表面)使用浅沟断纹蜜瓜和无孔棕壳椰子，挂果、滚动与水面漂行共用各自的果皮。 |
