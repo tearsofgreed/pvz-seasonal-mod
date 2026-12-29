@@ -43521,7 +43521,7 @@ diff --git a/Lawn/Halloween.inl b/Lawn/Halloween.inl
 new file mode 100644
 --- /dev/null
 +++ b/Lawn/Halloween.inl
-@@ -0,0 +1,346 @@
+@@ -0,0 +1,348 @@
 +// A count owns two stable Board handles, never raw pointers. The existing Zombie save
 +// record keeps his route clock, committed spell, target IDs and recovery timer together.
 +#include "CountTrial.h"
@@ -43717,10 +43717,12 @@ new file mode 100644
 +        {
 +            if (z.mApp->mGameScene == SCENE_PLAYING)
 +            {
-+                if (++z.mPhaseCounter == 58 && Minion(z)) z.mHasHead = false;
++                ++z.mPhaseCounter;
++                if (Minion(z) && z.mPhaseCounter == (z.mZombieType == ZOMBIE_VAMPIRE_BAT ? 32 : 58))
++                    z.mHasHead = false;
 +                const bool count = z.mZombieType == ZOMBIE_VAMPIRE_COUNT;
-+                if (count && z.mPhaseCounter == 176) z.mApp->PlayFoley(FOLEY_BONK);
-+                if (!count && z.mPhaseCounter == (z.mZombieType == ZOMBIE_GHOUL ? 244 : 168))
++                if (count && z.mPhaseCounter == 208) z.mApp->PlayFoley(FOLEY_BONK);
++                if (!count && z.mPhaseCounter == (z.mZombieType == ZOMBIE_GHOUL ? 244 : 104))
 +                    z.mApp->PlayFoley(FOLEY_ZOMBIE_FALLING);
 +                if (z.mPhaseCounter >= DeathTicks)
 +                {
@@ -43872,7 +43874,7 @@ diff --git a/Lawn/HalloweenDraw.inl b/Lawn/HalloweenDraw.inl
 new file mode 100644
 --- /dev/null
 +++ b/Lawn/HalloweenDraw.inl
-@@ -0,0 +1,401 @@
+@@ -0,0 +1,491 @@
 +// Halloween V6: one pose table shared by the three characters. Images live on LawnApp.
 +// Include after the normal Zombie.cpp headers, at global scope.
 +#pragma once
@@ -44171,8 +44173,100 @@ new file mode 100644
 +        }
 +    };
 +
-+    // Death lasts 320 game ticks. Stop drawing the character before the rig releases
-+    // the denture (tick 56). The independent denture and the worn one never coexist.
++    // Transform a copy, so other instances still share the untouched HWR1 clip.
++    inline void TurnPart(Layer& part, XY pivot, float angle)
++    {
++        const float cs = std::cos(angle), sn = std::sin(angle);
++        const float x = part.x - pivot.x, y = part.y - pivot.y;
++        const float a = part.a, c = part.c;
++        part.x = pivot.x + cs * x - sn * y;
++        part.y = pivot.y + sn * x + cs * y;
++        part.a = cs * a - sn * part.b;
++        part.b = sn * a + cs * part.b;
++        part.c = cs * c - sn * part.d;
++        part.d = sn * c + cs * part.d;
++    }
++
++    // Three short involuntary contractions. Each release leaves the head lower
++    // and the wrists looser. The trailing cloth responds last, without a rebound.
++    inline void LastBreath(Zombie& z, Graphics& fx, float t, float cx, float ground, float scale, int alpha)
++    {
++        if (alpha <= 0) return;
++        const auto tense = [](float s)
++        {
++            return Pulse(s, 0.f, 8.f, 11.f, 20.f)
++                + .72f * Pulse(s, 24.f, 30.f, 33.f, 45.f)
++                + .47f * Pulse(s, 55.f, 61.f, 64.f, 74.f);
++        };
++        const float stiff = tense(t), wrist = tense(t - 3.f);
++        const float slack = .19f * Ramp(t, 11.f, 24.f) + .24f * Ramp(t, 33.f, 53.f)
++                          + .57f * Ramp(t, 64.f, 93.f);
++        const float sink = 20.f * slack + 4.f * Ramp(t, 86.f, 114.f) - 1.4f * stiff;
++        const float lean = .105f * stiff - .11f * slack;
++        const auto& pack = Art();
++        const auto& death = pack.clips[2];
++        const Frame* rest = pack.ready ? death.At(0, false) : nullptr;
++        // Keep mouth, teeth and jaw registered by borrowing the complete face
++        // from the first ten poses, well before the old clip ejects its teeth.
++        const float gape = .95f * tense(t - 2.f) + .58f * slack;
++        const Frame* face = death.At(int(36.f * gape + .5f), false);
++        auto usable = [&](const Frame* frame)
++        {
++            if (!frame || frame->layers.size() != 20 || frame->layers[18].index != pack.teeth) return false;
++            for (const Layer& p : frame->layers)
++                if (!static_cast<Image*>(z.mApp->mHalloweenArt[p.index])) return false;
++            return true;
++        };
++        if (!usable(rest) || !usable(face))
++        {
++            Draw(z, &fx, 0, 2, 0, cx, ground + sink * scale, scale, alpha);
++            return;
++        }
++        const Layer& skull = rest->layers[19];
++        const Layer& sample = face->layers[19];
++        const float align = std::atan2(skull.b, skull.a) - std::atan2(sample.b, sample.a);
++        // Joint positions are from count.cjs, death pose 0, in 220px rig space.
++        // Apply wrist, elbow and shoulder rotations inside out to keep cuffs closed.
++        for (int i = 0; i < 20; ++i)
++        {
++            Layer p = i >= 16 ? face->layers[i] : rest->layers[i];
++            if (i >= 16)
++            {
++                TurnPart(p, {sample.x, sample.y}, align);
++                p.x += skull.x - sample.x;
++                p.y += skull.y - sample.y;
++                TurnPart(p, {87.10f, 70.05f}, .234f * tense(t - 1.f) - .30f * slack);
++            }
++            else if ((i >= 8 && i <= 10) || (i >= 13 && i <= 15))
++            {
++                const bool isNear = i >= 13;
++                const int joint = i - (isNear ? 13 : 8); // upper arm, hand, forearm
++                if (joint == 1)
++                    TurnPart(p, isNear ? XY{96.31f, 108.44f} : XY{52.47f, 106.36f},
++                             (isNear ? .21f : .12f) * wrist - .29f * slack);
++                if (joint != 0)
++                    TurnPart(p, isNear ? XY{118.03f, 103.51f} : XY{74.30f, 102.01f},
++                             (isNear ? .38f : .19f) * tense(t - 2.f) - (isNear ? .79f : .43f) * slack);
++                TurnPart(p, isNear ? XY{114.85f, 82.07f} : XY{88.02f, 85.22f},
++                         (isNear ? -.19f : .15f) * stiff + (isNear ? .16f : -.23f) * slack);
++            }
++            else if (i == 0)
++                TurnPart(p, {106.32f, 75.73f}, -.22f * tense(t - 6.f) + .48f * Ramp(t, 23.f, 109.f));
++            else if (i >= 2 && i <= 7)
++            {
++                const bool isNear = i >= 5;
++                TurnPart(p, isNear ? XY{115.25f, 112.13f} : XY{100.06f, 110.34f},
++                         (isNear ? -.10f : .14f) * tense(t - 4.f) + (isNear ? .18f : -.19f) * slack);
++            }
++            TurnPart(p, {104.f, 105.f}, lean);
++            Matrix(fx, z.mApp->mHalloweenArt[p.index], cx + (p.x - Anchor[0]) * scale,
++                   ground + (p.y + sink - 202.f) * scale, p.a * scale, p.b * scale,
++                   p.c * scale, p.d * scale, Color(255, 255, 255, int(alpha * p.opacity + .5f)));
++        }
++    }
++
++    // Death lasts 320 ticks. No smoke until the last contraction has finished.
++    // The body is gone by tick 122, before the one loose denture appears.
 +    inline void CountVanish(Zombie& z, Graphics* g, int tick, float cx, float ground,
 +                            float scale = 1.f, int alpha = 255)
 +    {
@@ -44189,14 +44283,13 @@ new file mode 100644
 +        const float top = (std::min)(bottom, 202.f * scale + 8.f);
 +        const float boardY = z.mY + ground;
 +        ground += (std::clamp(boardY, top, bottom) - boardY) * Ramp(t, 0.f, 24.f);
-+        if (tick < 52)
-+            Draw(z, g, 0, 2, tick, cx, ground, scale, int(alpha * (1.f - Ramp(t, 34.f, 52.f)) + .5f));
-+
 +        Graphics fx(*g);
 +        fx.SetColorizeImages(false);
 +        fx.SetLinearBlend(true);
 +        fx.SetPixelArtBlend(false);
-+        if (tick < 152)
++        if (tick < 122)
++            LastBreath(z, fx, t, cx, ground, scale, int(alpha * (1.f - Ramp(t, 107.f, 122.f)) + .5f));
++        if (tick >= 84 && tick < 192)
 +        {
 +            Cloud cloud{fx, {}, scale * .94f, alpha};
 +            Image* fallback = nullptr;
@@ -44209,22 +44302,21 @@ new file mode 100644
 +            {
 +                for (auto& image : cloud.art) if (!image) image = fallback;
 +                // Peak opacity covers the face, legs and trailing cape as the body vanishes.
-+                cloud.Bloom((t - 51.f) / 335.f, {cx + 5.f * scale, ground - 106.f * scale}, true);
++                cloud.Bloom((t - 119.f) / 240.f, {cx + 4.f * scale, ground - 89.f * scale}, true);
 +            }
 +        }
-+        if (tick < 56 || pack.teeth < 0) return;
++        if (tick < 126 || pack.teeth < 0) return;
 +        Image* teeth = app.mHalloweenArt[pack.teeth];
 +        if (!teeth) return;
-+        const float opacity = Pulse(t, 56.f, 70.f, 282.f, 320.f);
-+        // Original death rig's mouth centre, rotation and two rebounds at 100 Hz.
-+        // Positions refer to the padded sprite centre, not the jaw pivot.
-+        const float u = Unit((t - 56.f) / 120.f);
-+        const float v = Unit((t - 176.f) / 61.f);
-+        const float w = Unit((t - 237.f) / 29.f);
-+        const float x = 31.f + 45.71f * std::pow(1.f - u, 2.4f) - 7.f * v - 3.f * w;
-+        const float y = 57.68f + 137.07f * u - 232.f * u * (1.f - u)
-+                      - 88.f * v * (1.f - v) - 20.f * w * (1.f - w);
-+        const float angle = .274f * (1.f - u) - 2.f * Pi * u - .62f * std::sin(Pi * v) + .27f * std::sin(Pi * w);
++        const float opacity = Pulse(t, 126.f, 139.f, 282.f, 320.f);
++        // Start at the slumped mouth, land at tick 208, then two smaller hops.
++        const float u = Unit((t - 126.f) / 82.f);
++        const float v = Unit((t - 208.f) / 43.f);
++        const float w = Unit((t - 251.f) / 23.f);
++        const float x = 31.f + 32.f * std::pow(1.f - u, 2.4f) - 7.f * v - 3.f * w;
++        const float y = 107.f + 87.75f * u - 158.f * u * (1.f - u)
++                      - 64.f * v * (1.f - v) - 14.f * w * (1.f - w);
++        const float angle = -.49f * (1.f - u) - 2.f * Pi * u - .54f * std::sin(Pi * v) + .21f * std::sin(Pi * w);
 +        const float cs = std::cos(angle), sn = std::sin(angle);
 +        const float sx = 23.08f * scale / teeth->mWidth, sy = 15.84f * scale / teeth->mHeight;
 +        Matrix(fx, teeth, cx + (x - Anchor[0]) * scale, ground + (y - 202.f) * scale,

@@ -1,9 +1,10 @@
-// 万圣节蝙蝠僵尸，V6 俯冲及坠落，沿用 V5 分件和肩肘腕指骨。各锚点使用分件局部坐标；身体基准位于 (110,104)。
+// 万圣节蝙蝠僵尸，俯冲及失速坠落，沿用 V5 分件和肩肘腕指骨。各锚点使用分件局部坐标；身体基准位于 (110,104)。
 'use strict';
 const {createCanvas}=require('@napi-rs/canvas');
 const {load}=require('./parts.cjs');
 const TAU=2*Math.PI, sin=Math.sin, cos=Math.cos;
 const art=Object.create(null);
+const size=.8; // 围绕胸口缩放，飞行中心和地面分别定位。
 const zoom=4, maxW=94*zoom,maxH=157*zoom;
 function wingLayer(img,flip) {
   const orig=createCanvas(img.width,img.height),g=orig.getContext('2d');
@@ -93,7 +94,7 @@ function base(p,f){
 }
 function body(g,b) {
   const {x,y,r,f,p,fold,impact,tuck,flail,drop}=b;
-  g.save();g.translate(x,y);g.rotate(r);
+  g.save();g.translate(x,y);g.scale(size,size);g.rotate(r);
   wing(g,-1,p,f,r,fold,impact,tuck);wing(g,1,p,f,r,fold,impact,tuck);
   const pendulum=.12*sin(f-.65)+.16*sin(2*p-.35);
   part(g,'foot',-7,16,12.2,16.5,.56,.13,.12+pendulum-.73*tuck-.65*drop+.45*flail);
@@ -126,7 +127,7 @@ function head(g,f,jaw,flick){
   g.restore();
 }
 function attached(g,b){
-  g.save();g.translate(b.x,b.y);g.rotate(b.r);g.translate(b.hx,b.hy);g.rotate(b.hr);
+  g.save();g.translate(b.x,b.y);g.scale(size,size);g.rotate(b.r);g.translate(b.hx,b.hy);g.rotate(b.hr);
   head(g,b.f,b.jaw,b.flick);g.restore();
 }
 function bitePose(t){
@@ -143,43 +144,41 @@ function bitePose(t){
   // 牙尖的接触点。两次咬合时上颚都回到 (55,158)。回抽时给目标留出间隙。
   const a=b.r+b.hr,ox=b.hx*cos(b.r)-b.hy*sin(b.r)-10.6*cos(a)-16.1*sin(a),
     oy=b.hy*cos(b.r)+b.hx*sin(b.r)-10.6*sin(a)+16.1*cos(a);
-  b.x=mix(b.x,55-ox+4*open,latch);b.y=mix(b.y,158-oy-6*open,latch);
+  b.x=mix(b.x,55-size*ox+4*open,latch);b.y=mix(b.y,158-size*oy-6*open,latch);
   return b;
 }
 function bite(g,t){const b=bitePose(t-Math.floor(t));body(g,b);attached(g,b)}
-const detach=.18,land=.525;
-function fallPose(t){
-  const s=Math.min(.9,Math.max(0,t)),p=TAU*0.8*Math.min(s,.35),f=7*p+.12*sin(2*p);
-  const b=base(p,f),shock=pulse(.036,.132,.24,s),launch=ramp(.08,.25,s),free=ramp(.18,.42,s);
-  b.x+=5.7*shock+10*launch+31*ramp(.166,.48,s)+7*pulse(.18,.335,.49,s);
-  b.y-=10*shock+6*launch;b.r+=.27*shock+.1*launch;
-  b.hx-=2.8*shock;b.hy-=2.6*shock;b.hr-=.22*shock;b.jaw-=.23*shock;
-  b.flail=(.57*sin((s-.11)*54)+.3)*pulse(.08,.227,.55,s);
-  b.flick=-.16*shock;
-  b.fold=ramp(.24,.48,s);b.drop=ramp(.29,.54,s);
-  b.r=mix(b.r,-.96,free)-.18*pulse(.41,.51,.585,s)+.055*pulse(.59,.645,.705,s);
-  if(s>.24){
-    const u=unit((s-.24)/.26);
-    b.y=mix(b.y,177.5,u*u)+.5*pulse(.46,.50,.535,s)-10*pulse(.50,.556,.62,s)-2.5*pulse(.62,.652,.698,s);
-  }
-  b.impact=2.7*pulse(.47,.505,.56,s)+.86*pulse(.60,.62,.66,s);
+// 帧 8 掉头、26 躯干着地，对应游戏第 32、104 刻。
+const detach=8,land=26;
+function fallPose(k){
+  // 只剩最后一次不完整的振翅。失去升力后，脚和翼尖滞后于胸口。
+  const p=TAU*.01*Math.min(k,8),f=7*p+.12*sin(2*p);
+  const b=base(p,f),shock=pulse(0,3,8,k),u=unit((k-6)/(land-6));
+  b.x+=3.7*shock+20*ramp(2,28,k);
+  b.y=mix(b.y-4*shock,182,u*u);
+  b.r=mix(b.r+.17*shock,-.97,ramp(5,27,k))-.055*pulse(24,27,31,k);
+  b.hx-=1.6*shock;b.hy-=1.8*shock;b.hr-=.19*shock;b.jaw-=.14*shock;
+  b.flail=.46*pulse(3,10,19,k)-.18*pulse(12,19,26,k);
+  b.flick=-.14*shock;
+  b.fold=ramp(7,27,k);b.drop=ramp(10,29,k);
+  b.impact=5.2*pulse(13,24,32,k)-5*ramp(25,33,k);
   return b;
 }
-function lostHead(t){
-  const h=fallPose(detach),x0=h.x+h.hx*cos(h.r)-h.hy*sin(h.r),y0=h.y+h.hx*sin(h.r)+h.hy*cos(h.r),
-    u=unit((t-detach)/(land-detach)),v=unit((t-land)/.15),q=unit((t-.675)/.10),m=ramp(.775,.9,t);
-  const x=mix(x0,70,1-(1-u)**2.3)-9*v-4*q-3*m;
-  const r=mix(h.r+h.hr,-TAU+.195,u)-.54*v-.27*q-.15*m;
-  const y=mix(y0,176,u)-4*54*u*(1-u)-4*15*v*(1-v)-4*4.5*q*(1-q)-3*v+.45*m;
-  const flick=h.flick*(1-u)+.1*sin(u*TAU*2)*sin(u*Math.PI)-.2*pulse(.505,.535,.58,t)-.09*pulse(.66,.68,.7,t);
-  return {x,y,r,jaw:mix(h.jaw,-.15,u)+.11*sin(u*TAU*1.5)-.09*sin(Math.PI*v),f:h.f+TAU*(u+.45*v+.12*q),flick};
+function lostHead(k){
+  const h=fallPose(detach),x0=h.x+size*(h.hx*cos(h.r)-h.hy*sin(h.r)),
+    y0=h.y+size*(h.hx*sin(h.r)+h.hy*cos(h.r));
+  // 头沿脱离瞬间的局部锚点落下，短暂侧滚后停住。
+  const u=unit((k-detach)/(27-detach)),v=unit((k-27)/6),skid=v*(2-v);
+  const x=mix(x0,72,u)-4*skid,y=mix(y0,181,u*u)-36*u*(1-u)+1.6*skid;
+  return {x,y,r:mix(h.r+h.hr,-1.02,u)-.22*skid,jaw:mix(h.jaw,-.14,u)+.07*skid,
+    f:h.f+1.7*u,flick:h.flick*(1-u)-.12*pulse(25,28,33,k)};
 }
 function death(g,t){
-  t=Math.min(.9,Math.max(0,t));
-  const b=fallPose(t);body(g,b);
-  if(t<detach){attached(g,b);return}
-  const a=lostHead(t);
-  g.save();g.translate(a.x,a.y);g.rotate(a.r);head(g,a.f,a.jaw,a.flick);g.restore();
+  const k=t*80,b=fallPose(k);body(g,b);
+  if(k<detach){attached(g,b);return}
+  const a=lostHead(k);
+  g.save();g.translate(a.x,a.y);g.scale(size,size);g.rotate(a.r);
+  head(g,a.f,a.jaw,a.flick);g.restore();
 }
 function idle(g,t){
   const p=t*TAU,b=base(p,p*7+.12*sin(2*p));
