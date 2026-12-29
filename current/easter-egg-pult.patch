@@ -43278,7 +43278,7 @@ diff --git a/Lawn/UmbrellaZombie.h b/Lawn/UmbrellaZombie.h
 new file mode 100644
 --- /dev/null
 +++ b/Lawn/UmbrellaZombie.h
-@@ -0,0 +1,119 @@
+@@ -0,0 +1,204 @@
 +#pragma once
 +
 +// The normal zombie owns the walk, bite, lost arm and death tracks. Only the
@@ -43287,7 +43287,7 @@ new file mode 100644
 +{
 +    constexpr int Durability = (370 + 1100) / 2;
 +    constexpr int ReleaseTicks = 38;
-+    constexpr int LeanTicks = 12;
++    constexpr int WindUnit = 1000;
 +
 +    inline int Stage(const Zombie& z)
 +    {
@@ -43323,9 +43323,10 @@ new file mode 100644
 +        z.ReanimShowPrefix("Zombie_innerarm_screendoor_hand", RENDER_GROUP_HIDDEN);
 +        z.ReanimShowPrefix("Zombie_flaghand", RENDER_GROUP_NORMAL);
 +        const int wind = Wind(z);
-+        // Otherwise unused boss fields are saved per zombie. The lean is visual
-+        // only; the new pace applies on the same tick as the weather changes.
-+        z.mBossHeadCounter = wind * LeanTicks;
++        // While carried: canopy deflection, angular velocity, trailing torso.
++        // These fields already travel with this zombie through a saved game.
++        z.mBossHeadCounter = z.mSummonCounter = wind * WindUnit;
++        z.mBossStompCounter = 0;
 +        z.mBossBungeeCounter = 0;
 +        Speed(z, wind);
 +    }
@@ -43350,8 +43351,21 @@ new file mode 100644
 +        if (z.IsDeadOrDying()) return;
 +        const int wind = Wind(z);
 +        Speed(z, wind);
-+        if (!z.IsImmobilizied() && z.mHasObject)
-+            z.mBossHeadCounter += ClampInt(wind * LeanTicks - z.mBossHeadCounter, -1, 1);
++        if (!z.mHasObject || z.IsImmobilizied()) return;
++
++        // One damped turn, including when another gust interrupts it. The
++        // umbrella leads, then the shoulder follows. Feet keep their own pace.
++        int& canopy = z.mBossHeadCounter;
++        int& velocity = z.mBossStompCounter;
++        int& torso = z.mSummonCounter;
++        const int target = wind * WindUnit;
++        velocity = int(std::lround(.82f * velocity + .02f * (target - canopy)));
++        if (velocity == 0 && std::abs(target - canopy) <= 25)
++            canopy = target;
++        else
++            canopy += velocity;
++        const int follow = z.mIsEating ? 0 : canopy;
++        torso += std::abs(follow - torso) < 9 ? follow - torso : (follow - torso) / 9;
 +    }
 +
 +    inline void Draw(Zombie& z, Reanimation& body, Sexy::Graphics& g)
@@ -43360,17 +43374,46 @@ new file mode 100644
 +        using UndeadMusician::Matrix;
 +        auto& art = z.mApp->mUmbrellaArt;
 +        const bool falling = !z.mHasObject && z.mBossBungeeCounter > 0;
-+        if ((z.mHasObject || falling) && body.mReanimationType == REANIM_ZOMBIE)
++        if ((!z.mHasObject && !falling) || body.mReanimationType != REANIM_ZOMBIE)
 +        {
-+            ReanimatorTransform hand;
-+            body.GetCurrentTransform(body.FindTrackIndex("Zombie_flaghand"), &hand);
-+            Matrix wrist;
-+            Reanimation::MatrixFromTransform(hand, wrist);
-+            const auto grip = GiftImp::At(wrist, {9, 12});
-+            float t = falling ? 1.f - float(z.mBossBungeeCounter) / ReleaseTicks : 0.f;
-+            float angle = .234f + .158f * z.mBossHeadCounter / LeanTicks + .004f * (grip.y - 51.f);
-+            const float kick = z.mShieldRecoilCounter * .22f;
-+            const auto base = body.mOverlayMatrix * Pose(grip.x - 37.f*t, grip.y + 96.f*t*t - 30.f*t, angle - t*1.65f);
++            body.DrawRenderGroup(&g, RENDER_GROUP_NORMAL);
++            return;
++        }
++        const auto original = body.mOverlayMatrix;
++        auto track = [&](const char* name) {
++            ReanimatorTransform t;
++            body.GetCurrentTransform(body.FindTrackIndex(name), &t);
++            Matrix m;
++            Reanimation::MatrixFromTransform(t, m);
++            return m;
++        };
++        auto turn = [](GiftImp::Point p, float angle) {
++            return Pose(p.x, p.y, angle) * Pose(-p.x, -p.y);
++        };
++        const auto torso = track("Zombie_body");
++        const auto hip = GiftImp::At(torso, {32,52});
++        const auto shoulder = GiftImp::At(track("Zombie_innerarm_screendoor"), {38,8});
++        const auto hand = GiftImp::At(track("Zombie_flaghand"), {9,12});
++        const float pull = float(z.mBossHeadCounter) / WindUnit;
++        const float follow = float(z.mSummonCounter) / WindUnit;
++        const float stride = std::sin(body.mAnimTime * 12.566371f);
++        const float lean = .135f * follow - .035f * std::abs(follow);
++        const Matrix upper = turn(hip, lean);
++        // Lift the arm as the canopy swings behind the head. The original
++        // flag hand, bent sleeve and the hook use exactly the same pivot.
++        const float pressure = (std::max)(std::abs(pull), std::abs(follow));
++        const float lift = .18f * pressure + .11f * pull +
++            .010f * (hand.y - 53.f) + .025f * stride;
++        const Matrix sleeve = upper * turn(shoulder, lift);
++        const auto grip = GiftImp::At(sleeve, hand);
++        const float angle = .235f + .04f * pressure + .425f * pull + .032f * stride;
++        const float pitch = .05f + .31f * pull + .055f * (pull - follow) + .036f * stride;
++        {
++            const float t = falling ? 1.f - float(z.mBossBungeeCounter) / ReleaseTicks : 0.f;
++            // Slide the shaft through the fist as it tilts back. This keeps
++            // the hook below the cheek and the canopy above the head.
++            const float kick = z.mShieldRecoilCounter * .22f - 5.f * (std::max)(0.f, pull);
++            const auto base = original * Pose(grip.x - 37.f*t, grip.y + 96.f*t*t - 30.f*t, angle - t*1.65f);
 +            auto draw = [&](Sexy::Image* img, const Matrix& joint, float w, float h)
 +            {
 +                if (!img) return;
@@ -43392,10 +43435,52 @@ new file mode 100644
 +            g.SetColor(tint);
 +            const int stage = falling ? ClampInt(z.mBossStompCounter, 0, 2) : Stage(z);
 +            draw(art[3], base * Pose(-5.f, -22.5f + kick), 24.f, 91.f);
-+            draw(art[stage], base * Pose(0, -65.f + kick, -.56f*angle), 106.f, 37.f);
++            draw(art[stage], base * Pose(0, -65.f + kick, pitch - angle), 106.f, 37.f);
 +            g.PopState();
 +        }
++        if (falling || body.mDead)
++        {
++            body.DrawRenderGroup(&g, RENDER_GROUP_NORMAL);
++            return;
++        }
++
++        // Keep the native back-to-front order and render only visible tracks.
++        // Temporary groups belong to this instance for this draw call only.
++        enum { Grip = 51, Legs, Chest, FreeArm };
++        const int farHand = body.FindTrackIndex("Zombie_flaghand");
++        const int farSleeve = body.FindTrackIndex("Zombie_innerarm_screendoor");
++        const int firstLeg = body.FindTrackIndex("Zombie_innerleg_upper");
++        const int coat = body.FindTrackIndex("Zombie_body");
++        const int arm = body.FindTrackIndex("Zombie_outerarm_hand");
++        const int cuff = body.FindTrackIndex("Zombie_outerarm_lower");
++        const int count = body.mDefinition->mTracks.count;
++        for (int i = 0; i < count; ++i)
++        {
++            auto& group = body.mTrackInstances[i].mRenderGroup;
++            if (group != RENDER_GROUP_NORMAL) continue;
++            if (i == farHand || i == farSleeve) group = Grip;
++            else if (i >= firstLeg && i < coat) group = Legs;
++            else if (i >= arm && i <= cuff) group = FreeArm;
++            else if (i >= coat) group = Chest;
++        }
++        const auto nearShoulder = GiftImp::At(torso, {25,19});
++        const Matrix balance = turn(nearShoulder, (.50f + .08f * stride) * follow);
++        body.mOverlayMatrix = original * sleeve;
++        body.DrawRenderGroup(&g, Grip);
++        body.mOverlayMatrix = original * upper;
 +        body.DrawRenderGroup(&g, RENDER_GROUP_NORMAL);
++        body.mOverlayMatrix = original;
++        body.DrawRenderGroup(&g, Legs);
++        body.mOverlayMatrix = original * upper;
++        body.DrawRenderGroup(&g, Chest);
++        body.mOverlayMatrix = original * upper * balance;
++        body.DrawRenderGroup(&g, FreeArm);
++        body.mOverlayMatrix = original;
++        for (int i = 0; i < count; ++i)
++        {
++            auto& group = body.mTrackInstances[i].mRenderGroup;
++            if (group >= Grip && group <= FreeArm) group = RENDER_GROUP_NORMAL;
++        }
 +    }
 +}
 diff --git a/Lawn/UmbrellaGuard.h b/Lawn/UmbrellaGuard.h
