@@ -665,6 +665,9 @@ Copy-HoneydewArt
 Copy-TrapAndArumArt
 Copy-CanopyZombieArt
 Copy-MusicianArt
+$sailDir = Join-Path $binDir 'extension/images/sail'
+[IO.Directory]::CreateDirectory($sailDir) | Out-Null
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'art/sail/banner.png') -Destination $sailDir -Force
 $shutterDir = Join-Path $binDir 'extension/images/shutter'
 [IO.Directory]::CreateDirectory($shutterDir) | Out-Null
 foreach ($part in Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'art/shutter') -Filter '*.png' -File) {

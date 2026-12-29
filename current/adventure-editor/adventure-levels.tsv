@@ -760,8 +760,17 @@ wave	6	0	0	2	2	4	115
 wave	7	0	0	0	2	2	4	4
 wave	12	1	0	0	0	0	2	2	2	4	4	115	115
 board	5	0
-level	10003	55	4	175	4	123	0	1	0	0	1	0	Roof Wind 11-3 (Placeholder)
+level	10003	55	4	175	4	123	0	10	10	0	1	0	Full Sail
 wave	1	0
+wave	2	0	0
+wave	3	0	0	2
+wave	4	0	0	2	2
+wave	1	120
+wave	6	0	0	0	2	2	4
+wave	7	0	0	0	2	2	4	115
+wave	8	0	0	0	2	2	2	4	4
+wave	9	0	0	0	2	2	2	4	4	115
+wave	12	1	0	0	0	0	2	2	2	4	4	115	120
 board	5	0
 level	10004	55	4	175	4	134	0	1	0	0	1	0	Roof Wind 11-4 (Placeholder)
 wave	1	0

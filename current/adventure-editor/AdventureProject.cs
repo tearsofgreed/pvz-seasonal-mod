@@ -44,7 +44,7 @@ namespace AdventureEditor
             "普通僵尸|旗帜僵尸|路障僵尸|撑杆僵尸|铁桶僵尸|读报僵尸|铁栅门僵尸|橄榄球僵尸|舞王僵尸||" +
             "|潜水僵尸|造冰车|雪橇僵尸小队|海豚骑士僵尸|玩偶匣僵尸|气球僵尸|矿工僵尸|跳跳僵尸|雪人僵尸|" +
             "蹦极僵尸|扶梯僵尸|投石车僵尸|伽刚特尔|小鬼僵尸")
-            .Concat(new[] { new Choice(32, "红眼伽刚特尔"), new Choice(100, "驯鹿僵尸"), new Choice(101, "抬花篷僵尸"), new Choice(102, "兔子僵尸"), new Choice(103, "小鸡僵尸"), new Choice(104, "卡特里娜夫人"), new Choice(105, "圣诞老人僵尸（雪橇）"), new Choice(106, "圣诞地精僵尸"), new Choice(107, "舞狮僵尸（三人）"), new Choice(108, "炮仗车僵尸"), new Choice(109, "舞龙僵尸（含龙珠旗手）"), new Choice(110, "龙珠旗手"), new Choice(111, "雪地摩托僵尸"), new Choice(112, "兔子洞穴领主"), new Choice(113, "亡灵乐手僵尸"), new Choice(114, "彩蛋划艇僵尸"), new Choice(115, "撑伞僵尸"), new Choice(116, "吸血鬼伯爵"), new Choice(117, "食尸鬼僵尸"), new Choice(118, "蝙蝠僵尸"), new Choice(119, "卷帘攻城机（五行）") }).ToArray();
+            .Concat(new[] { new Choice(32, "红眼伽刚特尔"), new Choice(100, "驯鹿僵尸"), new Choice(101, "抬花篷僵尸"), new Choice(102, "兔子僵尸"), new Choice(103, "小鸡僵尸"), new Choice(104, "卡特里娜夫人"), new Choice(105, "圣诞老人僵尸（雪橇）"), new Choice(106, "圣诞地精僵尸"), new Choice(107, "舞狮僵尸（三人）"), new Choice(108, "炮仗车僵尸"), new Choice(109, "舞龙僵尸（含龙珠旗手）"), new Choice(110, "龙珠旗手"), new Choice(111, "雪地摩托僵尸"), new Choice(112, "兔子洞穴领主"), new Choice(113, "亡灵乐手僵尸"), new Choice(114, "彩蛋划艇僵尸"), new Choice(115, "撑伞僵尸"), new Choice(116, "吸血鬼伯爵"), new Choice(117, "食尸鬼僵尸"), new Choice(118, "蝙蝠僵尸"), new Choice(119, "卷帘攻城机（五行）"), new Choice(120, "拉帆僵尸（一对）") }).ToArray();
 
         public static readonly Choice[] Seeds = new[] { new Choice(-1, "无植物解锁") }.Concat(Choices(0,
             "豌豆射手|向日葵|樱桃炸弹|坚果|土豆雷|寒冰射手|大嘴花|双发射手|小喷菇|阳光菇|大喷菇|墓碑吞噬者|" +
@@ -442,6 +442,8 @@ namespace AdventureEditor
                         throw new InvalidDataException(where + " 需要安排 1 至 50 只僵尸。");
                     if (wave.Any(spawn => !Catalog.Zombies.Any(zombie => zombie.Id == spawn.Zombie)))
                         throw new InvalidDataException(where + " 包含不可直接投放的僵尸。");
+                    if ((level.Scene == 2 || level.Scene == 3) && wave.Any(spawn => spawn.Zombie == 120))
+                        throw new InvalidDataException(where + " 的拉帆僵尸需要在五行陆地上隔一行成对出场，请选择草坪或屋顶。");
                     if (level.Scene != 2 && level.Scene != 3 && wave.Any(spawn => spawn.Zombie == 11 || spawn.Zombie == 14 || spawn.Zombie == 114))
                         throw new InvalidDataException(where + " 的潜水僵尸与海豚骑士需要泳池或夜雾场地。");
                 }
