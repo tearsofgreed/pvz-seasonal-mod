@@ -38452,7 +38452,7 @@ new file mode 100644
 +namespace RabbitLord
 +{
 +    enum Action { Tunnel, Rise, Dizzy, Bite, Dive, Leap, Patrol, Fall, Retreat };
-+    constexpr int Health = 192000;
++    constexpr int Health = 240000;
 +    int Stage(const Zombie& z)
 +    {
 +        return z.mBodyHealth * 100 <= z.mBodyMaxHealth * 33 ? 3 :
@@ -46496,7 +46496,7 @@ new file mode 100644
 +// One five-lane machine. All links are saved ZombieIDs, never raw pointers.
 +namespace Shutter
 +{
-+    constexpr int Pilot = 2, Lanes = 5, Health = 48000, Install = 260, Dock = 620;
++    constexpr int Pilot = 2, Lanes = 5, Health = 60000, Install = 260, Dock = 620;
 +    constexpr float StartX = 601.f, LaunchX = 1121.f, HalfWidth = 52.f, Step = .055f;
 +
 +    constexpr int PassengerTag = 0x5349;
