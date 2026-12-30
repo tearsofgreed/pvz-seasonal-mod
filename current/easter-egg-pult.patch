@@ -30766,7 +30766,7 @@ new file mode 100644
 +    return nullptr;
 +}
 diff --git a/Lawn/Zombie.cpp b/Lawn/Zombie.cpp
-index 7a332d1..c513d4e 100644
+index 7a332d1..05de34a 100644
 --- a/Lawn/Zombie.cpp
 +++ b/Lawn/Zombie.cpp
 @@ -1,6 +1,28 @@
@@ -31601,7 +31601,7 @@ index 7a332d1..c513d4e 100644
 +        mVariant = false;
 +        if (CatrinaZombie::BossBattle(mBoard) && theFromWave >= 0)
 +        {
-+            mBodyHealth = 13500;
++            mBodyHealth = 18000;
 +            mPosX = 608.f;
 +        }
 +        else
@@ -31631,7 +31631,7 @@ index 7a332d1..c513d4e 100644
          break;
  
 +    case ZOMBIE_SANTA:
-+        mBodyHealth = SantaSleigh::YetiHealth * (SantaSleigh::BossTeam(*this) ? 3 : 1);
++        mBodyHealth = SantaSleigh::YetiHealth * (SantaSleigh::BossTeam(*this) ? 10 : 1);
 +        mZombieRect = Rect(43, -6, 67, 115);
 +        mZombieAttackRect = Rect(34, 0, 35, 115);
 +        mVelX = SantaSleigh::GroundSpeed;
@@ -38452,7 +38452,7 @@ new file mode 100644
 +namespace RabbitLord
 +{
 +    enum Action { Tunnel, Rise, Dizzy, Bite, Dive, Leap, Patrol, Fall, Retreat };
-+    constexpr int Health = 96000;
++    constexpr int Health = 192000;
 +    int Stage(const Zombie& z)
 +    {
 +        return z.mBodyHealth * 100 <= z.mBodyMaxHealth * 33 ? 3 :
@@ -46496,7 +46496,7 @@ new file mode 100644
 +// One five-lane machine. All links are saved ZombieIDs, never raw pointers.
 +namespace Shutter
 +{
-+    constexpr int Pilot = 2, Lanes = 5, Health = 6000, Install = 260, Dock = 620;
++    constexpr int Pilot = 2, Lanes = 5, Health = 48000, Install = 260, Dock = 620;
 +    constexpr float StartX = 601.f, LaunchX = 1121.f, HalfWidth = 52.f, Step = .055f;
 +
 +    constexpr int PassengerTag = 0x5349;
