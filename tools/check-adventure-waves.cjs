@@ -1,4 +1,4 @@
-// Only the shipped campaign has these encounter rules. Custom levels remain unrestricted.
+// Only the shipped campaign has these encounter rules. Custom tables are normalized at runtime.
 'use strict'
 const fs = require('node:fs')
 const path = require('node:path')
@@ -10,7 +10,7 @@ const chapters = [
   [51,   0, 1, [100,105,106,111], [3,5,6,7,12,13,18,23]],
   [7001, 1, 4, [101,104,113], [5,6,7,8,23]],
   [8001, 2, 2, [102,103,112,114], [3,5,6,7,11,14,16,21,23]],
-  [9001, 3, 3, [116], [6,11,14,16,23]],
+  [9001, 3, 3, [116], [6,14,16,23]],
   [10001,4, 5, [115,119,120], []]
 ]
 // The guide, ghouls and bats enter via other zombies.
