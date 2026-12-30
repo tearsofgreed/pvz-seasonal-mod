@@ -125,6 +125,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 ## 最近更新
 
+- **2026-12-30 · [图鉴种植格](说明文件.md#图鉴与选卡)**　植物和地面对齐到同一格，屋顶植物种进花盆，菱角分别展示岸上和水中姿态。
+
 - **2026-12-30 · [植物图鉴](说明文件.md#图鉴与选卡)**　新增植物可点开看战斗原尺寸。王莲在水面舒展，幽魂藻在雾中发光，鬼火树逐团蓄火。
 
 - **2026-12-30 · [万寿菊](current/Start-FestivalMarigold-Test.cmd)**　种在支架上层时，音符可跨行追击地面和空中僵尸。种在地面时仍只追击地面目标。
