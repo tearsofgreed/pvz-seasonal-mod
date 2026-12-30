@@ -1098,10 +1098,10 @@ index 0000000..d47046d
 +}
 diff --git a/Lawn/Widget/AlmanacStage.h b/Lawn/Widget/AlmanacStage.h
 new file mode 100644
-index 0000000..905c09a
+index 0000000..d79c46f
 --- /dev/null
 +++ b/Lawn/Widget/AlmanacStage.h
-@@ -0,0 +1,273 @@
+@@ -0,0 +1,292 @@
 +#pragma once
 +
 +// The camera scales the whole field, including the ground under the cast.
@@ -1275,8 +1275,6 @@ index 0000000..905c09a
 +            }
 +            auto* previous = SDL_GetRenderTarget(renderer);
 +            if (!SDL_SetRenderTarget(renderer, static_cast<SDL_Texture*>(book.mPreviewSurface->mD3DData))) return false;
-+            Graphics frame(book.mPreviewSurface);
-+            frame.SetLinearBlend(true);
 +            const Rect bounds(0,0,396,268);
 +            const bool shore = seed == SEED_CALTROP;
 +            const bool afloat = Plant::IsAquatic(seed) || (shore && tick / 400 % 2);
@@ -1305,6 +1303,24 @@ index 0000000..905c09a
 +            if (seed == SEED_WATER_GHOST || shore) center = 50;
 +            if (seed == SEED_MOSS || seed == SEED_SNAP_TRAP || seed == SEED_VENUS_FLYTRAP ||
 +                seed == SEED_COCKLEBUR) center = 60;
++            const int margin = tall ? 24 : roof && center == 19 ? 16 : 0;
++            const int halfWidth = 98 + margin*4/3, halfHeight = 75 + margin;
++            // Rasterize the parts at 2x, then resolve once into the page or window.
++            // 792 x 536 fits the existing shared 1250 x 900 render target.
++            // Match the final pixel grid even when the camera includes extra headroom.
++            const int sampleW = book.mShowActualSize ? 2*halfWidth : 196;
++            const int sampleH = book.mShowActualSize ? 2*halfHeight : 150;
++            const float dx = float(sampleW)/halfWidth, dy = float(sampleH)/halfHeight;
++            float sx = 1.f, sy = 1.f;
++            SDL_GetRenderScale(renderer, &sx, &sy);
++            if (!SDL_SetRenderScale(renderer, dx, dy))
++            {
++                SDL_SetRenderTarget(renderer, previous);
++                return false;
++            }
++            Graphics frame(book.mPreviewSurface);
++            frame.SetPixelArtBlend(false);
++            frame.SetLinearBlend(true);
 +            const Rect camera(tileX + (lily ? 80 : 40) - bounds.mWidth/2,
 +                tileY + center - bounds.mHeight/2, bounds.mWidth, bounds.mHeight);
 +            FieldView(&frame, bounds, ZOMBIE_NORMAL, 1.f, tick, field, &camera);
@@ -1328,18 +1344,21 @@ index 0000000..905c09a
 +                    if (auto* sleep = p.mApp->ReanimationTryToGet(p.mSleepingReanimID)) sleep->Draw(&frame);
 +            }
 +            frame.PopState();
++            SDL_SetRenderScale(renderer,sx,sy);
 +            SDL_SetRenderTarget(renderer,previous);
-+            const int margin = tall ? 24 : roof && center == 19 ? 16 : 0;
-+            book.mPreviewBounds = Rect(100-margin*4/3,59-margin,196+2*(margin*4/3),150+2*margin);
++            const int midX = int(bounds.mWidth * dx / 2 + .5f);
++            const int midY = int(bounds.mHeight * dy / 2 + .5f);
++            book.mPreviewBounds = Rect(midX-sampleW,midY-sampleH,2*sampleW,2*sampleH);
 +        }
 +        if (!book.mPreviewSurface) return false;
 +        g->PushState();
 +        g->SetLinearBlend(true);
++        g->SetPixelArtBlend(false);
 +        if (full)
 +        {
 +            const Rect box(202,166,396,268);
 +            Window(g,box);
-+            g->DrawImage(book.mPreviewSurface,box,Rect(0,0,396,268));
++            g->DrawImage(book.mPreviewSurface,box,Rect(0,0,792,536));
 +            Toggle(g,613,155,true);
 +        }
 +        else g->DrawImage(book.mPreviewSurface,Rect(519,104,196,150),book.mPreviewBounds);
@@ -27659,7 +27678,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
 +++ b/Lawn/Widget/AlmanacDialog.cpp
 --- a/Lawn/Widget/AlmanacDialog.cpp
 +++ b/Lawn/Widget/AlmanacDialog.cpp
-@@ -15,6 +15,260 @@
+@@ -15,6 +15,293 @@
  #include "../../SexyAppFramework/WidgetManager.h"
  #include "../../Sexy.TodLib/Reanimator.h"
  #include "../../SexyAppFramework/Font.h"
@@ -27686,6 +27705,39 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
 +	bool IsModSeed(SeedType theSeedType)
 +	{
 +		return theSeedType >= SEED_EASTER_EGG_PULT && theSeedType < NUM_SEED_TYPES;
++	}
++
++	Rect GardenerNotesPosition()
++	{
++		constexpr int aSlot = NUM_SEED_TYPES - SEED_EASTER_EGG_PULT;
++		return Rect(26 + aSlot % 8 * 52, 92 + aSlot / 8 * 78, 48, 64);
++	}
++
++	void DrawGardenerNotes(Graphics* g)
++	{
++		g->DrawImage(Sexy::IMAGE_ALMANAC_PLANTCARD, 459, 86);
++		const Rect aPaper(482, 113, 268, 400);
++		const Color aInk(82, 60, 43);
++		g->SetColor(Color(239, 222, 183));
++		g->FillRect(aPaper);
++		g->SetColor(Color(161, 128, 80));
++		g->DrawRect(aPaper);
++		Font* aFont = Sexy::FONT_BRIANNETOD12;
++		TodDrawString(g, TodStringTranslate(_S("Gardener's Notes")), 616, 171, aFont, aInk, DS_ALIGN_CENTER);
++		TodDrawStringWrapped(g, TodStringTranslate(_S("After a few seasons, I think the lawn remembers the weather. Some seeds wait for the wind. Some just wait for you to come back.")),
++			Rect(510, 219, 212, 154), aFont, aInk, DS_ALIGN_LEFT);
++
++		// Use a drawn em dash so the signature works with the English bitmap font.
++		const int aNameX = 716 - aFont->StringWidth(_S("zirconium1919"));
++		TodDrawString(g, _S("zirconium1919"), aNameX, 438, aFont, aInk, DS_ALIGN_LEFT);
++		g->SetColor(aInk);
++		g->FillRect(aNameX - 16, 432, 11, 1);
++	}
++
++	bool NotesHit(const AlmanacDialog& book, int x, int y)
++	{
++		return book.mOpenPage == ALMANAC_PAGE_PLANTS && book.mShowingModEntries &&
++			GardenerNotesPosition().Contains(x, y);
 +	}
 +
 +	struct ModPlantEntry
@@ -27920,7 +27972,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  
  bool gZombieDefeated[NUM_ZOMBIE_TYPES] = { false };
  
-@@ -29,57 +283,69 @@ AlmanacDialog::AlmanacDialog(LawnApp* theApp) : LawnDialog(theApp, DIALOG_ALMANA
+@@ -29,57 +316,69 @@ AlmanacDialog::AlmanacDialog(LawnApp* theApp) : LawnDialog(theApp, DIALOG_ALMANA
  	mPlant = nullptr;
  	mDrawStandardBack = false;
  	mScrollAmount = 0;
@@ -28036,7 +28088,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  	mScrollbar = new ScrollbarWidget(mApp, ScrollbarMode::VERTICAL);
  	mScrollbar->SetDisabled(true);
  
-@@ -95,6 +361,8 @@ AlmanacDialog::~AlmanacDialog()
+@@ -95,6 +394,8 @@ AlmanacDialog::~AlmanacDialog()
  	if (mIndexButton)	delete mIndexButton;
  	if (mPlantButton)	delete mPlantButton;
  	if (mZombieButton)	delete mZombieButton;
@@ -28045,7 +28097,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  	if (mScrollbar)		delete mScrollbar;
  	ClearPlantsAndZombies();
  	mFollowersList.clear();
-@@ -106,36 +374,37 @@
+@@ -106,36 +407,37 @@
  {
 +	mShowActualSize = false;
 -	if (mPlant)
@@ -28117,7 +28169,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
 -
 +
  }
-@@ -152,19 +421,29 @@ void AlmanacDialog::RemovedFromManager(WidgetManager* theWidgetManager)
+@@ -152,19 +454,29 @@ void AlmanacDialog::RemovedFromManager(WidgetManager* theWidgetManager)
  void AlmanacDialog::SetupPlant()
  {
  	ClearPlantsAndZombies();
@@ -28152,7 +28204,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
 -	mPlant->mY = aPosY;
 +	mPlant->mY = aPosY;
  }
-@@ -174,11 +453,21 @@ void AlmanacDialog::SetupZombie()
+@@ -174,11 +486,21 @@ void AlmanacDialog::SetupZombie()
  {
  	ClearPlantsAndZombies();
  
@@ -28179,7 +28231,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  
  	if (mSelectedZombie == ZombieType::ZOMBIE_BOBSLED)
  	{
-@@ -210,7 +499,26 @@ void AlmanacDialog::SetupZombie()
+@@ -210,7 +532,26 @@ void AlmanacDialog::SetupZombie()
  void AlmanacDialog::SetPage(AlmanacPage thePage)
  {
  	mOpenPage = thePage;
@@ -28206,7 +28258,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  
  	if (mOpenPage == AlmanacPage::ALMANAC_PAGE_INDEX)
  	{
-@@ -249,12 +557,20 @@ void AlmanacDialog::SetPage(AlmanacPage thePage)
+@@ -249,12 +590,20 @@ void AlmanacDialog::SetPage(AlmanacPage thePage)
  void AlmanacDialog::ShowPlant(SeedType theSeedType)
  {
  	mSelectedSeed = theSeedType;
@@ -28228,7 +28280,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  	SetPage(ALMANAC_PAGE_ZOMBIES);
  }
  
-@@ -265,8 +581,26 @@ void AlmanacDialog::Update()
+@@ -265,8 +614,26 @@ void AlmanacDialog::Update()
  	mIndexButton->Update();
  	mPlantButton->Update();
  	mZombieButton->Update();
@@ -28256,7 +28308,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  	for (Zombie* aZombie : mZombiePerfTest)
  	{
  		if (aZombie)
-@@ -277,16 +611,23 @@ void AlmanacDialog::Update()
+@@ -277,16 +644,23 @@ void AlmanacDialog::Update()
  
  	for (Zombie* aZombie : mFollowersList)
  	{
@@ -28278,7 +28330,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
 +		int aMouseY = mApp->mWidgetManager->mLastMouseY - mY;
 -		int aMouseX = mApp->mWidgetManager->mLastMouseX;
 -		int aMouseY = mApp->mWidgetManager->mLastMouseY;
-+		if (mShowActualSize || (mShowingModEntries && mOpenPage == ALMANAC_PAGE_PLANTS && AlmanacStage::PlantHit(aMouseX,aMouseY)) ||
++		if (mShowActualSize || NotesHit(*this, aMouseX, aMouseY) || (mPlant && mShowingModEntries && mOpenPage == ALMANAC_PAGE_PLANTS && AlmanacStage::PlantHit(aMouseX,aMouseY)) ||
 +			(mShowingModEntries && mOpenPage == ALMANAC_PAGE_ZOMBIES && AlmanacStage::Hit(aMouseX,aMouseY)) ||
 +			SeedHitTest(aMouseX, aMouseY) != SeedType::SEED_NONE || ZombieHitTest(aMouseX, aMouseY) != ZombieType::ZOMBIE_INVALID ||
 -		if (SeedHitTest(aMouseX, aMouseY) != SeedType::SEED_NONE || ZombieHitTest(aMouseX, aMouseY) != ZombieType::ZOMBIE_INVALID ||
@@ -28287,7 +28339,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  		{
  			mApp->SetCursor(CURSOR_HAND);
  		}
-@@ -309,9 +650,21 @@ void AlmanacDialog::Update()
+@@ -309,9 +683,21 @@ void AlmanacDialog::Update()
  	MarkDirty();
  }
  
@@ -28311,7 +28363,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  }
  
  //0x401E70
-@@ -341,14 +694,14 @@ void AlmanacDialog::DrawIndex(Graphics* g)
+@@ -341,14 +727,14 @@ void AlmanacDialog::DrawIndex(Graphics* g)
  void AlmanacDialog::DrawPlants(Graphics* g)
  {
  	g->DrawImage(Sexy::IMAGE_ALMANAC_PLANTBACK, 0, 0);
@@ -28330,17 +28382,33 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  		{
  			if (aSeedType == SeedType::SEED_IMITATER)
  			{
-@@ -365,8 +718,7 @@ void AlmanacDialog::DrawPlants(Graphics* g)
+@@ -365,8 +751,23 @@ void AlmanacDialog::DrawPlants(Graphics* g)
  		}
  	}
  
 -	if (mSelectedSeed == SeedType::SEED_LILYPAD || mSelectedSeed == SeedType::SEED_TANGLEKELP || 
 -		mSelectedSeed == SeedType::SEED_CATTAIL || mSelectedSeed == SeedType::SEED_SEASHROOM)
++	if (mShowingModEntries)
++	{
++		const Rect aNotes = GardenerNotesPosition();
++		g->SetColor(mPlant ? Color(213, 190, 151) : Color(224, 201, 159));
++		g->FillRect(aNotes);
++		g->SetColor(Color(119, 92, 60));
++		g->DrawRect(aNotes);
++		TodDrawString(g, TodStringTranslate(_S("Notes")), aNotes.mX + aNotes.mWidth / 2, aNotes.mY + 37,
++			Sexy::FONT_BRIANNETOD12, Color(82, 60, 43), DS_ALIGN_CENTER);
++		if (!mPlant)
++		{
++			DrawGardenerNotes(g);
++			return;
++		}
++	}
++
 +	if (Plant::IsAquatic(mSelectedSeed))
  	{
  		bool aNight = mSelectedSeed == SeedType::SEED_SEASHROOM;
  		g->DrawImage(aNight ? Sexy::IMAGE_ALMANAC_GROUNDNIGHTPOOL : Sexy::IMAGE_ALMANAC_GROUNDPOOL, 521, 107);
-@@ -393,23 +745,56 @@ void AlmanacDialog::DrawPlants(Graphics* g)
+@@ -393,23 +794,56 @@ void AlmanacDialog::DrawPlants(Graphics* g)
  	{
  		g->PushState();
  		mPlant->BeginDraw(g);
@@ -28401,7 +28469,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  			_S("{KEYWORD}{WAIT_TIME}: {STAT}{WAIT_TIME_LENGTH}"), 
  			_S("{WAIT_TIME_LENGTH}"),
  			aPlantDef.mRefreshTime == 750 ? _S("[WAIT_TIME_SHORT]") : aPlantDef.mRefreshTime == 3000 ? _S("[WAIT_TIME_LONG]") : _S("[WAIT_TIME_VERY_LONG]")
-@@ -420,13 +805,76 @@ void AlmanacDialog::DrawPlants(Graphics* g)
+@@ -420,13 +854,76 @@ void AlmanacDialog::DrawPlants(Graphics* g)
  }
  
  //0x402C00
@@ -28481,7 +28549,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  	{
  		ZombieType aZombieType = GetZombieType(i);
  		int aPosX, aPosY;
-@@ -450,60 +898,67 @@ void AlmanacDialog::DrawZombies(Graphics* g)
+@@ -450,60 +947,67 @@ void AlmanacDialog::DrawZombies(Graphics* g)
  					g->SetColorizeImages(false);
  				}
  
@@ -28599,7 +28667,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  				g->PushState();
  				g->SetLinearBlend(false);
  				g->DrawImage(Sexy::IMAGE_ALMANAC_ZOMBIEWINDOW2, aPosX, aPosY);
-@@ -521,9 +976,31 @@ void AlmanacDialog::DrawZombies(Graphics* g)
+@@ -521,9 +1025,31 @@ void AlmanacDialog::DrawZombies(Graphics* g)
  		}
  	}
  
@@ -28634,7 +28702,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  	{
  		int followerID = 0;
  		for (Zombie* aFolllower : mFollowersList) {
-@@ -535,7 +1012,7 @@ void AlmanacDialog::DrawZombies(Graphics* g)
+@@ -535,7 +1061,7 @@ void AlmanacDialog::DrawZombies(Graphics* g)
  				aFolllower->BeginDraw(g);
  				g->SetClipRect(-42 - 50 * followerID, -51, 197, 187);
  				if (aFolllower->mZombieType != ZombieType::ZOMBIE_BUNGEE && aFolllower->mZombieType != ZombieType::ZOMBIE_BOSS &&
@@ -28643,7 +28711,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  					aFolllower->DrawShadow(g);
  				if (followerID == 1) {
  					ZombieDrawPosition aDrawPos;
-@@ -557,12 +1034,13 @@ void AlmanacDialog::DrawZombies(Graphics* g)
+@@ -557,12 +1083,13 @@ void AlmanacDialog::DrawZombies(Graphics* g)
  		case ZombieType::ZOMBIE_FOOTBALL:		g->TranslateF(-10, 0);		break;
  		case ZombieType::ZOMBIE_BALLOON:		g->TranslateF(0, -20);		break;
  		case ZombieType::ZOMBIE_BUNGEE:			g->TranslateF(15, 0);		break;
@@ -28658,7 +28726,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  			mZombie->DrawShadow(g);
  		mZombie->Draw(g);
  
-@@ -577,14 +1055,54 @@ void AlmanacDialog::DrawZombies(Graphics* g)
+@@ -577,14 +1104,54 @@ void AlmanacDialog::DrawZombies(Graphics* g)
  	g->DrawImage(Sexy::IMAGE_ALMANAC_ZOMBIECARD, 455, 78);
  
 +	if (mShowingModEntries)
@@ -28715,7 +28783,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  	{
  		aHeader = TodStringTranslate(StrFormat(_S("[%s_HEADER]"), aZombieDef.mZombieName));
  		aDescription = TodStringTranslate(StrFormat(_S("[%s_DESCRIPTION]"), aZombieDef.mZombieName));
-@@ -641,49 +1159,70 @@
+@@ -641,49 +1208,70 @@
  {
 +	// Hide the adjacent selector panels outside the book on widescreen displays.
 +	if (mX > 0 || mY > 0)
@@ -28817,7 +28885,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  			x -= 52;
  	}
  }
-@@ -693,9 +1232,9 @@ SeedType AlmanacDialog::SeedHitTest(int x, int y)
+@@ -693,9 +1281,9 @@ SeedType AlmanacDialog::SeedHitTest(int x, int y)
  {
  	if (mMouseVisible && mOpenPage == AlmanacPage::ALMANAC_PAGE_PLANTS)
  	{
@@ -28829,7 +28897,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  			{
  				int aSeedX, aSeedY;
  				GetSeedPosition(aSeedType, aSeedX, aSeedY);
-@@ -720,6 +1259,9 @@ bool AlmanacDialog::ZombieHasSilhouette(ZombieType theZombieType)
+@@ -720,6 +1308,9 @@ bool AlmanacDialog::ZombieHasSilhouette(ZombieType theZombieType)
  //0x403A10
  bool AlmanacDialog::ZombieIsShown(ZombieType theZombieType)
  {
@@ -28839,7 +28907,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  	// 试玩模式下，仅展示潜水僵尸及其之前出现的僵尸
  	if (mApp->IsTrialStageLocked() && theZombieType > ZombieType::ZOMBIE_SNORKEL)
  		return false;
-@@ -773,7 +1315,13 @@ bool AlmanacDialog::ZombieHasDescription(ZombieType theZombieType)
+@@ -773,7 +1364,13 @@ bool AlmanacDialog::ZombieHasDescription(ZombieType theZombieType)
  
  void AlmanacDialog::GetZombiePosition(ZombieType theZombieType, int& x, int& y)
  {
@@ -28854,7 +28922,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  		x = 192, y = 486;
  	else
  	{
-@@ -792,7 +1340,7 @@ ZombieType AlmanacDialog::ZombieHitTest(int x, int y)
+@@ -792,7 +1389,7 @@ ZombieType AlmanacDialog::ZombieHitTest(int x, int y)
  {
  	if (mMouseVisible && mOpenPage == AlmanacPage::ALMANAC_PAGE_ZOMBIES)
  	{
@@ -28863,7 +28931,7 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  		{
  			ZombieType aZombieType = GetZombieType(i);
  			if (aZombieType != ZombieType::ZOMBIE_INVALID && ZombieIsShown(aZombieType))
-@@ -812,14 +1360,32 @@
+@@ -812,35 +1409,63 @@
  {
 +	if (mShowActualSize)
 +	{
@@ -28898,7 +28966,58 @@ diff --git a/Lawn/Widget/AlmanacDialog.cpp b/Lawn/Widget/AlmanacDialog.cpp
  		mApp->PlaySample(Sexy::SOUND_TAP);
  	if (mZombieButton->IsMouseOver())
  		mApp->PlaySample(Sexy::SOUND_GRAVEBUTTON);
-@@ -874,4 +1440,4 @@ void AlmanacDialog::AddedToManager(WidgetManager* theWidgetManager)
+-
++
++	if (NotesHit(*this, x, y))
++	{
++		if (mPlant)
++		{
++			ClearPlantsAndZombies();
++			mPreviewBounds = Rect();
++			mApp->PlaySample(Sexy::SOUND_TAP);
++		}
++		return;
++	}
+-	SeedType aSeedType = SeedHitTest(x, y);
++	SeedType aSeedType = SeedHitTest(x, y);
++	if (aSeedType != SeedType::SEED_NONE && (aSeedType != mSelectedSeed || !mPlant))
+-	if (aSeedType != SeedType::SEED_NONE && aSeedType != mSelectedSeed)
+-	{
++	{
+-		mSelectedSeed = aSeedType;
++		mSelectedSeed = aSeedType;
+-		SetupPlant();
++		SetupPlant();
+-		mApp->PlaySample(Sexy::SOUND_TAP);
++		mApp->PlaySample(Sexy::SOUND_TAP);
+-	}
++	}
+-	ZombieType aZombieType = ZombieHitTest(x, y);
++	ZombieType aZombieType = ZombieHitTest(x, y);
+-	if (aZombieType != ZombieType::ZOMBIE_INVALID && aZombieType != mSelectedZombie)
++	if (aZombieType != ZombieType::ZOMBIE_INVALID && aZombieType != mSelectedZombie)
+-	{
++	{
+-		mSelectedZombie = aZombieType;
++		mSelectedZombie = aZombieType;
+-		SetupZombie();
++		SetupZombie();
+-		mApp->PlaySample(Sexy::SOUND_TAP);
++		mApp->PlaySample(Sexy::SOUND_TAP);
+-	}
++	}
+-
++
+-	if(mScrollbar->isThumbOver())
++	if(mScrollbar->isThumbOver())
+-	{
++	{
+-		mScrollbar->MouseDown(x, y, theClickCount);
++		mScrollbar->MouseDown(x, y, theClickCount);
+-	}
++	}
+ }
+@@ -874,4 +1499,4 @@ void AlmanacDialog::AddedToManager(WidgetManager* theWidgetManager)
  
  void AlmanacDialog::OrderInManagerChanged()
  {
