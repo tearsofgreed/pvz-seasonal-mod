@@ -133,6 +133,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 ## 最近更新
 
+- **2026-12-31 · [英文提交说明](docs/版本管理.md)**　Git 提交标题和正文统一使用英文。[美术目录](art/README.md)和[设计目录](design/README.md)补充了源稿与游戏素材的对应关系。[开发版记录工具](tools/Read-PlayRecords.ps1)新增命令示例。
+
 - **2026-12-31 · [发行版自愿测试](docs/本地游玩记录.md)**　首次选择是否记录，之后从「游玩记录」修改设置、查看分关统计或手动导出 ZIP。记录和导出均在本机完成。开发版保持默认开启。
 
 - **2026-12-31 · [本地游玩记录](docs/本地游玩记录.md)**　进入关卡自动记录选卡、棋盘操作和局面。重开、续玩分文件保存。双击 [Open-PlayRecords.cmd](Open-PlayRecords.cmd) 查看最近对局，记录仅保存在本机。
