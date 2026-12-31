@@ -133,6 +133,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 ## 最近更新
 
+- **2026-12-31 · [大风屋顶](current/Start-11-1.cmd)**　重开或换关会重新抽风向，之后每 10～18 个游戏秒自然反向。三叶草把剩余逆风转成顺风，下一段顺风完整保留。蓼树仍放风 6 秒。[计时与读档](docs/代码维护.md#大风计时和主动转风)
+
 - **2026-12-31 · [英文提交说明](docs/版本管理.md)**　Git 提交标题和正文统一使用英文。[美术目录](art/README.md)和[设计目录](design/README.md)补充了源稿与游戏素材的对应关系。[开发版记录工具](tools/Read-PlayRecords.ps1)新增命令示例。
 
 - **2026-12-31 · [发行版自愿测试](docs/本地游玩记录.md)**　首次选择是否记录，之后从「游玩记录」修改设置、查看分关统计或手动导出 ZIP。记录和导出均在本机完成。开发版保持默认开启。

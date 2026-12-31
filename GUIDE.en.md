@@ -42,6 +42,8 @@ Source builds record locally by default. [Open local records](Open-PlayRecords.c
 | 10 · Halloween | Light the pool with ghost fire to see through the fog. The Count appears in wave 10 of [10-5](current/Start-10-5.cmd). Finish the remaining waves to unlock Cotton. |
 | 11 · High winds | In [11-3](current/Start-11-3.cmd), lure the two sail carriers into one lane with Titan Arum to make them fold the sail. In 11-5, the siege engine advances in a leftward wind and launches enemies in a rightward wind. As its health drops, it switches from Imps to regular Zombies and then Coneheads. Watch the landing markers. |
 
+Each new attempt in Chapter 11 rolls a fresh starting wind and timing. The wind reverses every 10–18 seconds of game time. Use Blover during a leftward wind to turn the rest of it into a tailwind and keep the full rightward stretch that follows. Blover cannot extend an existing tailwind. Triplaris blows right for six seconds while the weather clock keeps running.
+
 ## Plants and the Almanac
 
 Select **Mod Plants** or **Mod Zombies** at the bottom of the Almanac. Click a preview to see it at battle scale. The book lists 38 plants and 21 zombie entries, including plants available only in trials. Seed selection follows your actual unlocks. Green cards are planted directly. Purple cards need a base plant.
