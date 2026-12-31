@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([switch]$ChineseCampaign)
+param([switch]$ChineseCampaign, [string]$OutputDirectory)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -69,6 +69,10 @@ if ($ChineseCampaign) {
     $files['zh-CN/NotoSansSC-OFL.txt'] = Join-Path $fontCache 'NotoSansSC-OFL.txt'
 }
 $files['adventure-levels.tsv'] = $campaign
+# The extracted game also requires explicit opt-in if run without the launcher.
+$marker = Join-Path $stage 'playtest-opt-in'
+[IO.File]::WriteAllText($marker, 'v1', [Text.Encoding]::ASCII)
+$files['playtest-opt-in'] = $marker
 $files['Stable-Decompile-LICENSE.txt'] = Join-Path $source.FullName 'LICENSE.txt'
 
 $payload = Join-Path $stage 'payload.zip'
@@ -112,15 +116,20 @@ $arguments = @(
     '/nologo', '/target:winexe', '/platform:anycpu', '/optimize+', '/codepage:65001',
     '/reference:System.Windows.Forms.dll', '/reference:System.Drawing.dll',
     '/reference:System.IO.Compression.dll', '/reference:System.IO.Compression.FileSystem.dll',
+    '/reference:System.Web.Extensions.dll',
     '/main:CompleteGameLauncher', "/win32icon:$(Join-Path $source.FullName 'main_icon.ico')",
     "/out:$stagedLauncher", "/resource:$payload,SeasonalMod.payload.zip", "/resource:$manifest,SeasonalMod.manifest.tsv",
-    (Join-Path $PSScriptRoot 'CompleteGameLauncher.cs'), $editorSource, $versionSource
+    (Join-Path $PSScriptRoot 'CompleteGameLauncher.cs'), (Join-Path $PSScriptRoot 'PlayRecordSettings.cs'),
+    (Join-Path $PSScriptRoot 'PlayRecordArchive.cs'), (Join-Path $PSScriptRoot 'PlayRecordDialogs.cs'),
+    $editorSource, $versionSource
 )
 if ($ChineseCampaign) { $arguments = @('/define:CHINESE_CAMPAIGN') + $arguments }
 & $csc @arguments
 if ($LASTEXITCODE -ne 0) { throw 'Could not compile the game launcher.' }
 
-$launcher = Join-Path $root "release/$name"
+if (!$OutputDirectory) { $OutputDirectory = Join-Path $root 'release' }
+[void][IO.Directory]::CreateDirectory($OutputDirectory)
+$launcher = Join-Path $OutputDirectory $name
 Copy-Item -LiteralPath $stagedLauncher -Destination $launcher -Force
 Get-Item -LiteralPath $launcher | Select-Object FullName, Length
 Get-FileHash -LiteralPath $launcher

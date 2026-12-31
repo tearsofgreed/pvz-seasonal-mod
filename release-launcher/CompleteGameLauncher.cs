@@ -55,6 +55,8 @@ internal sealed class CampaignMenu : Form
 {
     private readonly TableLayoutPanel menu = new TableLayoutPanel();
     private readonly Label status = new Label();
+    private readonly PlayRecordSettings records = new PlayRecordSettings(GamePackage.LocalData);
+    private Button recordsButton;
     private string game;
     private bool busy;
     private static string L(string english, string chinese) { return CompleteGameLauncher.TextFor(english, chinese); }
@@ -94,6 +96,20 @@ internal sealed class CampaignMenu : Form
             var project = AdventureProject.Load(Path.Combine(game, GamePackage.Campaign));
             project.ValidateRewardOrder();
             BuildMenu(project);
+            if (!records.HasChoice)
+            {
+                bool? answer = PlayRecordDialogs.Ask(this);
+                if (answer.HasValue)
+                {
+                    try { records.SetEnabled(answer.Value); }
+                    catch (Exception)
+                    {
+                        MessageBox.Show(this, L("Your choice could not be saved. Recording is off for this launch.",
+                            "无法保存你的选择，本次启动已关闭记录。"), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    }
+                }
+            }
+            UpdateRecordsButton();
             status.Text = PracticeStatus;
         }
         catch (Exception error)
@@ -110,7 +126,19 @@ internal sealed class CampaignMenu : Form
     private void BuildMenu(AdventureProject project)
     {
         var route = project.GetRoute().Where(row => row.Custom != null && !row.Code.Contains("+"));
-        var adventure = AddButton(menu, L("Start / Continue Adventure", "开始／继续冒险（1-4 至 10-5）"), 40);
+        var actions = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = Padding.Empty };
+        actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 67));
+        actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33));
+        menu.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+        menu.Controls.Add(actions);
+        var adventure = AddButton(actions, L("Start / Continue Adventure", "开始／继续冒险（1-4 至 10-5）"), 0);
+        recordsButton = AddButton(actions, L("Play records", "游玩记录"), 0);
+        recordsButton.Click += delegate {
+            if (busy) return;
+            records.Reload();
+            PlayRecordDialogs.Show(this, records);
+            UpdateRecordsButton();
+        };
         adventure.Click += async (sender, e) => await Launch(null);
         AcceptButton = adventure;
 
@@ -134,6 +162,12 @@ internal sealed class CampaignMenu : Form
                 button.Click += async (sender, e) => await Launch(row);
             }
         }
+    }
+
+    private void UpdateRecordsButton()
+    {
+        recordsButton.Text = records.Enabled ? L("Play records · On", "游玩记录 · 已开启") :
+            L("Play records · Off", "游玩记录 · 已关闭");
     }
 
     private static Button AddButton(TableLayoutPanel parent, string text, int height)
@@ -166,6 +200,8 @@ internal sealed class CampaignMenu : Form
             if (level != null)
                 launch.EnvironmentVariables["PVZ_ADVENTURE_PREVIEW"] = level.Custom.Id.ToString(CultureInfo.InvariantCulture);
 
+            records.Configure(launch);
+            UpdateRecordsButton();
             using (var process = Process.Start(launch))
             {
                 if (process == null) throw new InvalidOperationException("The game process could not be started.");
@@ -212,12 +248,18 @@ internal static class GamePackage
     private const string PayloadResource = "SeasonalMod.payload.zip";
     private const string ManifestResource = "SeasonalMod.manifest.tsv";
 
+    internal static string LocalData
+    {
+        get
+        {
+            string path = Environment.GetEnvironmentVariable("LOCALAPPDATA");
+            return String.IsNullOrWhiteSpace(path) ? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData) : path;
+        }
+    }
+
     internal static string Prepare()
     {
-        string localData = Environment.GetEnvironmentVariable("LOCALAPPDATA");
-        if (String.IsNullOrWhiteSpace(localData))
-            localData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        string builds = Path.Combine(localData, CompleteGameLauncher.Chinese ? "PvZ-Seasonal-Mod-zh-CN" : "PvZ-Seasonal-Mod", ".pvz-build");
+        string builds = Path.Combine(LocalData, CompleteGameLauncher.Chinese ? "PvZ-Seasonal-Mod-zh-CN" : "PvZ-Seasonal-Mod", ".pvz-build");
         string game = Path.Combine(builds, BuildVersion.Id);
         var files = ReadManifest();
         if (IsInstalled(game, files)) return game;

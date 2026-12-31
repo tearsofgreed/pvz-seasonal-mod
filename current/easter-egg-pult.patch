@@ -1432,10 +1432,10 @@ index 0000000..594d4a2
 +}
 diff --git a/Lawn/PlayRecorder.inl b/Lawn/PlayRecorder.inl
 new file mode 100644
-index 0000000..8338e25
+index 0000000..2b9e565
 --- /dev/null
 +++ b/Lawn/PlayRecorder.inl
-@@ -0,0 +1,489 @@
+@@ -0,0 +1,513 @@
 +// Included once by Board.cpp. Only the game thread writes the active session.
 +#include "PlayRecorder.h"
 +#include <bcrypt.h>
@@ -1547,10 +1547,34 @@ index 0000000..8338e25
 +            return info + "]";
 +        }
 +
++        // The complete-game package includes this marker in its verified payload.
++        // A direct launch of its extracted game must not use developer defaults.
++        bool NeedsConsent() noexcept
++        {
++            try
++            {
++                std::wstring exe(32768, L'\0');
++                const DWORD size = GetModuleFileNameW(nullptr, exe.data(), static_cast<DWORD>(exe.size()));
++                if (!size || size >= exe.size()) return true;
++                exe.resize(size);
++                const auto marker = fs::path(exe).parent_path() / L"playtest-opt-in";
++                return GetFileAttributesW(marker.c_str()) != INVALID_FILE_ATTRIBUTES ||
++                    GetLastError() != ERROR_FILE_NOT_FOUND;
++            }
++            catch (...) { return true; }
++        }
++
 +        bool Enabled()
 +        {
 +            const char* option = std::getenv("PVZ_PLAY_RECORD");
 +            if (option && std::string_view(option) == "0") return false;
++            static const bool packaged = NeedsConsent();
++            if (packaged)
++            {
++                const char* consent = std::getenv("PVZ_PLAYTEST_CONSENT");
++                const wchar_t* folder = _wgetenv(L"PVZ_PLAY_RECORD_DIR");
++                return consent && std::string_view(consent) == "v1" && folder && *folder;
++            }
 +#if __has_include("SeasonalEndless.h")
 +            if (SeasonalEndless::check && !_wgetenv(L"PVZ_PLAY_RECORD_DIR")) return false;
 +#endif

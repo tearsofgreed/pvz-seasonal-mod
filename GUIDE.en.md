@@ -25,6 +25,12 @@ Wait for `Built:` followed by the path to `EasterEggPult.exe`. If the game data 
 - **Practice** — Try [6-1](current/Start-6-1.cmd) or [11-5](current/Start-11-5.cmd) directly. Practice uses a separate profile. Return to the root launcher to continue your campaign.
 - **Saves** — Back up `current/mod-adventure-data/userdata/` before moving your source build. The separate Chinese packaging configuration covers 1-4 to 5-10 and then 6-1 to 10-5. It stores progress under `%LOCALAPPDATA%\PvZ-Seasonal-Mod-zh-CN\mod-adventure-data\`. Use the source build for Chapter 11.
 
+## Optional playtesting
+
+The packaged launcher asks before saving play records. Decline to play without recording. Under **Play records** you can change your choice, see session counts, time and results by level, or export a ZIP. Turning recording off keeps earlier sessions. The ZIP contains your random ID and gameplay logs, including controls, board states and timing. Nothing is uploaded. You choose whether to send the file to the team. Both languages share the same choice and ID under one Windows account.
+
+Source builds record locally by default. [Open local records](Open-PlayRecords.cmd) or set `PVZ_PLAY_RECORD=0` before starting the game to turn recording off.
+
 ## The six chapters
 
 | Chapter | What to watch for |

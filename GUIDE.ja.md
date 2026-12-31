@@ -25,6 +25,12 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\current\Build-EasterEg
 - **練習**　[6-1](current/Start-6-1.cmd) や [11-5](current/Start-11-5.cmd) を直接起動できます。練習用のセーブデータは冒険とは別です。冒険を再開するときはルートにある起動ファイルを使います。
 - **セーブデータ**　フォルダーを移す前に `current/mod-adventure-data/userdata/` をバックアップしてください。中国語パッケージ版の設定では 1-4 から 5-10、続いて 6-1 から 10-5 まで進みます。保存先は `%LOCALAPPDATA%\PvZ-Seasonal-Mod-zh-CN\mod-adventure-data\` です。第11章はソース版で遊べます。
 
+## テストへの参加
+
+配布版は初回起動時に記録の許可を求めます。参加しなくても遊べます。**Play records** から設定を変更したり、ステージごとの回数、時間、勝敗を確認したり、ZIP を書き出したりできます。記録をオフにしても過去のデータは残ります。ZIP にはランダムな ID、操作、盤面や時刻の記録が含まれます。自動送信はありません。開発チームへの共有は任意です。同じ Windows アカウントでは英語版と中国語版が設定と ID を共有します。
+
+開発版は標準で[この PC に記録](Open-PlayRecords.cmd)します。停止する場合は起動前に `PVZ_PLAY_RECORD=0` を設定します。
+
 ## 各章の攻略のヒント
 
 | 章 | 攻略のポイント |

@@ -92,6 +92,12 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\current\adventure-edit
 
 专项试玩可直接选与改动相符的入口，例如[独立大风测试](current/Start-Wind-Test.cmd)、[棉花遇风](current/Start-Cotton-Wind-Test.cmd)、[蒲公英遇风](current/Start-Dandelion-Wind-Test.cmd)或[圣诞地精](current/Start-ChristmasImp-Test.cmd)。正式冒险档案在 `current/mod-adventure-data/userdata/`，关卡预览使用构建 EXE 旁的 `adventure-preview-data/`。切换旧版本前，先单独备份需要保留的档案。
 
+## 发行版游玩记录
+
+先按本页构建英文游戏，再运行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build-CompleteGame.ps1` 生成 6-1 至 11-5 的完整包。中文路线按下节操作。打包默认输出到 `release/`，可用 `-OutputDirectory` 指定新的交付目录，避免覆盖历史包。
+
+两种完整包都在首次启动时询问是否参加测试。打开「游玩记录」可更改选择、查看统计和导出 ZIP。开发版继续默认记录。完整包解包目录内的 `playtest-opt-in` 标记参与清单校验，直接启动其中的游戏不会沿用开发版默认值。请用[记录测试](release-launcher/Test-PlayRecords.ps1)和[验收说明](docs/本地游玩记录.md)检查两条入口。
+
 ## 中文打包
 
 准备好 GOTY 目录，并把 `NotoSansSC.ttf` 和配套的 `NotoSansSC-OFL.txt` 放在 `current/.pvz-build/chinese-campaign/`。在仓库根目录执行以下命令。两步都需带 `-ChineseCampaign`，使游戏补丁和打包配置使用相同语言。
@@ -126,6 +132,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 | 继续开发、复测或恢复旧版 | [后续开发](docs/后续开发.md) · [测试与发布](docs/测试与发布.md) · [版本管理](docs/版本管理.md) |
 
 ## 最近更新
+
+- **2026-12-31 · [发行版自愿测试](docs/本地游玩记录.md)**　首次选择是否记录，之后从「游玩记录」修改设置、查看分关统计或手动导出 ZIP。记录和导出均在本机完成。开发版保持默认开启。
 
 - **2026-12-31 · [本地游玩记录](docs/本地游玩记录.md)**　进入关卡自动记录选卡、棋盘操作和局面。重开、续玩分文件保存。双击 [Open-PlayRecords.cmd](Open-PlayRecords.cmd) 查看最近对局，记录仅保存在本机。
 
