@@ -1,3 +1,15 @@
+<#
+.SYNOPSIS
+Lists the 15 most recent local play sessions by default.
+.EXAMPLE
+.\tools\Read-PlayRecords.ps1 -Limit 5
+.EXAMPLE
+.\tools\Read-PlayRecords.ps1 -Root 'D:\PlayRecords' -OpenFolder
+.DESCRIPTION
+Use an absolute path to the folder containing the monthly subfolders.
+The default is PVZ_PLAY_RECORD_DIR or the developer build's local records folder.
+OpenFolder creates the folder if needed and opens it in Explorer.
+#>
 [CmdletBinding()]
 param(
     [string]$Root = $env:PVZ_PLAY_RECORD_DIR,
