@@ -34,7 +34,7 @@ Wait for `Built:` followed by the path to `EasterEggPult.exe`. If the game data 
 | 8 · Day of the Dead | Each trumpet call summons a dancer from every grave. Cover empty ground before flag waves. Load a [Dream Lantern](current/Start-DreamLantern-Test.cmd) with a Cherry Bomb and click to burst the bubble. Clear 8-4 to unlock Festival Marigold before facing Catrina. |
 | 9 · Easter | Sun showers change your income. Reserve sun for manual attacks. The Rabbit Lord burrows underground in [9-5](current/Start-9-5.cmd). Aim again when he surfaces. |
 | 10 · Halloween | Light the pool with ghost fire to see through the fog. The Count appears in wave 10 of [10-5](current/Start-10-5.cmd). Finish the remaining waves to unlock Cotton. |
-| 11 · High winds | In [11-3](current/Start-11-3.cmd), lure the two sail carriers into one lane with Titan Arum to make them fold the sail. In 11-5, the siege engine advances in a leftward wind and launches imps in a rightward wind. Watch the landing markers. |
+| 11 · High winds | In [11-3](current/Start-11-3.cmd), lure the two sail carriers into one lane with Titan Arum to make them fold the sail. In 11-5, the siege engine advances in a leftward wind and launches enemies in a rightward wind. As its health drops, it switches from Imps to regular Zombies and then Coneheads. Watch the landing markers. |
 
 ## Plants and the Almanac
 
