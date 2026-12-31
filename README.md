@@ -4,7 +4,7 @@
 
 ## English
 
-Play **30 new Adventure levels across six chapters** on Windows. Defend a rooftop under Lunar New Year fireworks, thaw the Christmas lawn and face musicians who raise dancers from graves on the Day of the Dead. Easter sun showers, Halloween fog and shifting rooftop winds change how you build your defenses. Each chapter ends with a boss.
+Play **30 new Adventure levels across six chapters** on Windows. Defend a rooftop under Lunar New Year fireworks, thaw the Christmas lawn and face musicians who raise dancers from graves on the Day of the Dead. Easter sun showers, Halloween fog and shifting rooftop winds change how you build your defenses. Each chapter ends with a boss. In 11-5, watch the inventor check the gauge and turn the valve inside the siege engine.
 
 **How to play**
 
@@ -16,7 +16,7 @@ Play **30 new Adventure levels across six chapters** on Windows. Defend a roofto
 
 ## 简体中文
 
-Windows 版《植物大战僵尸》GOTY 新增 **6 个章节、30 个冒险关卡**。在春节屋顶躲开烟花，用苔藓融开圣诞草坪，在亡灵节墓园阻止乐手召唤伴舞。后半程还有复活节太阳雨、万圣节浓雾和风向多变的屋顶。每章末尾都有一场首领战。
+Windows 版《植物大战僵尸》GOTY 新增 **6 个章节、30 个冒险关卡**。在春节屋顶躲开烟花，用苔藓融开圣诞草坪，在亡灵节墓园阻止乐手召唤伴舞。后半程还有复活节太阳雨、万圣节浓雾和风向多变的屋顶。每章末尾都有一场首领战。留意 11-5 的攻城机驾驶舱，发明家会低头看表、拧动阀轮。
 
 **怎么玩**
 
@@ -28,7 +28,7 @@ Windows 版《植物大战僵尸》GOTY 新增 **6 个章节、30 个冒险关�
 
 ## 日本語
 
-Windows 版『Plants vs. Zombies GOTY』に **全6章、30ステージ**の冒険が加わります。春節の夜は屋根に降り注ぐ花火を避け、クリスマスにはコケで芝生の氷を溶かします。死者の日には墓からダンサーを呼び出す楽団員が登場。後半はイースターの天気雨、ハロウィンの霧、風向きが変わる屋根で戦い、各章の最後にボスが待ち受けます。
+Windows 版『Plants vs. Zombies GOTY』に **全6章、30ステージ**の冒険が加わります。春節の夜は屋根に降り注ぐ花火を避け、クリスマスにはコケで芝生の氷を溶かします。死者の日には墓からダンサーを呼び出す楽団員が登場。後半はイースターの天気雨、ハロウィンの霧、風向きが変わる屋根で戦い、各章の最後にボスが待ち受けます。11-5 では攻城機の操縦席で発明家が計器をのぞき込み、バルブを回します。
 
 **遊び方**
 

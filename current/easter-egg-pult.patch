@@ -46800,7 +46800,7 @@ diff --git a/Lawn/ShutterPilot.h b/Lawn/ShutterPilot.h
 new file mode 100644
 --- /dev/null
 +++ b/Lawn/ShutterPilot.h
-@@ -0,0 +1,288 @@
+@@ -0,0 +1,304 @@
 +#pragma once
 +
 +// Included by ShutterPaint.h. The cab is attached to the moving front beam.
@@ -46947,7 +46947,18 @@ new file mode 100644
 +
 +inline void driver(Canvas c,const Pose& f)
 +{
-+    const float t=f.t,p=f.blade,breath=std::sin(t*3.6f+.25f);
++    // Keep the pose deterministic across save/load. Give the launch stroke priority.
++    const float t=f.t,p=f.blade,clock=std::fmod(t,4.8f),phase=Tau*clock/4.8f;
++    const float breath=std::sin(3*phase+.25f);
++    const float idle=smooth((t-1.2f)/.65f)*(1-f.trigger);
++    auto pulse=[&](float a,float b,float hold,float end) {
++        return idle*smooth((clock-a)/(b-a))*(1-smooth((clock-hold)/(end-hold)));
++    };
++    const float look=pulse(.55f,1.17f,1.92f,2.48f);
++    const float twist=pulse(1.22f,1.69f,1.87f,2.47f);
++    const float jerk=pulse(1.81f,1.99f,2.f,2.29f);
++    const float peek=pulse(2.93f,3.55f,3.84f,4.54f);
++    const float reach=pulse(3.22f,3.69f,3.88f,4.36f);
 +    const float bounce=clamp(f.speed/26)*std::sin(f.d*.15f)+p*.85f*std::sin(2*f.rotorAngle);
 +    const float pop=f.age<.84f ? std::exp(-6.4f*f.age)*std::sin(25*f.age) : 0;
 +    auto recoil=[&](float at) {
@@ -46957,14 +46968,19 @@ new file mode 100644
 +    const float kick=recoil(.38f)+recoil(.70f)+1.15f*recoil(t-f.shot);
 +    const float prime=smooth((t-.08f)/.22f)*(1-smooth((t-.84f)/.35f));
 +    const float angle=-.206f+.524f*p+.016f*std::sin(t*4.4f)*p+.025f*pop+.16f*prime
-+        +.51f*f.trigger-.095f*f.charge;
-+    const float steer=-.20f+.36f*p+.088f*std::sin(t*2.86f)+p*.075f*std::sin(f.d/9)-.11f*(prime+f.trigger);
-+    const float lean=-1.45f*p+.62f*breath-1.85f*f.stop+2.1f*kick+1.8f*f.charge-2.35f*f.trigger;
-+    const XY body{3.1f+.42f*lean+1.32f*p,24+.42f*breath+.23f*bounce+.63f*f.stop};
-+    const XY head{.95f+lean,-10.35f+.58f*breath+.25f*bounce+1.35f*f.stop+.7f*kick};
-+    const float tilt=-.02f-.047f*p+.023f*std::sin(t*4)+.074f*f.stop+.050f*kick
-+        +.073f*f.charge-.11f*f.trigger;
-+    const float jaw=.44f+.30f*std::sin(t*4.8f+.25f)+.12f*breath+.48f*std::abs(pop)+.46f*std::abs(kick);
++        +.51f*f.trigger-.095f*f.charge+.34f*reach*(1-.65f*p)+.055f*idle*std::sin(3*phase);
++    const float steer=-.20f+.36f*p+.088f*std::sin(2*phase)+p*.075f*std::sin(f.d/9)
++        -.11f*(prime+f.trigger)-.61f*twist+.17f*jerk;
++    const float lean=-1.45f*p+.62f*breath-1.85f*f.stop+2.1f*kick+1.8f*f.charge-2.35f*f.trigger
++        +idle*1.05f*std::sin(2*phase)-4.9f*look-5.2f*peek+2*jerk;
++    const XY body{3.1f+.42f*lean+1.32f*p+1.2f*reach,
++        24+(.42f+1.12f*idle)*breath+.23f*bounce+.63f*f.stop+2.5f*look-1.2f*peek};
++    const XY head{.95f+lean,-10.35f+.58f*breath+.25f*bounce+1.35f*f.stop+.7f*kick
++        +idle*(1.45f*std::sin(3*phase-.55f)+.42f)+5.2f*look+1.25f*peek-2*jerk};
++    const float tilt=-.02f-.047f*p+.023f*std::sin(3*phase)+.074f*f.stop+.050f*kick
++        +.073f*f.charge-.11f*f.trigger+.049f*idle*std::sin(3*phase-.56f)-.25f*look+.13f*peek+.085f*jerk;
++    const float jaw=.44f+.30f*std::sin(4*phase+.25f)+.12f*breath+.48f*std::abs(pop)+.46f*std::abs(kick)
++        +idle*(.36f+.45f*breath)+1.65f*jerk+1.25f*peek+.45f*look;
 +
 +    const Arm back({body.x-11.7f,body.y-7.15f},turn(handwheel,1.9f,-12.25f,steer),-1);
 +    const Arm front({body.x+10,body.y-8.9f},turn(lever,1.5f,-17.6f,angle),1);
