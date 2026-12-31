@@ -12,6 +12,8 @@ Play **30 new Adventure levels across six chapters** on Windows. Defend a roofto
 2. Double-click [Start-Mod.cmd](Start-Mod.cmd) in the repository root and choose **Adventure** to start at 6-1 or continue your save.
 3. Open the **Almanac** for animated previews, or select the green **TRIP** key for a separate run with branching paths and blessings.
 
+Game sessions are logged locally by default. [Open records](Open-PlayRecords.cmd) · Set `PVZ_PLAY_RECORD=0` to opt out.
+
 [Player guide](GUIDE.en.md) · [Try level 6-1](current/Start-6-1.cmd) · [Development notes in Chinese](DEVELOPMENT.md)
 
 ## 简体中文
@@ -24,6 +26,8 @@ Windows 版《植物大战僵尸》GOTY 新增 **6 个章节、30 个冒险关�
 2. 双击仓库根目录的 [Start-Mod.cmd](Start-Mod.cmd)，选择**冒险模式**，从 6-1 开始或继续存档。
 3. 打开**图鉴**查看动态演示，或点击绿色 **TRIP** 钥匙，在独立的豌豆远征中选择路线和祝福。
 
+对局默认只记录在本机。[打开记录](Open-PlayRecords.cmd) · [查看内容和关闭方法](docs/本地游玩记录.md)
+
 [详细说明](说明文件.md) · [单关试玩 6-1](current/Start-6-1.cmd) · [开发指南与更新记录](DEVELOPMENT.md)
 
 ## 日本語
@@ -35,6 +39,8 @@ Windows 版『Plants vs. Zombies GOTY』に **全6章、30ステージ**の冒�
 1. お手持ちの Windows 版 GOTY のゲームデータを用意し、[初回ビルドの手順](GUIDE.ja.md#初回ビルド)に従ってコンパイルします。
 2. リポジトリ直下の [Start-Mod.cmd](Start-Mod.cmd) をダブルクリックし、**Adventure** を選びます。初回は 6-1 から、次回はセーブした続きから遊べます。
 3. **Almanac** では動く図鑑を楽しめます。緑色の **TRIP** キーを選ぶと、ルートと祝福を選びながら進む独立モードが始まります。
+
+プレイ記録は自動でこの PC に保存されます。[記録を開く](Open-PlayRecords.cmd) · `PVZ_PLAY_RECORD=0` で無効にできます。
 
 [プレイガイド](GUIDE.ja.md) · [6-1 を試す](current/Start-6-1.cmd) · [開発資料と更新履歴（中国語）](DEVELOPMENT.md)
 

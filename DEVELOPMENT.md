@@ -127,6 +127,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release-launcher\Build
 
 ## 最近更新
 
+- **2026-12-31 · [本地游玩记录](docs/本地游玩记录.md)**　进入关卡自动记录选卡、棋盘操作和局面。重开、续玩分文件保存。双击 [Open-PlayRecords.cmd](Open-PlayRecords.cmd) 查看最近对局，记录仅保存在本机。
+
 - **2026-12-31 · 亡灵乐手**　在[8-3 夜半舞会](current/Start-8-3.cmd)第 5 波，乐手俯身举号，音符分批飞向墓碑。整段吹奏用时 2.14 秒，第 1.76 秒每座仍在场的墓碑各钻出一只伴舞。
 
 - **2026-12-31 · [三语首页](README.md)**　玩家指南提供[英文](GUIDE.en.md)、[中文](说明文件.md)和[日文](GUIDE.ja.md)。原首页的构建、试玩、打包和更新记录保留在本文。
