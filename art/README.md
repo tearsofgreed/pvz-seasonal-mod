@@ -1,4 +1,8 @@
-# 彩蛋贴图留位
+# Art sources and previews
+
+This folder holds source layers, alternate designs and previews. For the exported sprites used in the game, see [current/art](../current/art/). For examples that connect a source drawing to its rendering script and game files, see the [design guide](../design/README.md).
+
+## 彩蛋贴图留位
 
 | 文件名 | 对应的弹种 |
 | --- | --- |
